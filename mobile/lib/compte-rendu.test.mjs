@@ -16,6 +16,9 @@ test('chaque raison de l’extension a son mot et son geste', () => {
 test('un bilan par drive, et une adresse pour reprendre', () => {
   const b = bilanParDrive({ carrefour: [{ item: 'A', ok: true }, { item: 'B', ok: false }], leclerc: null });
   assert.deepEqual(b.map(x => [x.drive, x.ajoutes.length, x.manquants.length, x.total]), [['carrefour', 1, 1, 2], ['leclerc', 0, 0, 0]]);
+  // Un retrait seul réussi ne compte ni comme ajouté ni comme manquant.
+  const r = bilanParDrive({ carrefour: [{ item: 'A', ok: true }, { item: 'Chips', ok: true, retireSeulement: true }, { item: 'Gel', ok: false, retireSeulement: true }] })[0];
+  assert.deepEqual([r.ajoutes.length, r.manquants.length, r.retires.map(x => x.item), r.total], [1, 1, ['Chips'], 2]);
   assert.equal(adresseReprise({ item: 'Ail', ok: false, searchUrl: 'https://www.carrefour.fr/s?q=Ail' }, 'carrefour'), 'https://www.carrefour.fr/s?q=Ail');
   assert.equal(adresseReprise({ item: 'Ail blanc', ok: false, searchUrl: 'javascript:x' }, 'leclerc'), 'https://www.leclercdrive.fr/recherche.aspx?TexteRecherche=Ail%20blanc');
   // Un hôte étranger venu de la base n'est jamais ouvert.

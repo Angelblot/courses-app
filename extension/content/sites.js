@@ -86,6 +86,13 @@ export const SITES = {
       '[data-testid="quantity-plus"]',
     ],
     quantityCount: ['.quantity-counter__value', '.quantity-counter input', 'input[type="number"]'],
+    // Le « − » du même sélecteur, pour retirer un produit lors d'un échange.
+    quantityMinus: [
+      '.quantity-counter button[aria-label^="Retirer 1"]',
+      'button[aria-label^="Retirer 1 "]',
+      'button[aria-label*="iminuer"]',
+      '[data-testid="quantity-minus"]',
+    ],
     // Fiche produit : l'accès direct évite toute recherche, donc toute
     // ambiguïté. La recherche par code-barres, elle, ne donne rien — Carrefour
     // n'indexe pas les EAN (vérifié le 18/08/2026, 0 résultat).
@@ -164,6 +171,9 @@ export const SITES = {
     quantityPlus: ['a.aWCRS310_More', 'a[href="#plus"]'],
     // La quantité déjà au panier, entre « − » et « + » (relevé le 15/10/2026).
     quantityCount: ['span.spanWCRS310_count', '#spanWCRS310Quantite'],
+    // Le « − » en miroir du « + » (aWCRS310_More, #plus). Non relevé sur le site :
+    // à confirmer au premier échange réel, l'agent s'arrête net s'il ne le trouve pas.
+    quantityMinus: ['a.aWCRS310_Less', 'a[href="#moins"]', 'a.aWCRS310_Minus', 'a[title*="etirer"]'],
     // Les liens produit de la liste de résultats n'ont pas de href : la
     // navigation est pilotée en JavaScript. Aucun EAN n'est donc lisible dans
     // l'adresse, contrairement à Carrefour — l'accès direct par code-barres

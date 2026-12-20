@@ -64,6 +64,9 @@ function drivesDu(job) {
 const ajoutes = (lignes) => lignes.filter((l) => l.ok).length;
 
 function detailLigne(r) {
+  if (r.retireSeulement) return r.ok ? 'retiré du panier' : 'pas retiré · à faire sur le site';
+  if (r.retrait && !r.retrait.ok) return `${r.ok ? 'ajouté' : 'pas ajouté'} · l’ancien produit est resté au panier`;
+  if (r.ok && r.retrait?.quantityRemoved) return `échangé contre ${plat(r.retrait.label ?? '')}`;
   if (r.ok) {
     if (r.reason === 'already_in_cart') return `déjà au panier · × ${r.quantityInCart ?? r.quantity ?? 1}`;
     if (r.via === 'departage') return r.departage === 'format' ? 'ajouté · format de ta référence' : 'ajouté · même libellé';
@@ -269,9 +272,12 @@ function rendreRecherches() {
 
 function rendreCours() {
   const job = vue.job, item = job.items?.[job.cursor];
-  $('actuel-drive').textContent = `EN TRAIN D’AJOUTER · ${nom(job.site).toUpperCase()}`;
-  $('actuel-nom').textContent = item ? plat(item.name) : 'Dernières vérifications';
-  $('actuel-detail').textContent = item ? `× ${item.quantity ?? 1} · ${job.cursor + 1} sur ${job.items.length}` : '';
+  // Un échange demandé depuis l'iPhone : l'ancien produit sort, puis le nouveau entre.
+  const action = item?.retirerSeulement ? 'EN TRAIN DE RETIRER' : item?.retirer ? 'ÉCHANGE EN COURS' : 'EN TRAIN D’AJOUTER';
+  $('actuel-drive').textContent = `${action} · ${nom(job.site).toUpperCase()}`;
+  $('actuel-nom').textContent = item ? plat(item.retirerSeulement ? item.retirer?.libelle ?? item.name : item.name) : 'Dernières vérifications';
+  const avant = item?.retirer && !item.retirerSeulement ? ` · à la place de ${plat(item.retirer.libelle)}` : '';
+  $('actuel-detail').textContent = item ? `${item.retirerSeulement ? '' : `× ${item.quantity ?? 1}${avant} · `}${job.cursor + 1} sur ${job.items.length}` : '';
   const drives = drivesDu(job);
   $('cours-drives').replaceChildren(...drives.map((d) => d.courant
     ? ligneDrive(d.drive, `${job.cursor} sur ${d.total}`, job.cursor, d.total)

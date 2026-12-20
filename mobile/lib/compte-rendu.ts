@@ -14,8 +14,16 @@ export type LigneResultat = {
   label?: string;
   quantity?: number;
   searchUrl?: string;
+  /** Le produit mis au panier : de quoi le retrouver pour l'en retirer. */
+  ean?: string | null;
+  url?: string | null;
+  product_id?: string | null;
   /** Aucun essai possible ici : la référence est une marque d'une autre enseigne. */
   autreEnseigne?: boolean;
+  /** Échange : ce que l'extension a retiré du panier avant d'ajouter. */
+  retrait?: { ok: boolean; reason?: string; label?: string; quantityRemoved?: number };
+  /** Un retrait seul, sans produit ajouté à sa place. */
+  retireSeulement?: boolean;
 };
 
 export type Ton = 'danger' | 'attention' | 'neutre';
@@ -67,13 +75,14 @@ export function requeteSansMarque(nom: string): string {
   return sans.length >= 3 ? sans : nom;
 }
 
-export type BilanDrive = { drive: string; ajoutes: LigneResultat[]; manquants: LigneResultat[]; total: number };
+export type BilanDrive = { drive: string; ajoutes: LigneResultat[]; manquants: LigneResultat[]; retires: LigneResultat[]; total: number };
 
 /** Un bilan par drive, dans l'ordre du remplissage. */
 export function bilanParDrive(results: Record<string, LigneResultat[] | null | undefined> | null | undefined): BilanDrive[] {
   return Object.entries(results ?? {}).map(([drive, lignes]) => {
-    const l = lignes ?? [];
-    return { drive, ajoutes: l.filter(x => x.ok), manquants: l.filter(x => !x.ok), total: l.length };
+    // Un retrait réussi n'est ni au panier ni à reprendre : il a sa propre liste.
+    const retires = (lignes ?? []).filter(x => x.retireSeulement && x.ok), l = (lignes ?? []).filter(x => !(x.retireSeulement && x.ok));
+    return { drive, ajoutes: l.filter(x => x.ok), manquants: l.filter(x => !x.ok), retires, total: l.length };
   });
 }
 

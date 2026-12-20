@@ -12,7 +12,7 @@ import { bilanParDrive, nomDrive, raison, siteDrive, type BilanDrive, type Ligne
 import { Photo } from '../../components/MaisonUI';
 import { useProducts } from '../../stores/products';
 import { useOffresTravail, useRemplacements } from '../../stores/remplacements';
-import { itemsDesRemplacements } from '../../lib/remplacement.ts';
+import { compteMiseAJour, itemsDeMiseAJour, retraitSeul } from '../../lib/remplacement.ts';
 import { envoyerListe } from '../../lib/cart-jobs';
 import { nouvelIdEnvoi } from '../../lib/id-envoi';
 import { RemplacerSheet } from '../../components/RemplacerSheet';
@@ -48,7 +48,7 @@ export default function SuiviTravail() {
     );
   }
 
-  const parDrive = bilanParDrive(travail.results).filter(b => b.total > 0);
+  const parDrive = bilanParDrive(travail.results).filter(b => b.total > 0 || b.retires.length > 0);
   // Variante B validée : un onglet par drive, ce qui manque avec sa raison et son geste.
   // Le compte rendu vaut pour un remplissage fini, ou en pause (résultats partiels) ;
   // pendant qu'il tourne, l'écran d'avancement reste.
@@ -87,6 +87,12 @@ export default function SuiviTravail() {
   );
 }
 
+/** « 1 remplacement et 2 échanges choisis » : ce qui attend la mise à jour du panier. */
+function resumeChangements(nr: number, ne: number): string {
+  const parts = [nr ? `${nr} remplacement${nr > 1 ? 's' : ''}` : '', ne ? `${ne} échange${ne > 1 ? 's' : ''}` : ''].filter(Boolean);
+  return `${parts.join(' et ')} choisi${nr + ne > 1 ? 's' : ''}`;
+}
+
 const TONS: Record<Ton, { fond: string; texte: string }> = {
   danger: { fond: colors.dangerSoft, texte: colors.danger },
   attention: { fond: colors.attentionSoft, texte: colors.attentionText },
@@ -111,13 +117,17 @@ function CompteRendu({ travail, parDrive, onTerminer, onEnvoye }: { travail: Tra
   const enPause = travail.status === 'needs_action';
   // Le produit d'origine d'une ligne, et les noms sous lesquels l'extension l'a cherché.
   const origine = (item: string) => (travail.items ?? []).find(x => x.name === item);
-  const remplaces = remplacements[b.drive] ?? {}, nr = Object.keys(remplaces).filter(k => b.manquants.some(l => l.item === k)).length;
+  const remplaces = remplacements[b.drive] ?? {};
+  const nomsManquants = b.manquants.map(l => l.item);
+  const { remplacements: nr, echanges: ne } = compteMiseAJour(remplaces, nomsManquants, b.ajoutes.map(l => l.item));
+  const changements = nr + ne;
   async function envoyerRemplacements() {
-    if (envoi || !nr) return;
+    if (envoi || !changements) return;
     setEnvoi(true); setErreurEnvoi(null);
     // La quantité d'origine vient de la liste envoyée, ajustée au format du remplaçant.
-    const origines = Object.fromEntries(b.manquants.map(l => [l.item, origine(l.item) ?? { quantity: l.quantity ?? 1 }]));
-    const items = itemsDesRemplacements(Object.fromEntries(Object.entries(remplaces).filter(([k]) => k in origines)), origines);
+    const origines = Object.fromEntries([...b.manquants, ...b.ajoutes].map(l => [l.item, origine(l.item) ?? { quantity: l.quantity ?? 1 }]));
+    // Les échanges portent le produit à retirer : l'extension l'enlève avant d'ajouter l'autre.
+    const items = itemsDeMiseAJour(remplaces, nomsManquants, b.ajoutes, origines);
     const id = idEnvoi.current ??= nouvelIdEnvoi();
     let res: { ok: boolean; erreur?: string };
     try { res = await envoyerListe(items, [b.drive], id, { annulerAnciennes: false }); }
@@ -128,8 +138,8 @@ function CompteRendu({ travail, parDrive, onTerminer, onEnvoye }: { travail: Tra
     oublierDrive(b.drive);
     onEnvoye({ id, n: String(items.length), drives: b.drive, heure: new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) });
   }
-  // Sans manque, la liste montre d'emblée ce qui est au panier.
-  const ajoutesVisibles = voirAjoutes || !m;
+  // Sans manque, ou avec un échange choisi, la liste montre d'emblée ce qui est au panier.
+  const ajoutesVisibles = voirAjoutes || !m || ne > 0;
   return (
     <SafeAreaView style={s.ecran} edges={['top']}>
       <ScrollView contentContainerStyle={c.corps}>
@@ -155,25 +165,25 @@ function CompteRendu({ travail, parDrive, onTerminer, onEnvoye }: { travail: Tra
             <Text style={[c.bandeauTitre, { color: colors.attentionText }]}>En pause</Text>
             <Text style={[c.bandeauSous, { color: colors.attentionText, opacity: 1 }]}>{travail.error ?? 'Une vérification t’attend sur ton ordinateur.'} Le compte rendu se complètera à la reprise.</Text>
           </View>
-        </View> : <View style={[c.bandeau, c.bandeauColonne]}><View style={c.bandeauLigne} accessible accessibilityLabel={`${n} produit${n > 1 ? 's' : ''} au panier ${nomDrive(b.drive)}. ${m ? `${m} non ajouté${m > 1 ? 's' : ''}. ` : ''}${nr ? `${nr} remplacé${nr > 1 ? 's' : ''} par toi. ` : ''}À payer sur ${siteDrive(b.drive)}.`}>
+        </View> : <View style={[c.bandeau, c.bandeauColonne]}><View style={c.bandeauLigne} accessible accessibilityLabel={`${n} produit${n > 1 ? 's' : ''} au panier ${nomDrive(b.drive)}. ${m ? `${m} non ajouté${m > 1 ? 's' : ''}. ` : ''}${changements ? `${resumeChangements(nr, ne)}. ` : ''}À payer sur ${siteDrive(b.drive)}.`}>
           <Feather name="shopping-cart" size={26} color={colors.accentContrast} />
           <View style={{ flex: 1 }}>
             <Text style={c.bandeauTitre}>{n} produit{n > 1 ? 's' : ''} au panier</Text>
-            <Text style={c.bandeauSous} numberOfLines={2}>{m ? `${m} non ajouté${m > 1 ? 's' : ''} · ` : ''}{nr ? `${nr} remplacé${nr > 1 ? 's' : ''} par toi · ` : ''}à payer sur {siteDrive(b.drive)}</Text>
+            <Text style={c.bandeauSous} numberOfLines={2}>{m ? `${m} non ajouté${m > 1 ? 's' : ''} · ` : ''}{changements ? `${resumeChangements(nr, ne)} · ` : ''}à payer sur {siteDrive(b.drive)}</Text>
           </View>
         </View>
-        {/* Variante A : un geste pour mettre au panier les seuls remplacements choisis. */}
-        {nr > 0 && <Pressable accessibilityRole="button" accessibilityLabel={envoi ? 'Envoi en cours' : undefined} disabled={envoi} accessibilityState={{ disabled: envoi }} onPress={() => { void envoyerRemplacements(); }}
-          accessibilityHint={`L’extension ajoute ces produits au panier ${nomDrive(b.drive)}, Chrome ouvert`} style={c.relancer}>
+        {/* Variante A : un seul geste envoie les remplacements et les échanges choisis. */}
+        {changements > 0 && <Pressable accessibilityRole="button" accessibilityLabel={envoi ? 'Envoi en cours' : `Mettre à jour le panier, ${resumeChangements(nr, ne)}`} disabled={envoi} accessibilityState={{ disabled: envoi }} onPress={() => { void envoyerRemplacements(); }}
+          accessibilityHint={`L’extension met à jour le panier ${nomDrive(b.drive)}, Chrome ouvert`} style={c.relancer}>
           {envoi ? <ActivityIndicator color={colors.accent} /> : <><Feather name="refresh-cw" size={16} color={colors.accent} />
-            <Text style={c.relancerTexte}>Ajouter {nr > 1 ? `les ${nr} remplacements` : 'le remplacement'} au panier</Text></>}
+            <Text style={c.relancerTexte}>Mettre à jour le panier · {changements}</Text></>}
         </Pressable>}
         </View>}
         {!!erreurEnvoi && <Text accessibilityLiveRegion="polite" style={c.erreur}>{erreurEnvoi}</Text>}
         {m > 0 && <>
           <View style={c.entete}>
             <Text style={c.enteteTexte}>NON AJOUTÉS · {m}</Text>
-            {n > 0 && <Pressable accessibilityRole="button" accessibilityState={{ expanded: voirAjoutes }} onPress={() => setVoirAjoutes(!voirAjoutes)} hitSlop={8} style={c.cible}>
+            {n > 0 && !ne && <Pressable accessibilityRole="button" accessibilityState={{ expanded: voirAjoutes }} onPress={() => setVoirAjoutes(!voirAjoutes)} hitSlop={8} style={c.cible}>
               <Text style={c.lien}>{voirAjoutes ? 'Masquer les ajoutés' : `Voir les ${n} ajoutés`}</Text>
             </Pressable>}
           </View>
@@ -195,15 +205,39 @@ function CompteRendu({ travail, parDrive, onTerminer, onEnvoye }: { travail: Tra
         </>}
         {ajoutesVisibles && n > 0 && <>
           <Text style={[c.enteteTexte, { marginTop: m ? spacing.md : 0 }]}>AU PANIER · {n}</Text>
-          {b.ajoutes.map((l, i) => <View key={`${b.drive}-a-${i}`} style={c.ligne} accessible
-            accessibilityLabel={`${l.item}${(l.quantity ?? 1) > 1 ? `, ${l.quantity} au panier` : ', au panier'}`}>
+          {b.ajoutes.map((l, i) => {
+            const ex = remplaces[l.item], libelle = (l.label ?? l.item).replace(/\s+/g, ' ');
+            const prix = ex?.prix != null ? ` · ${ex.prix.toFixed(2).replace('.', ',')} €` : '';
+            const q = (l.quantity ?? 1) > 1 ? `, ${l.quantity} au panier` : ', au panier';
+            return <Pressable key={`${b.drive}-a-${i}`} accessibilityRole="button" onPress={() => setARemplacer(l)}
+              accessibilityLabel={ex ? (ex.retirerSeulement ? `${libelle}, sera retiré du panier. Changer` : `${libelle}, sera échangé contre ${ex.nom}${prix}. Changer`) : `${l.item}${q}. Échanger`}
+              style={({ pressed }) => [c.ligne, !!ex && c.ligneEchange, pressed && { opacity: 0.85 }]}>
+              <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants"><Photo name={ex && !ex.retirerSeulement ? ex.nom : l.item} url={ex && !ex.retirerSeulement ? ex.image_url : image(l)} style={c.photo} /></View>
+              <View style={{ flex: 1 }}>
+                {ex ? <>
+                  <Text style={[c.nom, c.nomBarre]} numberOfLines={2}>{libelle}</Text>
+                  {ex.retirerSeulement
+                    ? <View style={c.remplace}><Feather name="minus-circle" size={12} color={colors.danger} /><Text style={[c.remplaceTexte, { color: colors.danger }]}>Sera retiré du panier</Text></View>
+                    : <View style={c.remplace}><Feather name="repeat" size={12} color={colors.accent} /><Text style={c.remplaceTexte} numberOfLines={2}>{ex.nom}{prix}</Text></View>}
+                </> : <>
+                  <Text style={c.nom} numberOfLines={2}>{l.item}</Text>
+                  {!!l.label && l.label.toLowerCase() !== l.item.toLowerCase() && <Text style={c.detail} numberOfLines={1}>{libelle}</Text>}
+                  {l.retrait && (l.retrait.ok
+                    ? (l.retrait.quantityRemoved ?? 0) > 0 && <Text style={c.detail} numberOfLines={2}>À la place de {l.retrait.label}</Text>
+                    : <Text style={[c.detail, { color: colors.danger }]} numberOfLines={2}>{l.retrait.label} est resté au panier : retire-le sur {siteDrive(b.drive)}</Text>)}
+                </>}
+              </View>
+              {!ex && (l.quantity ?? 1) > 1 && <Text style={c.quantite}>× {l.quantity}</Text>}
+              <View style={c.action}><Text style={[c.lien, !!ex && { color: colors.textMuted }]}>{ex ? 'Changer' : 'Échanger'}</Text></View>
+            </Pressable>;
+          })}
+        </>}
+        {b.retires.length > 0 && <>
+          <Text style={[c.enteteTexte, { marginTop: spacing.md }]}>RETIRÉS DU PANIER · {b.retires.length}</Text>
+          {b.retires.map((l, i) => <View key={`${b.drive}-r-${i}`} style={c.ligne} accessible accessibilityLabel={`${l.retrait?.label ?? l.item}, retiré du panier`}>
             <Photo name={l.item} url={image(l)} style={c.photo} />
-            <View style={{ flex: 1 }}>
-              <Text style={c.nom} numberOfLines={2}>{l.item}</Text>
-              {!!l.label && l.label.toLowerCase() !== l.item.toLowerCase() && <Text style={c.detail} numberOfLines={1}>{l.label.replace(/\s+/g, ' ')}</Text>}
-            </View>
-            {(l.quantity ?? 1) > 1 && <Text style={c.quantite}>× {l.quantity}</Text>}
-            <Feather name="check" size={18} color={colors.accent} />
+            <Text style={[c.nom, c.nomBarre, { flex: 1 }]} numberOfLines={2}>{(l.retrait?.label ?? l.item).replace(/\s+/g, ' ')}</Text>
+            <Feather name="minus-circle" size={18} color={colors.textMuted} />
           </View>)}
         </>}
       </ScrollView>
@@ -214,6 +248,8 @@ function CompteRendu({ travail, parDrive, onTerminer, onEnvoye }: { travail: Tra
         offresVues={offresVues} produits={produits} origineId={aRemplacer ? origine(aRemplacer.item)?.product_id ?? null : null}
         recherches={aRemplacer ? [aRemplacer.item, ...(origine(aRemplacer.item)?.alternatives ?? []).map(x => x.name)] : []}
         actuel={aRemplacer ? remplaces[aRemplacer.item] : undefined}
+        auPanier={aRemplacer?.ok ? { libelle: (aRemplacer.label ?? aRemplacer.item).replace(/\s+/g, ' '), quantity: aRemplacer.quantity ?? 1 } : undefined}
+        onRetirerSeul={() => { if (aRemplacer) choisir(b.drive, aRemplacer.item, retraitSeul(aRemplacer.item)); setARemplacer(null); }}
         onChoisi={(rp) => { if (aRemplacer) choisir(b.drive, aRemplacer.item, rp); setARemplacer(null); recharger(); }}
         onRetirer={() => { if (aRemplacer) oublier(b.drive, aRemplacer.item); setARemplacer(null); }} />
     </SafeAreaView>
@@ -248,6 +284,7 @@ const c = StyleSheet.create({
   action: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 2, paddingLeft: 4 },
   cible: { minHeight: 44, justifyContent: 'center' },
   nomBarre: { color: colors.textMuted, textDecorationLine: 'line-through' },
+  ligneEchange: { borderWidth: 1, borderColor: colors.accent },
   remplace: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 4 },
   remplaceTexte: { flex: 1, fontSize: 12, fontWeight: '600', color: colors.accent },
   bandeauColonne: { flexDirection: 'column', alignItems: 'stretch', gap: 12 },

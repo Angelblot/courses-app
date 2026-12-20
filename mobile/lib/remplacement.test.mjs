@@ -1,7 +1,7 @@
 /** Lancer : node --test mobile/lib/remplacement.test.mjs (Node >= 22) */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { offresPertinentes, recherchesPlusCourtes, itemsDesRemplacements, quantiteRemplacement } from './remplacement.ts';
+import { offresPertinentes, recherchesPlusCourtes, itemsDesRemplacements, quantiteRemplacement, itemsDeMiseAJour, retraitSeul, compteMiseAJour } from './remplacement.ts';
 
 const o = (libelle, rang, x = {}) => ({ libelle, rang, drive: 'carrefour', recherche: 'Ail blanc 1p', ean13: null, prix: 1, ...x });
 
@@ -28,4 +28,21 @@ test('la liste renvoyée ne porte que les remplacements, dans la quantité d’o
   assert.equal(quantiteRemplacement({ quantity: 2, volume_ml: 250 }, { grammage_g: null, volume_ml: 500 }), 1);
   assert.equal(quantiteRemplacement({ quantity: 2, volume_ml: 250 }, { grammage_g: null, volume_ml: 200 }), 3);
   assert.equal(quantiteRemplacement({ quantity: 2, volume_ml: 250 }, { grammage_g: null, volume_ml: null }), 2);
+});
+
+test('mettre à jour le panier : remplacements, échanges et retraits dans un seul envoi', () => {
+  const allumettes = { product_id: 'p2', nom: 'Allumettes nature Carrefour', ean13: '456', prix: 1.99, image_url: null, grammage_g: 200, volume_ml: null, category: null };
+  const ail = { product_id: 'p1', nom: 'Ail blanc filet', ean13: '123', prix: 1.2, image_url: null, grammage_g: null, volume_ml: null, category: null };
+  const r = { 'Ail blanc 1p': ail, 'Allumettes Tradilège': allumettes, 'Chips Lay’s': retraitSeul('Chips Lay’s'), 'Oublié': ail };
+  const ajoutes = [
+    { item: 'Allumettes Tradilège', label: 'Lardons fumés  Herta', ean: '999', url: 'https://www.carrefour.fr/p/x-999', quantity: 2 },
+    { item: 'Chips Lay’s', quantity: 1 },
+    { item: 'Pesto', quantity: 3 },
+  ];
+  const items = itemsDeMiseAJour(r, ['Ail blanc 1p'], ajoutes, { 'Allumettes Tradilège': { quantity: 2, grammage_g: 100 } });
+  assert.deepEqual(items.map(i => [i.name, i.quantity, !!i.retirerSeulement]), [['Ail blanc filet', 1, false], ['Allumettes nature Carrefour', 1, false], ['Chips Lay’s', 0, true]]);
+  assert.deepEqual(items[1].retirer, { libelle: 'Lardons fumés Herta', ean13: '999', url: 'https://www.carrefour.fr/p/x-999' });
+  assert.deepEqual(items[2].retirer, { libelle: 'Chips Lay’s', ean13: null, url: null });
+  assert.equal(items[0].retirer, undefined);
+  assert.deepEqual(compteMiseAJour(r, ['Ail blanc 1p'], ajoutes.map(l => l.item)), { remplacements: 1, echanges: 2 });
 });

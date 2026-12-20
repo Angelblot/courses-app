@@ -397,7 +397,14 @@ export type ItemPanier = {
   volume_ml?: number | null;
   /** Alternatives dans l'ordre d'essai, quand la référence manque au drive. */
   alternatives?: ProduitEssai[];
+  /** Échange : le produit à retirer du panier avant d'ajouter celui-ci. */
+  retirer?: ProduitARetirer;
+  /** Seulement retirer `retirer` du panier, sans rien ajouter. */
+  retirerSeulement?: boolean;
 };
+
+/** Un produit déjà au panier d'un drive, tel que l'extension l'y a mis. */
+export type ProduitARetirer = { libelle: string; ean13: string | null; url: string | null };
 
 /**
  * Met la liste consolidée à la forme attendue dans `cart_jobs.items`.

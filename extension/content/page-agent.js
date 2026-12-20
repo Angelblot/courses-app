@@ -711,6 +711,79 @@ export function pageAgent(cfg, item, mode) {
     };
   }
 
+  /**
+   * Vide le sélecteur « − n + » d'une zone, un clic sur « − » à la fois. Chaque
+   * clic doit se voir (la quantité baisse, ou le sélecteur laisse place au
+   * bouton d'achat) ; sinon on s'arrête plutôt que de cliquer à l'aveugle.
+   */
+  async function viderQuantite(zone) {
+    const depart = quantiteLue(zone) ?? 0;
+    let n = depart;
+    for (let essai = 0; n > 0 && essai < depart + 3; essai++) {
+      const moins = queryFirstClickable(zone, cfg.quantityMinus ?? []);
+      if (!moins || !isVisible(moins)) break;
+      if (essai === 0) { moins.scrollIntoView({ block: 'center' }); await sleep(800); }
+      const avant = fingerprint(zone);
+      moins.click();
+      let bouge = false;
+      for (let attente = 0; attente < 3000; attente += 300) {
+        await sleep(300);
+        if (!zone.isConnected) { n = 0; bouge = true; break; }
+        const apres = quantiteLue(zone);
+        if (apres == null ? fingerprint(zone) !== avant : apres < n) { n = apres ?? 0; bouge = true; break; }
+      }
+      if (!bouge) break;
+      await sleep(400);
+    }
+    return { retires: depart - n, reste: n };
+  }
+
+  /**
+   * Retire du panier le produit d'un échange : sur sa fiche (par code-barres),
+   * ou sur la page de recherche par son libellé exact. Rien n'est retiré d'un
+   * produit qui n'est plus au panier.
+   */
+  async function retirerDuPanier() {
+    let zone = null, label = null;
+    if (productPageRe && productPageRe.test(location.href)) {
+      const pp = cfg.productPage || {};
+      label = textOf(queryFirst(document, pp.title || ['h1']));
+      const ean = eanFromUrl(location.href);
+      if (!label) return { ok: false, reason: 'product_unavailable', message: 'Fiche introuvable' };
+      if (item.ean && ean && item.ean !== ean) {
+        return { ok: false, reason: 'wrong_product', message: `La fiche ouverte ne correspond pas (${ean} au lieu de ${item.ean})`, label };
+      }
+      let haut = queryFirst(document, pp.title || ['h1']);
+      for (let i = 0; i < 8 && haut && !haut.querySelector?.(pp.buyZone ?? '.add-to-cart'); i++) haut = haut.parentElement;
+      zone = haut?.querySelector?.(pp.buyZone ?? '.add-to-cart') ?? null;
+    } else {
+      const { elements: cards } = await waitForCards();
+      const flatten = (t) => String(t ?? '').replace(/\s+/g, ' ').trim().toLowerCase();
+      const voulu = flatten(item.exactLabel ?? item.name);
+      const cible = cards
+        .map((card) => {
+          const href = [...card.querySelectorAll('a[href]')].map((a) => a.getAttribute('href')).find((h) => h && !h.startsWith('#')) ?? '';
+          return { card, label: textOf(queryFirst(card, cfg.title)) || textOf(card), ean: eanFromUrl(href) };
+        })
+        .find((c) => (item.ean && c.ean === item.ean) || flatten(c.label) === voulu);
+      if (!cible) return { ok: false, reason: 'candidate_gone', message: `« ${item.exactLabel ?? item.name} » n'est pas dans les résultats` };
+      zone = cible.card;
+      label = cible.label;
+    }
+    if (!zone || quantiteLue(zone) == null) return { ok: true, reason: 'not_in_cart', label, quantityRemoved: 0 };
+    const { retires, reste } = await viderQuantite(zone);
+    if (reste > 0) {
+      return {
+        ok: false,
+        reason: retires ? 'partially_removed' : 'no_remove_button',
+        message: retires ? `${reste} exemplaire(s) restent au panier` : 'Bouton « − » introuvable ou sans effet',
+        label,
+        quantityRemoved: retires,
+      };
+    }
+    return { ok: true, reason: 'removed', label, quantityRemoved: retires };
+  }
+
   // --- Programme principal ---
 
   return (async () => {
@@ -727,6 +800,7 @@ export function pageAgent(cfg, item, mode) {
 
     // Accès direct à une fiche : aucune recherche, donc aucune ambiguïté.
     if (mode === 'fiche') return texteDeFiche();
+    if (mode === 'retirer') return retirerDuPanier();
     if (productPageRe && productPageRe.test(location.href)) {
       return mode === 'releve' ? lireFiche() : addFromProductPage();
     }

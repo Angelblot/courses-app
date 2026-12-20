@@ -6,13 +6,15 @@
  */
 import { parleDe } from './affinage.ts';
 import { hoteSur, requeteSansMarque } from './compte-rendu.ts';
-import type { ItemPanier } from './consolidation.ts';
+import type { ItemPanier, ProduitARetirer } from './consolidation.ts';
 import { rayonDepuisLibelle } from './rayons.ts';
 
 /** Ce qu'on retient d'un remplacement choisi, de quoi le renvoyer à l'extension. */
 export type Remplacement = {
   product_id: string; nom: string; ean13: string | null; prix: number | null; image_url: string | null;
   grammage_g: number | null; volume_ml: number | null; category: string | null;
+  /** Échange sans remplaçant : le produit sort du panier, rien n'entre. */
+  retirerSeulement?: boolean;
 };
 /** Par drive, par nom de produit non ajouté. */
 export type Remplacements = Record<string, Record<string, Remplacement>>;
@@ -64,4 +66,39 @@ export function itemsDesRemplacements(r: Record<string, Remplacement> | undefine
     category: rayonDepuisLibelle(x.category) ?? 'autre', product_id: x.product_id,
     grammage_g: x.grammage_g, volume_ml: x.volume_ml,
   }));
+}
+
+/** Le produit au panier d'une ligne ajoutée, tel que l'extension l'a rapporté. */
+export function produitAuPanier(l: { item: string; label?: string; ean?: string | null; url?: string | null }): ProduitARetirer {
+  return { libelle: (l.label ?? l.item).replace(/\s+/g, ' ').trim(), ean13: l.ean ?? null, url: l.url ?? null };
+}
+
+/** Un échange choisi pour un produit déjà au panier, sans remplaçant. */
+export function retraitSeul(nom: string): Remplacement {
+  return { product_id: '', nom, ean13: null, prix: null, image_url: null, grammage_g: null, volume_ml: null, category: null, retirerSeulement: true };
+}
+
+type LigneAjoutee = { item: string; label?: string; ean?: string | null; url?: string | null; quantity?: number };
+
+/**
+ * La liste à envoyer pour « Mettre à jour le panier » : les remplacements des
+ * non-ajoutés, puis les échanges des produits déjà au panier. Un échange porte
+ * le produit à retirer ; un retrait seul n'ajoute rien.
+ */
+export function itemsDeMiseAJour(r: Record<string, Remplacement> | undefined, manquants: string[], ajoutes: LigneAjoutee[], origines: Record<string, Origine>): ItemPanier[] {
+  const choix = r ?? {};
+  const remplacements = itemsDesRemplacements(Object.fromEntries(Object.entries(choix).filter(([k, x]) => manquants.includes(k) && !x.retirerSeulement)), origines);
+  const echanges = ajoutes.filter(l => choix[l.item]).map((l): ItemPanier => {
+    const x = choix[l.item], retirer = produitAuPanier(l);
+    if (x.retirerSeulement) return { name: l.item, quantity: 0, unit: 'unité', ean13: null, category: 'autre', product_id: null, retirer, retirerSeulement: true };
+    const [item] = itemsDesRemplacements({ [l.item]: x }, { [l.item]: origines[l.item] ?? { quantity: l.quantity ?? 1 } });
+    return { ...item, retirer };
+  });
+  return [...remplacements, ...echanges];
+}
+
+/** Combien de remplacements et d'échanges attendent d'être envoyés sur ce drive. */
+export function compteMiseAJour(r: Record<string, Remplacement> | undefined, manquants: string[], ajoutes: string[]): { remplacements: number; echanges: number } {
+  const cles = Object.keys(r ?? {});
+  return { remplacements: cles.filter(k => manquants.includes(k)).length, echanges: cles.filter(k => ajoutes.includes(k)).length };
 }

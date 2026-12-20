@@ -339,6 +339,32 @@ async function attempt(tabId, cfg, item, baseOrigin, equivalences = {}, memorise
 }
 
 /**
+ * Retire du panier le produit d'un échange. Chez Carrefour, la fiche s'ouvre
+ * par le code-barres ; sinon, la recherche par le libellé exact retrouve sa
+ * carte. Un produit qui n'est plus au panier n'est pas une erreur.
+ */
+async function retirerDuPanier(tabId, cfg, aRetirer, baseOrigin) {
+  const item = { name: aRetirer.libelle, exactLabel: aRetirer.libelle, ean: aRetirer.ean13 ?? null, quantity: 0 };
+  let fiche = null;
+  if (cfg.productUrlTemplate) {
+    let urlSure = null;
+    try { urlSure = aRetirer.url && cfg.hostPattern.test(new URL(aRetirer.url).hostname) ? aRetirer.url : null; } catch { urlSure = null; }
+    fiche = urlSure ?? (item.ean ? cfg.productUrlTemplate.replace('{ean}', item.ean) : null);
+  }
+  if (fiche) {
+    await naviguer(tabId, fiche);
+    const r = await runAgent(tabId, cfg, item, 'retirer');
+    if (r.ok || r.reason === 'challenge') return r;
+  }
+  const searchUrl =
+    cfg.searchPath && baseOrigin
+      ? baseOrigin + cfg.searchPath.replace('{q}', encodeURIComponent(item.name))
+      : cfg.searchUrl.replace('{q}', encodeURIComponent(item.name));
+  await naviguer(tabId, searchUrl);
+  return runAgent(tabId, cfg, item, 'retirer');
+}
+
+/**
  * Enregistre les offres d'une recherche. Un échec ne doit jamais bloquer le
  * remplissage du panier : le relevé est un bonus, pas une étape.
  */
@@ -431,10 +457,22 @@ async function deroulerJob() {
     }
 
     const item = state.items[index];
+    // Échange demandé depuis le compte rendu : l'ancien produit sort du panier
+    // d'abord. Une vérification du site arrête tout, comme pour un ajout.
+    let retrait = null;
+    if (item.retirer) {
+      const r = await retirerDuPanier(tabId, cfg, item.retirer, state.baseOrigin);
+      retrait = { ok: r.ok, reason: r.reason, label: r.label ?? item.retirer.libelle, quantityRemoved: r.quantityRemoved ?? 0, ...(r.message ? { message: r.message } : {}) };
+    }
     // La référence, puis ses alternatives dans l'ordre, sans les marques
     // distributeur d'une autre enseigne ; on s'arrête au premier trouvé.
-    const essais = candidats(item, state.site);
-    let result = { ok: false, reason: 'product_unavailable', autreEnseigne: true };
+    const bloque = retrait && !retrait.ok && retrait.reason === 'challenge';
+    const essais = item.retirerSeulement || bloque ? [] : candidats(item, state.site);
+    let result = bloque
+      ? { ok: false, reason: 'challenge' }
+      : item.retirerSeulement
+        ? { ok: retrait?.ok ?? false, reason: retrait?.ok ? 'removed' : (retrait?.reason ?? 'no_remove_button'), retireSeulement: true }
+        : { ok: false, reason: 'product_unavailable', autreEnseigne: true };
     let retenu = null;
     let choisie = null;
     for (const essai of essais) {
@@ -462,6 +500,8 @@ async function deroulerJob() {
       ...result,
       // Dit au téléphone qu'une alternative a pris le relais de la référence.
       ...(result.ok && retenu?.remplace ? { remplacePar: retenu.name } : {}),
+      // Ce qui est sorti du panier lors d'un échange, pour le compte rendu.
+      ...(retrait ? { retrait } : {}),
       // Le produit et son prix au panier : le téléphone compare la commande
       // avec les précédentes, et les drives entre eux.
       ...(result.ok ? { product_id: retenu?.product_id ?? item.product_id ?? null, prix: choisie?.prix ?? null, ean: choisie?.ean13 ?? result.ean ?? null } : {}),
@@ -489,7 +529,7 @@ async function deroulerJob() {
       return;
     }
 
-    if (!result.ok && !result.memorise && state.jobId && item.product_id
+    if (!result.ok && !result.memorise && !item.retirerSeulement && state.jobId && item.product_id
         && ['no_match', 'product_unavailable'].includes(result.reason)) {
       // Enregistrer l'absence évite de la redécouvrir à chaque commande, et
       // alimentera le comparatif « produits manquants » prévu au brief.
@@ -659,6 +699,9 @@ async function demarrerTravail(jobId) {
     grammage_g: i.grammage_g ?? null,
     volume_ml: i.volume_ml ?? null,
     alternatives: i.alternatives ?? [],
+    // Échange : le produit à retirer d'abord, et s'il ne faut rien ajouter.
+    retirer: i.retirer ?? null,
+    retirerSeulement: Boolean(i.retirerSeulement),
   }));
 
   await revendiquer(jobId);

@@ -23,12 +23,16 @@ const parUnite = (o: OffreRelevee) => o.prix_unitaire == null ? null
  * produits proches, et, si rien ne convient, une recherche plus courte sur
  * le drive dont les résultats arrivent en direct.
  */
-export function RemplacerSheet({ visible, onFermer, drive, drives, ligne, offresVues, recherches, produits, origineId, actuel, onChoisi, onRetirer }: {
+export function RemplacerSheet({ visible, onFermer, drive, drives, ligne, offresVues, recherches, produits, origineId, actuel, onChoisi, onRetirer, auPanier, onRetirerSeul }: {
   visible: boolean; onFermer: () => void; drive: string; drives: string[]; ligne: LigneResultat | null;
   offresVues: OffreVueTravail[]; recherches: string[]; produits: Product[]; origineId: string | null;
   /** Le remplacement déjà choisi pour cette ligne : « Changer » part de lui. */
   actuel?: Remplacement;
   onChoisi: (r: Remplacement) => void; onRetirer: () => void;
+  /** Échange : le produit déjà au panier, que le choix viendra remplacer. */
+  auPanier?: { libelle: string; quantity: number };
+  /** Échange : retirer le produit du panier sans rien mettre à la place. */
+  onRetirerSeul?: () => void;
 }) {
   const insets = useSafeAreaInsets();
   const nom = ligne?.item ?? '';
@@ -36,7 +40,7 @@ export function RemplacerSheet({ visible, onFermer, drive, drives, ligne, offres
   const [chercher, setChercher] = useState(false), [occupe, setOccupe] = useState(false), [erreur, setErreur] = useState<string | null>(null);
   const [depuis, setDepuis] = useState(0), [maintenant, setMaintenant] = useState(Date.now());
   const defile = useRef<ScrollView>(null), yResultats = useRef(0);
-  useEffect(() => { if (visible) { setChoix(actuel ? `p:${actuel.product_id}` : null); setRequete(''); setLibre(''); setChercher(false); setErreur(null); } }, [visible, nom]);
+  useEffect(() => { if (visible) { setChoix(actuel && !actuel.retirerSeulement ? `p:${actuel.product_id}` : null); setRequete(''); setLibre(''); setChercher(false); setErreur(null); } }, [visible, nom]);
 
   const vues = useMemo(() => offresPertinentes(offresVues, nom, drive, recherches), [offresVues, nom, drive, recherches]);
   // Le remplacement actuel figure en tête de tes produits, coché.
@@ -85,7 +89,7 @@ export function RemplacerSheet({ visible, onFermer, drive, drives, ligne, offres
         r = { product_id: p.id, nom: p.name, ean13: p.ean13, prix: null, image_url: p.image_url, grammage_g: p.grammage_g, volume_ml: p.volume_ml, category: p.category };
       }
       await retenirAlternative(origineId, r.product_id, actuel && actuel.product_id !== r.product_id ? actuel.product_id : null);
-      AccessibilityInfo.announceForAccessibility(`${nom} remplacé par ${r.nom}`);
+      AccessibilityInfo.announceForAccessibility(auPanier ? `${auPanier.libelle} sera échangé contre ${r.nom}` : `${nom} remplacé par ${r.nom}`);
       onChoisi(r);
     } finally { setOccupe(false); }
   }
@@ -115,9 +119,10 @@ export function RemplacerSheet({ visible, onFermer, drive, drives, ligne, offres
       <ScrollView ref={defile} contentContainerStyle={s.corps} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets keyboardDismissMode="interactive">
         <View style={s.tete}>
           <View style={{ flex: 1 }}>
-            <Text style={s.sur}>Remplacer sur {nomDrive(drive)}</Text>
+            <Text style={s.sur}>{auPanier ? 'Échanger' : 'Remplacer'} sur {nomDrive(drive)}</Text>
             <Text accessibilityRole="header" style={s.titre}>« {nom} »</Text>
-            {r && <View style={[s.pastille, { backgroundColor: r.ton === 'danger' ? colors.dangerSoft : r.ton === 'attention' ? colors.attentionSoft : colors.off }]}>
+            {auPanier ? <Text style={[s.detail, { marginTop: 4, lineHeight: 18 }]} numberOfLines={2}>Au panier : {auPanier.libelle}{auPanier.quantity > 1 ? ` · × ${auPanier.quantity}` : ''}</Text>
+              : r && <View style={[s.pastille, { backgroundColor: r.ton === 'danger' ? colors.dangerSoft : r.ton === 'attention' ? colors.attentionSoft : colors.off }]}>
               <Text style={[s.pastilleTexte, { color: r.ton === 'danger' ? colors.danger : r.ton === 'attention' ? colors.attentionText : colors.textMuted }]}>{r.libelle}</Text></View>}
           </View>
           <Pressable accessibilityRole="button" accessibilityLabel="Fermer" onPress={onFermer} hitSlop={8} style={s.fermer}><Feather name="x" size={18} color={colors.textMuted} /></Pressable>
@@ -133,8 +138,8 @@ export function RemplacerSheet({ visible, onFermer, drive, drives, ligne, offres
           {!vues.length && <View style={s.carteInfo}>
             <Feather name="search" size={20} color={colors.attentionText} />
             <View style={{ flex: 1 }}>
-              <Text style={s.nomOption}>Rien de convaincant sur la page vue</Text>
-              <Text style={[s.detail, { marginTop: 3, lineHeight: 18 }]}>L’extension a cherché « {nom} » sans trouver ce produit. Cherche autrement :</Text>
+              <Text style={s.nomOption}>{auPanier ? 'Par quoi l’échanger ?' : 'Rien de convaincant sur la page vue'}</Text>
+              <Text style={[s.detail, { marginTop: 3, lineHeight: 18 }]}>{auPanier ? `Cherche sur ${nomDrive(drive)} le produit à mettre à sa place :` : `L’extension a cherché « ${nom} » sans trouver ce produit. Cherche autrement :`}</Text>
             </View>
           </View>}
           <View style={s.puces}>
@@ -187,10 +192,12 @@ export function RemplacerSheet({ visible, onFermer, drive, drives, ligne, offres
         <Pressable accessibilityRole="button" accessibilityLabel={occupe ? 'Remplacement en cours' : undefined} disabled={!choix || occupe} accessibilityState={{ disabled: !choix || occupe }} onPress={() => { void valider(); }}
           style={[s.valider, (!choix || occupe) && s.validerOff]}>
           {occupe ? <ActivityIndicator color={colors.accentContrast} />
-            : <Text style={[s.validerTexte, !choix && { color: colors.offText }]}>{!choix ? 'Choisis un produit' : `Choisir ce produit${prixChoisi ? ` · ${prixChoisi}` : ''}`}</Text>}
+            : <Text style={[s.validerTexte, !choix && { color: colors.offText }]}>{!choix ? 'Choisis un produit' : `${auPanier ? 'Échanger contre ce produit' : 'Choisir ce produit'}${prixChoisi ? ` · ${prixChoisi}` : ''}`}</Text>}
         </Pressable>
-        {actuel ? <Pressable accessibilityRole="button" onPress={() => { void retenirAlternative(origineId, null, actuel.product_id); onRetirer(); }} style={s.laisser}>
-          <Text style={[s.lien, { color: colors.danger }]}>Retirer le remplacement</Text></Pressable>
+        {actuel ? <Pressable accessibilityRole="button" onPress={() => { if (!actuel.retirerSeulement) void retenirAlternative(origineId, null, actuel.product_id); onRetirer(); }} style={s.laisser}>
+          <Text style={[s.lien, { color: colors.danger }]}>{auPanier ? 'Annuler l’échange' : 'Retirer le remplacement'}</Text></Pressable>
+          : auPanier && onRetirerSeul ? <Pressable accessibilityRole="button" accessibilityHint="Le produit sortira du panier à la prochaine mise à jour" onPress={onRetirerSeul} style={s.laisser}>
+          <Text style={[s.lien, { color: colors.danger }]}>Retirer du panier sans remplacer</Text></Pressable>
           : <Pressable accessibilityRole="button" onPress={onFermer} style={s.laisser}><Text style={s.lien}>Laisser sans produit sur {nomDrive(drive)}</Text></Pressable>}
       </View>
     </SafeAreaView>
