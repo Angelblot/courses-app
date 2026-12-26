@@ -55,7 +55,7 @@ export default function Compte() {
 
   if (chargement && !foyer) return <SafeAreaView style={s.centre}><ActivityIndicator color={colors.accent} /></SafeAreaView>;
 
-  return <SafeAreaView edges={['top']} style={ui.screen}>
+  return <SafeAreaView edges={['top','left','right']} style={ui.screen}>
     <ScrollView contentContainerStyle={s.corps} keyboardShouldPersistTaps="handled">
       <Text style={s.titre} accessibilityRole="header">Réglages</Text>
 

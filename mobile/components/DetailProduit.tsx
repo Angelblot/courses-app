@@ -141,7 +141,7 @@ export function DetailProduit({
 
   return (
     <>
-      <SafeAreaView style={s.ecran} edges={['bottom']}>
+      <SafeAreaView style={s.ecran} edges={['bottom','left','right']}>
         <View style={s.barre}>
           <Pressable accessibilityRole="button" onPress={edition ? () => { setEdition(false); setErreur(null); } : onFermer} style={[s.bouton, { alignItems: 'flex-start' }]}>
             <Text style={s.boutonTexte}>{edition ? 'Annuler' : 'Fermer'}</Text>

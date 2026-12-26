@@ -1,5 +1,5 @@
 import { FicheRecette } from './[id]/index';
-import { twoPanes } from '../../../lib/duo';
+import { mealGrid, twoPanes } from '../../../lib/duo';
 import { useState, useCallback, useEffect } from 'react';
 import { ActivityIndicator, BackHandler, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -18,7 +18,9 @@ import { colors } from '../../../lib/theme';
  * Hors session, l'onglet Recettes affiche la collection (voir `Collection`).
  */
 function ChoixRepas({session=false}:{session?:boolean}){
- const r=useRecipes(),w=useWizard(),{width,fontScale}=useWindowDimensions();const [query,setQuery]=useState(''),[seuls,setSeuls]=useState(false),[rapides,setRapides]=useState(false),[apercu,setApercu]=useState<Recipe|null>(null);
+ const r=useRecipes(),w=useWizard(),{width:windowWidth,fontScale}=useWindowDimensions();
+ const {left,right}=useSafeAreaInsets();
+ const width=windowWidth-left-right;const [query,setQuery]=useState(''),[seuls,setSeuls]=useState(false),[rapides,setRapides]=useState(false),[apercu,setApercu]=useState<Recipe|null>(null);
  useFocusEffect(useCallback(()=>{r.recharger();},[r.recharger]));
  const choisis=r.recettes.filter(r=>w.selectedRecipes[r.id]!=null);
  // Un repas choisi part pour le nombre de personnes du foyer, sinon celui de la recette.
@@ -26,12 +28,12 @@ function ChoixRepas({session=false}:{session?:boolean}){
  // La pastille du pied filtre les repas choisis ; plus rien à filtrer, on revoit tout.
  useEffect(()=>{if(!choisis.length)setSeuls(false);},[choisis.length]);
  const recettes=r.recettes.filter(r=>(!seuls||w.selectedRecipes[r.id]!=null)&&r.name.toLowerCase().includes(query.toLowerCase())&&(!rapides||((r.prep_minutes??0)+(r.cook_minutes??0)>0&&(r.prep_minutes??0)+(r.cook_minutes??0)<=30)));
- const columns=width>=360&&fontScale<1.4&&recettes.length>1?2:1;
+ const {columns,tileWidth:largeur}=mealGrid(width,fontScale,recettes.length);
  // Taille en points, pas en pourcentage + aspectRatio : dans une rangée qui
  // passe à la ligne, iOS réservait la place des tuiles mais les dessinait
  // hautes de 0 (constaté le 01/10/2026, React Native 0.86).
- const largeur=columns===2?Math.floor((width-40-10)/2):width-40,tuile={width:largeur,height:Math.round(columns===2?largeur*1.08:largeur/1.5)};
- return <SafeAreaView edges={session?[]:['top']} style={ui.screen}><ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={ui.content}>
+ const tuile={width:largeur,height:Math.round(columns>1?largeur*1.08:Math.min(320,largeur/1.5))};
+ return <SafeAreaView edges={session?['left','right']:['top','left','right']} style={ui.screen}><ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={ui.content}>
  <Head title="On mange quoi ?" avatar={false}/>
  {seuls&&<View style={ui.sectionRow}><Text style={ui.productName}>{choisis.length} repas choisi{choisis.length>1?'s':''}</Text><Pressable accessibilityRole="button" onPress={()=>setSeuls(false)} style={ui.iconButton}><Text style={ui.link}>Tout voir</Text></Pressable></View>}
  <TextInput value={query} onChangeText={setQuery} style={ui.input} placeholder="Une recette, une envie…" accessibilityLabel="Chercher une recette"/>
@@ -69,7 +71,7 @@ function Collection(){
  const [query,setQuery]=useState(''),[rapides,setRapides]=useState(false),[ajout,setAjout]=useState(false);
  useFocusEffect(useCallback(()=>{r.recharger();},[r.recharger]));
  const recettes=r.recettes.filter(rec=>{const temps=(rec.prep_minutes??0)+(rec.cook_minutes??0);return rec.name.toLowerCase().includes(query.toLowerCase())&&(!rapides||(temps>0&&temps<=30));});
- const colonnes=width>=360&&fontScale<1.4&&recettes.length>1?2:1;
+ const colonnes=width-left-right>=360&&fontScale<1.4&&recettes.length>1?2:1;
  const vide=!r.chargement&&!r.erreur&&r.recettes.length===0;
  const plus=<Pressable accessibilityRole="button" accessibilityLabel="Ajouter une recette" onPress={()=>setAjout(true)} style={ui.avatar}><Feather name="plus" size={24} color="white"/></Pressable>;
  const current=recettes.find(x=>x.id===selected)??(wide?recettes[0]:undefined);

@@ -18,7 +18,7 @@ export default function Commandes() {
   const { commandes, chargement, erreur, recharger } = useCommandes();
   useFocusEffect(useCallback(() => { void recharger(); }, [recharger]));
   const retour = () => { if (router.canGoBack()) router.back(); else router.dismissTo('/compte'); };
-  return <SafeAreaView edges={['top']} style={ui.screen}>
+  return <SafeAreaView edges={['top','left','right']} style={ui.screen}>
     <ScrollView contentContainerStyle={[ui.content, { paddingBottom: 40 }]}>
       <Head title="Mes commandes" back onBack={retour} avatar={false} />
       {chargement && !commandes.length && <ActivityIndicator />}

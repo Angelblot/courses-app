@@ -57,7 +57,7 @@ function Contenu({ fiche, proches, onChoisir, onFermer, enseigne, action = 'Choi
   const colonnes = [fiche, ...proches.filter(p => p.ean13 !== fiche.ean13 && p.details).slice(0, 2)];
   const ingredients = d?.ingredients ?? null;
 
-  return <SafeAreaView edges={['top']} style={s.ecran}>
+  return <SafeAreaView edges={['top','left','right']} style={s.ecran}>
       <View style={s.entete}><Text style={s.titre} numberOfLines={1} accessibilityRole="header">{fiche.name}</Text>
         <Pressable accessibilityRole="button" accessibilityLabel="Fermer" onPress={onFermer} style={s.fermer}><View style={s.fermerRond}><Feather name="x" size={18} color={colors.text} /></View></Pressable></View>
       <ScrollView contentContainerStyle={{ paddingBottom: 100 + insets.bottom, gap: 14 }}>

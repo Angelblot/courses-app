@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { AppState, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
@@ -18,13 +18,14 @@ async function telechargerSiDisponible() {
 }
 
 /**
- * Bandeau « nouvelle version », posé en haut de tous les écrans.
+ * Bandeau « nouvelle version », affiché sous la navigation.
  *
  * La mise à jour (Expo Updates) se télécharge en arrière-plan au lancement et
  * à chaque retour au premier plan. Le bandeau n'apparaît qu'une fois prête :
  * l'appliquer d'office relancerait l'app au milieu d'une liste de courses.
  */
 export function BandeauMiseAJour() {
+  const [hidden,hide] = useState(false);
   const { isUpdatePending } = Updates.useUpdates();
   const insets = useSafeAreaInsets();
 
@@ -36,10 +37,10 @@ export function BandeauMiseAJour() {
     return () => sub.remove();
   }, []);
 
-  if (__DEV__ || !Updates.isEnabled || !isUpdatePending) return null;
+  if (hidden || __DEV__ || !Updates.isEnabled || !isUpdatePending) return null;
 
   return (
-    <View pointerEvents="box-none" style={[s.conteneur, { top: insets.top + spacing.sm }]}>
+    <View pointerEvents="box-none" style={[s.conteneur, { marginLeft: insets.left + spacing.sm, marginRight: insets.right + spacing.sm, paddingBottom: insets.bottom + spacing.xs }]}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Nouvelle version prête. Touche pour redémarrer l'application."
@@ -53,13 +54,18 @@ export function BandeauMiseAJour() {
         <Text style={s.texte} numberOfLines={1}>Nouvelle version prête</Text>
         <Text style={s.action}>Redémarrer</Text>
       </Pressable>
+      <Pressable accessibilityRole="button" accessibilityLabel="Masquer la mise à jour" onPress={()=>hide(true)}
+        style={{width:44,height:44,justifyContent:'center',alignItems:'center'}}>
+        <Feather name="x" size={20} color={colors.text}/>
+      </Pressable>
     </View>
   );
 }
 
 const s = StyleSheet.create({
-  conteneur: { position: 'absolute', left: spacing.lg, right: spacing.lg },
+  conteneur: { flexDirection:'row', alignItems:'center' },
   bandeau: {
+    flex:1, minHeight:44,
     flexDirection: 'row', alignItems: 'center', gap: spacing.sm,
     backgroundColor: colors.accent, borderRadius: radius.pill,
     paddingVertical: spacing.md, paddingHorizontal: spacing.lg,

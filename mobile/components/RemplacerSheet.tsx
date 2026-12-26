@@ -115,7 +115,7 @@ export function RemplacerSheet({ visible, onFermer, drive, drives, ligne, offres
   const r = ligne ? raison(ligne, drive, drives) : null;
 
   return <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onFermer}>
-    <SafeAreaView style={s.ecran} edges={['top']}>
+    <SafeAreaView style={s.ecran} edges={['top','left','right']}>
       <ScrollView ref={defile} contentContainerStyle={s.corps} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets keyboardDismissMode="interactive">
         <View style={s.tete}>
           <View style={{ flex: 1 }}>
