@@ -1,6 +1,8 @@
+import { FicheRecette } from './[id]/index';
+import { twoPanes } from '../../../lib/duo';
 import { useState, useCallback, useEffect } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { ActivityIndicator, BackHandler, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router, useFocusEffect } from 'expo-router';
 import { Feather } from '@expo/vector-icons';
 import { useRecipes } from '../../../stores/recipes';
@@ -60,14 +62,25 @@ function ChoixRepas({session=false}:{session?:boolean}){
  * fiche d'une recette, jamais depuis cette grille.
  */
 function Collection(){
- const r=useRecipes(),{width,fontScale}=useWindowDimensions();
+ const r=useRecipes(),{width,height,fontScale}=useWindowDimensions();
+ const {left,right}=useSafeAreaInsets();
+ const wide=twoPanes(width-left-right,height,fontScale);
+ const [selected,select]=useState<string|null>(null);
  const [query,setQuery]=useState(''),[rapides,setRapides]=useState(false),[ajout,setAjout]=useState(false);
  useFocusEffect(useCallback(()=>{r.recharger();},[r.recharger]));
  const recettes=r.recettes.filter(rec=>{const temps=(rec.prep_minutes??0)+(rec.cook_minutes??0);return rec.name.toLowerCase().includes(query.toLowerCase())&&(!rapides||(temps>0&&temps<=30));});
  const colonnes=width>=360&&fontScale<1.4&&recettes.length>1?2:1;
  const vide=!r.chargement&&!r.erreur&&r.recettes.length===0;
  const plus=<Pressable accessibilityRole="button" accessibilityLabel="Ajouter une recette" onPress={()=>setAjout(true)} style={ui.avatar}><Feather name="plus" size={24} color="white"/></Pressable>;
- return <SafeAreaView edges={['top']} style={ui.screen}><ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={ui.content}>
+ const current=recettes.find(x=>x.id===selected)??(wide?recettes[0]:undefined);
+ // Keep the detail component mounted while changing window width.
+ useFocusEffect(useCallback(()=>{
+   if(wide||!current)return;
+   const sub=BackHandler.addEventListener('hardwareBackPress',()=>{select(null);return true;});
+   return ()=>sub.remove();
+ },[wide,current]));
+ return <SafeAreaView edges={['top','left','right']} style={[ui.screen,{flexDirection:'row'}]}>
+ <ScrollView style={{flex:1,display:!wide&&current?'none':'flex'}} keyboardShouldPersistTaps="handled" contentContainerStyle={ui.content}>
   <Head title="Mes recettes" action={plus}/>
   {!vide&&<View style={c.recherche}>
    <View style={c.champ}><Feather name="search" size={17} color={colors.textMuted}/><TextInput value={query} onChangeText={setQuery} style={c.saisie} placeholder="Une recette, une envie…" placeholderTextColor={colors.textMuted} accessibilityLabel="Chercher une recette" returnKeyType="search"/></View>
@@ -76,12 +89,16 @@ function Collection(){
   {r.chargement&&!r.recettes.length&&<ActivityIndicator/>}
   {r.erreur&&<><Text style={ui.error}>{r.erreur}</Text><Action secondary onPress={r.recharger}>Réessayer</Action></>}
   {vide&&<View style={[ui.notice,{gap:10}]}><Text style={ui.productName}>Ta collection commence ici</Text><Text style={ui.subtitle}>Photographie une fiche, colle le lien d'une recette ou écris-la à la main.</Text><Action onPress={()=>setAjout(true)}>Ajouter une recette</Action></View>}
-  <View style={c.grille}>{recettes.map(rec=>{const temps=(rec.prep_minutes??0)+(rec.cook_minutes??0);return <Pressable key={rec.id} accessibilityRole="button" accessibilityLabel={`Voir la recette ${rec.name}`} onPress={()=>router.push(`/recettes/${rec.id}`)} style={({pressed})=>[c.carte,{width:colonnes===2?'48%':'100%'},pressed&&{opacity:.85}]}>
+  <View style={c.grille}>{recettes.map(rec=>{const temps=(rec.prep_minutes??0)+(rec.cook_minutes??0);return <Pressable key={rec.id} accessibilityRole="button" accessibilityLabel={`Voir la recette ${rec.name}`} onPress={()=>select(rec.id)} style={({pressed})=>[c.carte,current?.id===rec.id&&{borderWidth:2,borderColor:colors.accent},{width:colonnes===2?'48%':'100%'},pressed&&{opacity:.85}]}>
    <Photo recipe name={rec.name} url={rec.image_url} style={{width:'100%',height:colonnes===2?135:175,borderRadius:0}}/>
    <View style={c.corps}><Text style={ui.productName} numberOfLines={2}>{rec.name}</Text>{temps>0&&<View style={ui.row}><Feather name="clock" size={13} color={colors.textMuted}/><Text style={ui.detail}>{temps} min</Text></View>}</View>
   </Pressable>})}</View>
   {!r.chargement&&!r.erreur&&!vide&&!recettes.length&&<View style={ui.notice}><Text style={ui.productName}>Aucune recette trouvée</Text><Text style={ui.subtitle}>Essaie un autre nom ou enlève le filtre de durée.</Text></View>}
- </ScrollView><AjoutRecetteSheet visible={ajout} onFermer={()=>setAjout(false)}/></SafeAreaView>;
+ </ScrollView>
+ {current&&<View style={{flex:1,borderLeftWidth:wide?1:0,borderColor:colors.border}}>
+   <FicheRecette key={current.id} id={current.id} split={wide} close={()=>{select(null);r.recharger();}}/>
+ </View>}
+ <AjoutRecetteSheet visible={ajout} onFermer={()=>setAjout(false)}/></SafeAreaView>;
 }
 
 export default function Recettes({session=false}:{session?:boolean}){
@@ -121,7 +138,7 @@ const c=StyleSheet.create({
  filtre:{flexDirection:'row',alignItems:'center',gap:6,minHeight:46,paddingHorizontal:14,borderRadius:23,backgroundColor:colors.accentSoft,borderWidth:1,borderColor:colors.traitControle},
  filtreActif:{backgroundColor:colors.accent,borderColor:colors.accent},
  filtreTexte:{fontSize:14,fontWeight:'600',color:colors.accent},
- grille:{flexDirection:'row',flexWrap:'wrap',gap:12},
+ grille:{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between',rowGap:12},
  carte:{backgroundColor:colors.surface,borderRadius:14,overflow:'hidden'},
  corps:{padding:12,gap:6},
 });

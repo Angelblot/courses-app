@@ -13,7 +13,7 @@ class TableeInbox: NSObject {
     catch { reject("INBOX_SESSION", error.localizedDescription, error) }
   }
   private var imageTask: Task<Void, Never>?
-  private struct Snapshot: Decodable { let products: [TableeProduct]; let imported: [String] }
+  private struct Snapshot: Decodable { let products: [TableeProduct]; let imported: [String]; let kitchen: [KitchenItem]? }
   @objc func syncProducts(_ account: String, json: String, resolver resolve: RCTPromiseResolveBlock, rejecter reject: RCTPromiseRejectBlock) {
     do {
       let snapshot = try JSONDecoder().decode(Snapshot.self, from: Data(json.utf8))
@@ -30,8 +30,12 @@ class TableeInbox: NSObject {
       try TableeStore.access { data in
         guard data.account == account else { throw CocoaError(.userCancelled) }
         data.syncProducts(products, imported: snapshot.imported)
+        if let rows = snapshot.kitchen {
+          data.publishKitchen(rows, imported: Set(snapshot.imported))
+        }
       }
       WidgetCenter.shared.reloadTimelines(ofKind: "TableeMissing")
+      WidgetCenter.shared.reloadTimelines(ofKind: "TableeKitchen")
       // Siri apprend les noms et phrases des produits : « Ajoute crème fraîche dans Courses ».
       TableeShortcuts.updateAppShortcutParameters()
       resolve(true)
@@ -66,13 +70,13 @@ class TableeInbox: NSObject {
   }
   @objc func read(_ account: String, resolver resolve: RCTPromiseResolveBlock, rejecter reject: RCTPromiseRejectBlock) {
     do {
-      let items = try TableeStore.access { data -> [TableeMissing] in data.account == account ? data.pending : [] }
+      let items = try TableeStore.access(readOnly: true) { data -> [TableeMissing] in data.account == account ? data.pending : [] }
       resolve(try JSONSerialization.jsonObject(with: JSONEncoder().encode(items)))
     } catch { reject("INBOX_READ", error.localizedDescription, error) }
   }
   @objc func acknowledge(_ account: String, ids: [String], resolver resolve: RCTPromiseResolveBlock, rejecter reject: RCTPromiseRejectBlock) {
     do {
-      try TableeStore.access { data in if data.account == account { let done = Set(ids); data.pending.removeAll { done.contains($0.id) } } }
+      try TableeStore.access { data in if data.account == account { data.acknowledge(Set(ids)) } }
       WidgetCenter.shared.reloadAllTimelines(); resolve(true)
     } catch { reject("INBOX_ACK", error.localizedDescription, error) }
   }

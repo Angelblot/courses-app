@@ -1,4 +1,6 @@
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useWizard } from '../contexts/WizardContext';
+import { useFoyer } from '../stores/foyer';
+import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { Feather } from '@expo/vector-icons';
@@ -9,6 +11,8 @@ import { LiaisonRappels } from '../components/LiaisonRappels';
 
 /** Mode d'emploi de Siri et du widget, ouvert depuis Réglages. */
 export default function Siri() {
+  const w = useWizard();
+  const {foyer} = useFoyer();
   const retour = () => { if (router.canGoBack()) router.back(); else router.dismissTo('/compte'); };
   return <SafeAreaView edges={['top']} style={ui.screen}>
     <ScrollView contentContainerStyle={s.corps}>
@@ -19,7 +23,20 @@ export default function Siri() {
         {nativeInbox ? <>
           <Text style={s.texte}>Dis « Ajoute crème fraîche dans Courses » : ça marche en une phrase pour tes produits et les phrases retenues dans leur fiche.</Text>
           <Text style={[s.texte, s.discret]}>Pour un produit nouveau : « Ajoute un produit dans Courses », Siri te demande lequel.</Text>
-        </> : <Text style={s.texte}>Siri est disponible dans la version iPhone, avec les raccourcis natifs. Il ne fonctionne pas dans cet aperçu web ni dans Expo Go.</Text>}
+        </> : <Text style={s.texte}>Siri est disponible dans la version iPhone et iPad, avec les raccourcis natifs. Il ne fonctionne pas dans cet aperçu web ni dans Expo Go.</Text>}
+      </View>
+      <View style={s.carte}>
+        <Text style={ui.productName}>Ma liste · Cuisine</Text>
+        <Text style={s.texte}>Sur ton iPad, ajoute le widget Courses « Ma liste · Cuisine » en très grand format. Touche-le pour retrouver tous les rayons et cocher tes achats.</Text>
+        <Text style={s.texte}>Siri peut ajouter un produit au widget local. Ouvre Courses sur chaque appareil pour synchroniser la liste du foyer.</Text>
+        {w.sharing ? <>
+          <Text style={w.problem?ui.error:ui.detail}>{w.problem?'Synchronisation en attente. Tes changements restent sur cet appareil.':w.sharing.revision?'Partage du foyer activé.':'Connexion au foyer…'}</Text>
+          <Action secondary onPress={()=>w.share()}>Désactiver sur cet appareil</Action>
+        </> : <Action secondary disabled={!foyer} onPress={()=>{
+          if(foyer)Alert.alert('Partager avec '+foyer.name+' ?',
+            'La liste de cet appareil, les repas, les quantités et les ajouts Siri ou Rappels seront fusionnés avec la liste du foyer. Ses membres pourront les lire, les modifier et les vider. Active le partage sur chaque appareil.',
+            [{text:'Annuler',style:'cancel'},{text:'Partager',onPress:()=>w.share(foyer.id)}]);
+        }}>Partager la liste avec le foyer</Action>}
       </View>
       <LiaisonRappels />
       <View style={s.carte}>

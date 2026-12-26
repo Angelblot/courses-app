@@ -1,0 +1,24 @@
+# Courses sur iPhone Duo et iPad
+
+L’accueil, les recettes et Ma liste utilisent la largeur disponible après les zones sûres. Deux panneaux apparaissent à partir de 720 points utiles, avec une hauteur minimale de 480 points. Le seuil augmente avec la taille du texte. Le bouton Siri ouvre le mode d’emploi et les réglages. L’invocation vocale passe par les App Intents du système.
+
+## Mise en service
+
+1. Tester puis appliquer la migration Supabase `20261012090000_liste_cuisine.sql` après `20260914141753_securiser_acces_foyer.sql`. Elle ajoute une table vide avec une ligne par foyer, protégée par RLS. Le test transactionnel est dans `supabase/tests/liste_cuisine.sql`.
+2. Construire une nouvelle version iOS signée depuis le workspace Xcode existant avec le groupe `group.com.coursesapp.mobile` sur les deux cibles. Les changements natifs nécessitent une nouvelle installation ou une mise à jour TestFlight. Conserver les fichiers Swift du dépôt.
+3. Sur chaque appareil connecté, ouvrir Réglages → Siri et widget → Partager la liste avec le foyer. La première connexion fusionne les brouillons. Désactiver le partage laisse les données déjà partagées dans le foyer et une copie sur l’appareil.
+4. Sur iPad, ajouter le widget « Ma liste · Cuisine » en très grand format. Il montre jusqu’à dix produits selon la taille de police. Toucher le widget ouvre la liste complète. Les coches sont modifiables dans l’app. « Les essentiels » reste disponible.
+5. Pour un produit du catalogue, dire « Siri, ajoute crème fraîche dans Courses ». Pour une saisie libre, dire « Siri, ajoute un produit dans Courses » puis donner le nom et confirmer. La phrase générique « ajoute à ma liste de courses » peut passer par Rappels si une liste est reliée.
+
+## Synchronisation
+
+Le widget travaille sur une copie locale du compte actif sans jeton Supabase. Les ajouts en attente de Siri sont visibles dès le prochain rafraîchissement autorisé par WidgetKit. L’app relit ces ajouts au premier plan et toutes les dix secondes lorsqu’elle reste active. Elle interroge la liste du foyer toutes les quinze secondes au premier plan et après une modification locale. Si l’app est suspendue, ouvrir Courses sur l’appareil source puis sur l’autre appareil. Le widget n’établit aucune connexion réseau autonome.
+
+La projection partagée contient les repas, les produits et les choix nécessaires à la liste. Les étapes de session, reçus d’import, comptes et drives restent locaux. Une mise à jour vérifie la révision serveur. Une collision entraîne une nouvelle lecture et une fusion par champ et identifiant au cycle suivant. Pour deux modifications concurrentes de la même valeur, la dernière écriture réconciliée l’emporte. Le partage est optatif. Sans migration, les brouillons locaux restent utilisables.
+
+## Recette native
+
+- Exécuter `sh tests/native/check-widget-store.sh` sur macOS puis compiler les cibles Courses et TableeWidget.
+- Changer la taille de la fenêtre pendant une recherche, la modification des portions et le cochage. Vérifier également l’affichage avec une grande taille de texte.
+- Tester une liste vide, un ajout vocal libre, un produit connu, plus de dix articles et le retour depuis le widget. Contrôler le changement de compte, la déconnexion et le retour hors ligne sans doublons.
+- Sur deux appareils du même foyer, cocher une ligne sur le téléphone et ajouter un produit sur l’iPad. Vérifier que les deux changements se retrouvent après synchronisation.

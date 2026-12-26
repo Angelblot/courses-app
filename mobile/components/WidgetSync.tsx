@@ -1,3 +1,5 @@
+import { kitchenRows } from '../lib/duo';
+import { listeMaison } from '../lib/liste-maison';
 import { useEffect, useMemo, useRef, type MutableRefObject } from 'react';
 import { AppState, Image } from 'react-native';
 import { usePathname } from 'expo-router';
@@ -23,6 +25,7 @@ export function WidgetSync({ account, state, writes, rattacher }: { account: str
     if (rattacherSiri(state, p.produits) !== state) rattacher(e => rattacherSiri(e, p.produits));
   }, [state, p.produits, p.chargement, rattacher]);
   const payload = useMemo(() => JSON.stringify({
+    kitchen: kitchenRows(listeMaison(state, r.recettes, p.produits), state),
     products: widgetProducts(state, p.produits, r.recettes).map(p => ({...p,
       imageURL: p.imageURL || (photoSecours(p.name) ? Image.resolveAssetSource(photoSecours(p.name)).uri : null),
     })), imported: state.importsExternes ?? [],

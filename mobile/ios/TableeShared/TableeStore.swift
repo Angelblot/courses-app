@@ -19,7 +19,46 @@ struct TableeProduct: Codable, Identifiable {
   /// Autres façons de le dire à Siri : phrases retenues, type de produit.
   var synonyms: [String]? = nil
 }
+struct KitchenItem: Codable, Identifiable {
+  let id: String
+  let name: String
+  let detail: String
+  let siri: Bool
+}
+
 struct TableeData: Codable {
+  var kitchen: [KitchenItem]? = nil
+  // Receipts saved by JS may be acknowledged before the catalogue finishes
+  // loading. Keep a display-only copy until its matching snapshot is published.
+  var awaitingSnapshot: [TableeMissing]? = nil
+
+  mutating func acknowledge(_ ids: Set<String>) {
+    let saved = pending.filter { ids.contains($0.id) }
+    if !saved.isEmpty {
+      awaitingSnapshot = (awaitingSnapshot ?? []) + saved
+      pending.removeAll { ids.contains($0.id) }
+    }
+  }
+
+  mutating func publishKitchen(_ rows: [KitchenItem], imported: Set<String>) {
+    kitchen = rows
+    pending.removeAll { imported.contains($0.id) }
+    awaitingSnapshot = awaitingSnapshot?.filter { !imported.contains($0.id) }
+  }
+
+  var kitchenRows: [KitchenItem] {
+    guard account != nil else { return [] }
+    var seen = Set<String>()
+    var rows: [KitchenItem] = []
+    for item in ((awaitingSnapshot ?? []) + pending).reversed() {
+      let key = item.productID.map { "produit:" + $0 } ?? "extra:siri-" + item.id
+      guard seen.insert(key).inserted else { continue }
+      let existing = kitchen?.first { $0.id == key }
+      rows.append(KitchenItem(id: key, name: item.name, detail: existing?.detail ?? "× " + String(item.quantity), siri: item.source == "siri"))
+    }
+    return rows + (kitchen ?? []).filter { !seen.contains($0.id) }
+  }
+
   var account: String? = nil
   var pending: [TableeMissing] = []
   // Optional fields keep inboxes written by build 29 readable.
@@ -50,9 +89,9 @@ struct TableeData: Codable {
 }
 enum TableeStore {
   static let group = "group.com.coursesapp.mobile"
-  static func access<T>(_ body: (inout TableeData) throws -> T) throws -> T {
+  static func access<T>(readOnly: Bool = false, _ body: (inout TableeData) throws -> T) throws -> T {
     guard let root = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group) else {
-      throw NSError(domain: "Tablee", code: 1, userInfo: [NSLocalizedDescriptionKey: "Ouvre Courses sur ton iPhone pour activer les ajouts Siri."])
+      throw NSError(domain: "Tablee", code: 1, userInfo: [NSLocalizedDescriptionKey: "Ouvre Courses sur cet appareil pour activer les ajouts Siri."])
     }
     let fd = open(root.appendingPathComponent("inbox.lock").path, O_CREAT | O_RDWR, 0o600)
     guard fd >= 0 else { throw CocoaError(.fileWriteUnknown) }
@@ -65,7 +104,7 @@ enum TableeStore {
       state = try JSONDecoder().decode(TableeData.self, from: Data(contentsOf: file))
     } else { state = TableeData() }
     let result = try body(&state)
-    try JSONEncoder().encode(state).write(to: file, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+    if !readOnly { try JSONEncoder().encode(state).write(to: file, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication]) }
     return result
   }
   static func session(_ account: String?) throws {
