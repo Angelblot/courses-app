@@ -14,7 +14,7 @@ struct AjouterManquantIntent: AppIntent {
     guard !name.isEmpty, name.count <= 120 else { throw $produit.needsValueError("Quel produit souhaites-tu ajouter ?") }
     guard (1...99).contains(quantite) else { throw $quantite.needsValueError("Choisis une quantité entre 1 et 99.") }
     let account = try TableeStore.access { $0.account }
-    guard let account else { return .result(dialog: "Connecte-toi d’abord dans Courses sur ton iPhone.") }
+    guard let account else { return .result(dialog: "Connecte-toi d’abord dans Courses sur cet appareil.") }
     // iOS 16 compatibility; confirmation precedes every persistent mutation.
     try await requestConfirmation(result: .result(dialog: "Ajouter \(quantite) fois \(name) à ta liste de courses ?"))
     try TableeStore.access { data in
@@ -22,7 +22,7 @@ struct AjouterManquantIntent: AppIntent {
       data.pending.append(TableeMissing(id: UUID().uuidString, name: name, quantity: quantite, source: "siri", createdAt: ISO8601DateFormatter().string(from: Date())))
     }
     WidgetCenter.shared.reloadAllTimelines()
-    return .result(dialog: "\(quantite) fois \(name) enregistré. Tu le retrouveras dans ta liste à l’ouverture de Courses.")
+    return .result(dialog: "\(quantite) fois \(name) enregistré. Ouvre Courses pour synchroniser ta liste.")
   }
 }
 /// Un produit de « Mes produits », que Siri reconnaît dans la phrase même.
@@ -60,7 +60,7 @@ struct AjouterProduitIntent: AppIntent {
   func perform() async throws -> some IntentResult & ProvidesDialog {
     guard (1...99).contains(quantite) else { throw $quantite.needsValueError("Choisis une quantité entre 1 et 99.") }
     let account = try TableeStore.access { $0.account }
-    guard let account else { return .result(dialog: "Connecte-toi d’abord dans Courses sur ton iPhone.") }
+    guard let account else { return .result(dialog: "Connecte-toi d’abord dans Courses sur cet appareil.") }
     let nom = produit.nom, id = produit.id, n = quantite
     try TableeStore.access { data in
       guard data.account == account else { throw NSError(domain: "Tablee", code: 2, userInfo: [NSLocalizedDescriptionKey: "Le compte a changé. Ouvre Courses et réessaie."]) }
@@ -74,6 +74,6 @@ struct AjouterProduitIntent: AppIntent {
 struct TableeShortcuts: AppShortcutsProvider {
   static var appShortcuts: [AppShortcut] {
     AppShortcut(intent: AjouterProduitIntent(), phrases: ["Ajoute \(\.$produit) dans \(.applicationName)", "Note \(\.$produit) dans \(.applicationName)", "Il manque \(\.$produit) dans \(.applicationName)"], shortTitle: "Ajouter un produit", systemImageName: "cart.badge.plus")
-    AppShortcut(intent: AjouterManquantIntent(), phrases: ["Note un manque dans \(.applicationName)", "Ajoute un produit dans \(.applicationName)"], shortTitle: "Noter un manque", systemImageName: "square.and.pencil")
+    AppShortcut(intent: AjouterManquantIntent(), phrases: ["Complète ma liste dans \(.applicationName)", "Note un manque dans \(.applicationName)", "Ajoute un produit dans \(.applicationName)"], shortTitle: "Noter un manque", systemImageName: "square.and.pencil")
   }
 }

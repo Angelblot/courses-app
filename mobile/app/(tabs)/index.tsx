@@ -1,3 +1,6 @@
+import { Progression } from '../../components/ListeCuisine';
+import { twoPanes } from '../../lib/duo';
+
 import { useEffect, useMemo } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { Feather } from '@expo/vector-icons';
@@ -23,15 +26,9 @@ const IMAGES: Record<Saison, number> = {
 const euros = (v: number) => `${v.toFixed(2).replace('.', ',')} €`;
 const jour = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });
 
-/**
- * L'accueil (variante AC1) : la saison en grand, une salutation datée, puis
- * une carte qui porte l'action principale et la dernière commande. Ensuite
- * des recettes pour donner envie, et le budget des dernières commandes. Les
- * manques n'y figurent pas : widget, Siri et bilan des courses s'en chargent.
- */
 export default function Maison() {
-  const { w, r, erreur } = useMaison(), { commandes } = useCommandes(), { prenom } = usePrenom();
-  const insets = useSafeAreaInsets(), { width } = useWindowDimensions();
+  const { w, r, erreur, lignes, acheter, loading } = useMaison(), { commandes } = useCommandes(), { prenom } = usePrenom();
+  const insets = useSafeAreaInsets(), { width, height, fontScale } = useWindowDimensions();
   const annulation = useAnnulation();
   const maintenant = new Date();
   // Des pistes d'économie ou de meilleure note : un rappel discret, une ligne.
@@ -49,20 +46,46 @@ export default function Maison() {
     return [...avecPhoto.slice(debut), ...avecPhoto.slice(0, debut)].slice(0, 8);
   }, [r.recettes]);
   const etape = w.sessionEtape ? SESSION_STEPS.find(x => x.cle === w.sessionEtape)?.label : null;
-  const hauteur = 340 + insets.top, largeur = Math.min(width, 720);
+  const wide = twoPanes(width-insets.left-insets.right,height,fontScale);
+  const hauteur = 208 + insets.top, largeur = Math.min(width, 740);
+  const vocal = acheter.find(l => w.manques?.[l.key]?.source === 'siri' || l.sources.some(x=>x.label==='Siri'));
   const pic = budget ? Math.max(...budget.points) : 0, creux = budget ? Math.min(...budget.points) : 0;
 
-  return <View style={ui.screen}>
+  return <View style={[ui.screen,{paddingLeft:insets.left,paddingRight:insets.right}]}>
     <ScrollView contentContainerStyle={{ paddingBottom: 28 }}>
-      <View style={[a.hero, { height: hauteur }]}>
-        <Image source={IMAGES[saison(maintenant)]} accessibilityIgnoresInvertColors style={[a.image, { width: largeur, height: largeur * 1.5, top: insets.top - Math.round(largeur * 1.5 * 0.21) }]} />
-        <View style={[a.accroche, { paddingTop: insets.top + 18 }]}>
+      <View style={[a.hero, { minHeight: hauteur, paddingBottom: 84 }]}>
+        <Image source={IMAGES[saison(maintenant)]} accessibilityIgnoresInvertColors style={[a.image, { width: largeur, height: largeur * 1.5, top: insets.top - Math.round(largeur * 1.5 * 0.32) }]} />
+        <View style={[a.accroche,{backgroundColor:"#F5F7F2DF",alignSelf:"flex-start",paddingBottom:14,borderBottomRightRadius:26}, { paddingTop: insets.top + 18 }]}>
           <Text style={a.date}>{dateLongue(maintenant).toUpperCase()}</Text>
           <Text style={a.bonjour} accessibilityRole="header">{salutation(maintenant, prenom)}</Text>
           <Text style={a.saison}>{phraseSaison(maintenant)}</Text>
         </View>
       </View>
 
+      <View style={{marginTop:-70,flexDirection:wide?'row':'column'}}>
+      <View style={{flex:wide?1:undefined}}>
+        <View style={a.carte}>
+          <View style={ui.sectionRow}>
+            <Text style={a.titre}>Ma liste</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel="Configurer Siri et le widget cuisine"
+              style={[ui.row,{minHeight:44}]} onPress={()=>router.push('/siri')}>
+              <Feather name="mic" size={17} color={colors.accent}/><Text style={ui.link}>Siri</Text>
+            </Pressable>
+          </View>
+          {loading&&!lignes.length?<Text style={ui.detail}>Chargement…</Text>:<Progression total={lignes.length} remaining={acheter.length}/>}
+          {vocal&&<Text style={ui.detail}>Ajouté via Siri · {vocal.name}</Text>}
+          <Action onPress={()=>router.navigate('/ma-liste')}>Voir ma liste ({acheter.length})</Action>
+        </View>
+        <View style={{flexDirection:'row',margin:16,gap:8,flexWrap:'wrap'}}>
+          {([
+            ['plus','Ajouter','/ajout'],
+            ['maximize','Scanner','/scan?destination=liste&manque=1'],
+            ['heart','Favoris','/favoris'],
+          ] as const).map(([icon,label,path])=><Pressable key={label} accessibilityRole="button"
+            onPress={()=>router.push(path)} style={{flexGrow:1,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:6,minHeight:48,paddingHorizontal:6,borderRadius:18,backgroundColor:colors.accentSoft}}>
+            <Feather name={icon} size={18} color={colors.accent}/><Text style={ui.link}>{label}</Text>
+          </Pressable>)}
+        </View>
       <View style={a.carte}>
         <Text style={a.date}>{etape ? 'Tes courses sont en cours' : 'Tes prochaines courses'}</Text>
         {etape ? <Text style={a.ligne}>Reprends à l’étape « {etape} ». Tes choix sont conservés.</Text>
@@ -75,6 +98,20 @@ export default function Maison() {
       {!!erreur && <View style={a.marge}><Text style={ui.error}>{erreur}</Text></View>}
       {!!w.sauvegardeErreur && <View style={a.marge}><Text style={ui.error}>{w.sauvegardeErreur}</Text></View>}
 
+      </View>
+      <View style={{flex:wide?1:undefined}}>
+      {wide&&<View style={a.carte}>
+        <Text style={a.titre}>À prendre</Text>
+        {acheter.slice(0,3).map(l=><Pressable accessibilityRole="checkbox" accessibilityState={{checked:false}}
+          key={l.key} style={[ui.row,{minHeight:44}]} onPress={()=>{
+            w.possederLigne(l.key,true);
+            annulation.proposer('Produit coché',()=>w.possederLigne(l.key,false));
+          }}>
+          <Feather name="circle" size={22} color={colors.accent}/>
+          <Text style={[ui.productName,{flex:1}]}>{l.name}</Text><Text style={ui.detail}>{l.totalQuantity} {l.unit}</Text>
+        </Pressable>)}
+        {!acheter.length&&<Text style={ui.detail}>{loading?'Chargement…':'Rien à prendre pour le moment.'}</Text>}
+      </View>}
       {recettes.length > 0 && <>
         <View style={a.entete}>
           <Text style={a.titre} accessibilityRole="header">Envie de cuisiner</Text>
@@ -92,6 +129,7 @@ export default function Maison() {
         </ScrollView>
       </>}
 
+      </View></View>
       {budget && <Pressable accessibilityRole="button" onPress={() => router.push('/commandes')}
         accessibilityLabel={`${budget.moyenne} euros par commande en moyenne sur tes ${budget.sur} dernières${budget.evolution != null ? `, ${budget.evolution > 0 ? 'plus' : 'moins'} ${Math.abs(Math.round(budget.evolution * 100))} % que les précédentes` : ''}. Voir mes commandes`}
         style={({ pressed }) => [a.budget, pressed && { opacity: .85 }]}>
@@ -117,12 +155,12 @@ export default function Maison() {
 
 const a = StyleSheet.create({
   hero: { overflow: 'hidden', backgroundColor: '#EFEAE0' },
-  image: { position: 'absolute', left: 0 },
+  image: { position: 'absolute', right: 0 },
   accroche: { paddingHorizontal: 22, gap: 6 },
   date: { fontSize: 12, fontWeight: '700', letterSpacing: 1, color: colors.textMuted, textTransform: 'uppercase' },
   bonjour: { fontSize: 34, fontWeight: '800', letterSpacing: -0.8, color: colors.text },
   saison: { fontSize: 15, lineHeight: 21, color: '#4A5244', maxWidth: 280 },
-  carte: { marginTop: -72, marginHorizontal: 16, padding: 16, gap: 12, borderRadius: 22, backgroundColor: colors.surface, boxShadow: '0 10px 30px rgba(38,51,32,0.14)' },
+  carte: { marginHorizontal: 16, padding: 16, gap: 12, borderRadius: 22, backgroundColor: colors.surface, boxShadow: '0 10px 30px rgba(38,51,32,0.14)' },
   rangee: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   ligne: { fontSize: 14, lineHeight: 20, color: colors.textMuted },
   fort: { fontWeight: '600', color: colors.text },

@@ -3,7 +3,7 @@
     "name": "Courses",
     "slug": "courses-app",
     "version": "1.0.0",
-    "orientation": "portrait",
+    "orientation": "default",
     "icon": "./assets/images/icon.png",
     "scheme": "coursesapp",
     "userInterfaceStyle": "light",
@@ -19,6 +19,7 @@
       }
     },
     "ios": {
+      "supportsTablet": true,
       "icon": "./assets/images/icon.png",
       "bundleIdentifier": "com.coursesapp.mobile",
       "buildNumber": "2",

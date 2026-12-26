@@ -15,6 +15,7 @@ struct AddEssentialIntent: AppIntent {
   init(account: String, productID: String) { self.account = account; self.productID = productID }
   func perform() async throws -> some IntentResult {
     try TableeStore.access { try $0.addProduct(productID, account: account) }
+    WidgetCenter.shared.reloadTimelines(ofKind: "TableeKitchen")
     WidgetCenter.shared.reloadTimelines(ofKind: "TableeMissing")
     return .result()
   }
@@ -180,12 +181,119 @@ struct MissingView: View {
       .contentShape(RoundedRectangle(cornerRadius: 14))
   }
 }
-@main struct TableeWidget: Widget {
+struct TableeWidget: Widget {
   let kind = "TableeMissing"
   var body: some WidgetConfiguration {
     StaticConfiguration(kind: kind, provider: MissingProvider()) { MissingView(entry: $0) }
       .configurationDisplayName("Les essentiels")
       .description("Ajoute tes produits habituels en un geste, puis découvre les suivants.")
       .supportedFamilies([.systemSmall, .systemMedium, .systemLarge, .systemExtraLarge, .accessoryCircular])
+  }
+}
+
+private struct KitchenEntry: TimelineEntry {
+  let date: Date
+  let connected: Bool
+  let items: [KitchenItem]
+}
+
+private struct KitchenProvider: TimelineProvider {
+  func placeholder(in context: Context) -> KitchenEntry {
+    KitchenEntry(date: .now, connected: true, items: [
+      KitchenItem(id: "1", name: "Tomates", detail: "500 g", siri: false),
+      KitchenItem(id: "2", name: "Lait", detail: "× 2", siri: true)
+    ])
+  }
+
+  private func current() -> KitchenEntry {
+    (try? TableeStore.access(readOnly: true) { data in
+      KitchenEntry(date: .now, connected: data.account != nil, items: data.kitchenRows)
+    }) ?? KitchenEntry(date: .now, connected: false, items: [])
+  }
+
+  func getSnapshot(in context: Context, completion: @escaping (KitchenEntry) -> Void) {
+    completion(context.isPreview ? placeholder(in: context) : current())
+  }
+
+  func getTimeline(in context: Context, completion: @escaping (Timeline<KitchenEntry>) -> Void) {
+    completion(Timeline(entries: [current()], policy: .after(Date().addingTimeInterval(1800))))
+  }
+}
+
+private struct KitchenView: View {
+  let entry: KitchenEntry
+  @Environment(\.widgetFamily) private var family
+  @Environment(\.dynamicTypeSize) private var textSize
+  @Environment(\.colorScheme) private var scheme
+
+  var body: some View {
+    let columns = family == .systemExtraLarge ? 2 : 1
+    let tint = scheme == .dark ? Color(red: 0.73, green: 0.87, blue: 0.65) : olive
+    VStack(alignment: .leading, spacing: 8) {
+      HStack {
+        Label("Ma liste", systemImage: "basket").font(.headline)
+        Spacer()
+        Text("\(entry.items.count) à prendre").font(.subheadline.bold())
+        Image(systemName: "chevron.right").font(.caption)
+      }.foregroundStyle(tint).lineLimit(1)
+      if entry.items.isEmpty {
+        Spacer()
+        Text(entry.connected ? "Rien à prendre" : "Ouvre Courses pour retrouver ta liste.")
+        Spacer()
+      } else {
+        GeometryReader { proxy in
+          let rowHeight: CGFloat = textSize.isAccessibilitySize ? 68 : 40
+          let perColumn = min(5, max(1, Int(proxy.size.height / rowHeight)))
+          HStack(alignment: .top, spacing: 12) {
+            ForEach(0..<columns, id: \.self) { col in
+              VStack(spacing: 4) {
+                ForEach(Array(entry.items.dropFirst(col * perColumn).prefix(perColumn))) { item in
+                  HStack(spacing: 6) {
+                    Image(systemName: item.siri ? "waveform" : "circle")
+                      .foregroundStyle(tint).accessibilityLabel(item.siri ? "Ajout Siri" : "À prendre")
+                    Text(item.name).fontWeight(.medium)
+                    Spacer(minLength: 2)
+                    Text(item.detail).foregroundStyle(.secondary).layoutPriority(1)
+                  }
+                  .font(.subheadline).lineLimit(1).padding(.horizontal, 10)
+                  .frame(height: proxy.size.height / CGFloat(perColumn) - 4)
+                  .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 12))
+                  .accessibilityElement(children: .combine)
+                }
+              }.frame(maxWidth: .infinity, alignment: .leading)
+            }
+          }
+        }
+        HStack {
+          Label("Ajoute un produit dans Courses", systemImage: "mic")
+          Spacer()
+          Text("Tout voir").bold()
+        }.font(.caption).lineLimit(1).foregroundStyle(tint)
+      }
+    }
+    .privacySensitive()
+    .widgetURL(URL(string: "coursesapp://ma-liste"))
+    .containerBackground(for: .widget) {
+      scheme == .dark ? Color(red: 0.10, green: 0.14, blue: 0.09) : Color(red: 0.96, green: 0.97, blue: 0.95)
+    }
+  }
+}
+
+struct KitchenWidget: Widget {
+  var body: some WidgetConfiguration {
+    StaticConfiguration(kind: "TableeKitchen", provider: KitchenProvider()) { entry in
+      KitchenView(entry: entry)
+    }
+    .configurationDisplayName("Ma liste · Cuisine")
+    .description("Les produits à prendre, y compris les ajouts Siri. Touche pour ouvrir toute la liste.")
+    .supportedFamilies([.systemLarge, .systemExtraLarge])
+  }
+}
+
+@main
+struct TableeWidgets: WidgetBundle {
+  var body: some Widget {
+    TableeWidget()
+    KitchenWidget()
   }
 }

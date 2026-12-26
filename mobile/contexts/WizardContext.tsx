@@ -1,3 +1,5 @@
+import type { Sharing } from '../lib/liste-partagee';
+import { useListePartagee } from '../hooks/useListePartagee';
 import { abandonner, cleDistinct, etapeDeReprise, manquesDuBrouillon, restaurerHabitude, rouvrirManque as rouvrir, type InstantaneHabitude, type Manque, type SessionStep } from '../lib/session-courses';
 import { retenirFrequent, type Frequent } from '../lib/extras-frequents';
 import { WidgetSync } from '../components/WidgetSync';
@@ -21,6 +23,7 @@ export type LigneExtra = {
 };
 
 export type Etat = {
+  sharing?: Sharing;
   sessionEtape?: SessionStep;
   manques?: Record<string, Manque>;
   doublonsValides?: string[];
@@ -60,6 +63,8 @@ const INITIAL: Etat = {
 };
 
 type Contexte = Etat & {
+  share: (household?:string)=>void;
+  problem: boolean;
   demarrerSession: () => void;
   allerEtape: (etape: SessionStep) => void;
   validerManque: (key: string, quantity: number, productId?: string) => void;
@@ -117,6 +122,7 @@ export function WizardProvider({ children, userId }: { children: ReactNode; user
   const [etat, setEtat] = useState<Etat>(INITIAL);
   const [pret, setPret] = useState(!userId);
   const [stockagePret, setStockagePret] = useState(false);
+  const {share, problem}=useListePartagee(etat,setEtat,stockagePret);
   const [sauvegardeErreur, setSauvegardeErreur] = useState<string | null>(null);
   const ecritures = useRef(Promise.resolve());
   // Articles lus dans Rappels, cochés là-bas une fois enregistrés ici.
@@ -163,15 +169,15 @@ export function WizardProvider({ children, userId }: { children: ReactNode; user
   useEffect(() => {
     let actif = true;
     if (!nativeInbox) return;
+    async function readInbox() {
+      if (!actif || !userId || !stockagePret) return;
+      const pending = await nativeInbox!.read(userId);
+      if (actif && Array.isArray(pending) && pending.length) setEtat(e => importerAjouts(e, pending));
+    }
     async function importer() {
       try {
         await nativeInbox!.setSession(userId);
-        if (!actif || !userId || !stockagePret) return;
-        const pending = await nativeInbox!.read(userId);
-        if (!actif) return;
-        setEtat(e => {
-          return importerAjouts(e, pending);
-        });
+        await readInbox();
       } catch { if (actif) setSauvegardeErreur('Les ajouts Siri et widget ne sont pas accessibles. Ouvre les réglages pour vérifier la configuration iPhone.'); }
       await reprendreRappels();
     }
@@ -194,7 +200,11 @@ export function WizardProvider({ children, userId }: { children: ReactNode; user
     void importer();
     relancer.current = () => { void importer(); };
     const listener = AppState.addEventListener('change', state => { if (state === 'active') void importer(); });
-    return () => { actif = false; listener.remove(); };
+    // Siri can run over the iPad kitchen view without a foreground transition.
+    const timer = setInterval(() => {
+      if (AppState.currentState === 'active') void readInbox().catch(() => {});
+    }, 10000);
+    return () => { actif = false; clearInterval(timer); listener.remove(); };
   }, [userId, stockagePret]);
   const modifierLigne = useCallback((key: string, n: number) => setEtat(e => ({ ...e, ligneQuantites: { ...e.ligneQuantites, [key]: Math.max(0, Math.ceil(n)) } })), []);
   const restaurerLigne = useCallback((key: string, avant: number | undefined) => setEtat(e => { const ligneQuantites = { ...e.ligneQuantites }; if (avant === undefined) delete ligneQuantites[key]; else ligneQuantites[key] = avant; return { ...e, ligneQuantites }; }), []);
@@ -290,7 +300,7 @@ export function WizardProvider({ children, userId }: { children: ReactNode; user
     }));
   }, []);
 
-  const reinitialiser = useCallback(() => setEtat(e => ({ ...INITIAL, importsExternes: e.importsExternes, extrasFrequents: e.extrasFrequents })), []);
+  const reinitialiser = useCallback(() => setEtat(e => ({ ...INITIAL, sharing:e.sharing, importsExternes: e.importsExternes, extrasFrequents: e.extrasFrequents })), []);
 
   const demarrerSession = useCallback(() => setEtat(e => e.sessionEtape ? e : { ...e,
     manques: manquesDuBrouillon(e), sessionEtape: 'recettes', habitudesVues: {}, doublonsValides: [],
@@ -320,8 +330,8 @@ export function WizardProvider({ children, userId }: { children: ReactNode; user
   }),[]);
 
   const [avantAbandon, setAvantAbandon] = useState<Etat | null>(null);
-  const abandonnerSession = useCallback(() => { setAvantAbandon(etat); setEtat(abandonner(etat)); }, [etat]);
-  const annulerAbandon = useCallback(() => { if (avantAbandon) setEtat(avantAbandon); setAvantAbandon(null); }, [avantAbandon]);
+  const abandonnerSession = useCallback(() => { setAvantAbandon(etat); setEtat({...abandonner(etat),sharing:etat.sharing}); }, [etat]);
+  const annulerAbandon = useCallback(() => { if (avantAbandon) setEtat(s=>({...avantAbandon,sharing:s.sharing})); setAvantAbandon(null); }, [avantAbandon]);
   const oublierAbandon = useCallback(() => setAvantAbandon(null), []);
   const actualiserAjouts = useCallback(() => relancer.current(), []);
   const voirReprise = useCallback(() => setEtat(e => e.derniereReprise && !e.derniereReprise.vue ? { ...e, derniereReprise: { ...e.derniereReprise, vue: true } } : e), []);
@@ -332,12 +342,12 @@ export function WizardProvider({ children, userId }: { children: ReactNode; user
   }, []);
 
   const valeur = useMemo<Contexte>(() => ({
-    ...etat, demarrerSession, allerEtape, validerManque, rouvrirManque, oublierDistinct, accepterDoublon, declarerDistinct, pret, sauvegardeErreur, modifierLigne, restaurerLigne, possederLigne, ajouterProduitListe, deciderHabituel, annulerHabituel, retenirExtra, revoirHabitudes,
+    ...etat, share, problem, demarrerSession, allerEtape, validerManque, rouvrirManque, oublierDistinct, accepterDoublon, declarerDistinct, pret, sauvegardeErreur, modifierLigne, restaurerLigne, possederLigne, ajouterProduitListe, deciderHabituel, annulerHabituel, retenirExtra, revoirHabitudes,
     toggleRecette, setParts, marquerProduit, setQuantite,
     ajouterExtra, retirerExtra, choisirProduit, oublierChoixProduit, marquerVues, ajouterEnPlus, garderIngredient, basculerDrive, reinitialiser, retenirEnvoi,
     abandonnerSession, abandonEnAttente: avantAbandon !== null, annulerAbandon, oublierAbandon, voirReprise, annulerRepriseRappels, actualiserAjouts, compte: userId,
   }), [
-    etat, demarrerSession, allerEtape, validerManque, rouvrirManque, oublierDistinct, accepterDoublon, declarerDistinct, pret, sauvegardeErreur, modifierLigne, restaurerLigne, possederLigne, ajouterProduitListe, deciderHabituel, annulerHabituel, retenirExtra, revoirHabitudes, toggleRecette, setParts, marquerProduit, setQuantite,
+    etat, share, problem, demarrerSession, allerEtape, validerManque, rouvrirManque, oublierDistinct, accepterDoublon, declarerDistinct, pret, sauvegardeErreur, modifierLigne, restaurerLigne, possederLigne, ajouterProduitListe, deciderHabituel, annulerHabituel, retenirExtra, revoirHabitudes, toggleRecette, setParts, marquerProduit, setQuantite,
     ajouterExtra, retirerExtra, choisirProduit, oublierChoixProduit, marquerVues, ajouterEnPlus, garderIngredient, basculerDrive, reinitialiser, retenirEnvoi,
     abandonnerSession, avantAbandon, annulerAbandon, oublierAbandon, voirReprise, annulerRepriseRappels, actualiserAjouts, userId,
   ]);
