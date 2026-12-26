@@ -32,7 +32,7 @@ export default function ResumeCommande() {
   const lignes = actif === 'changes' ? changes : actif === 'nouveaux' ? nouveaux : c?.evolutions ?? [];
   const retour = () => { if (router.canGoBack()) router.back(); else router.replace('/commandes'); };
 
-  return <SafeAreaView edges={['top']} style={ui.screen}>
+  return <SafeAreaView edges={['top','left','right']} style={ui.screen}>
     <ScrollView contentContainerStyle={[ui.content, { paddingBottom: 40 }]}>
       <Head title="Commande" back onBack={retour} avatar={false} />
       {chargement && !commande && <ActivityIndicator />}

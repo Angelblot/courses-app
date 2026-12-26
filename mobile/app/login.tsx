@@ -1,8 +1,9 @@
 import { useRef, useState } from 'react';
 import {
-  ActivityIndicator, KeyboardAvoidingView, Platform, Pressable,
+  ActivityIndicator, ScrollView, KeyboardAvoidingView, Platform, Pressable,
   StyleSheet, Text, TextInput, View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { supabase } from '../lib/supabase';
 import { colors, radius, spacing } from '../lib/theme';
 
@@ -83,10 +84,12 @@ export default function Login() {
   };
 
   return (
+    <SafeAreaView style={{flex:1,backgroundColor:colors.bg}}>
     <KeyboardAvoidingView
-      style={s.ecran}
+      style={{flex:1}}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.formulaire}>
       <View style={s.carte}>
         <Text style={s.titre}>Courses</Text>
         <Text style={s.sousTitre}>Les courses du foyer, du canapé au drive.</Text>
@@ -129,12 +132,14 @@ export default function Login() {
           </Pressable>
         )}
       </View>
+    </ScrollView>
     </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 }
 
 const s = StyleSheet.create({
-  ecran: { flex: 1, justifyContent: 'center', padding: spacing.xl, backgroundColor: colors.bg },
+  formulaire: { flexGrow: 1, justifyContent: 'center', padding: spacing.xl },
   carte: {
     backgroundColor: colors.surface, borderRadius: radius.lg, padding: spacing.xl,
     borderWidth: 1, borderColor: colors.border, gap: spacing.sm,

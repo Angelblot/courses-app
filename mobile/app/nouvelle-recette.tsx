@@ -47,7 +47,7 @@ export default function NouvelleRecette() {
     }catch{setErreur('Connexion interrompue. Vérifie tes recettes avant de réessayer.');setAvertissement('');}
     finally{setBusy(false);lock.current=false;}
   }
-  return <SafeAreaView edges={['top']} style={rs.page}>
+  return <SafeAreaView edges={['top','left','right']} style={rs.page}>
     <KeyboardAvoidingView style={{flex:1}} behavior={Platform.OS==='ios'?'padding':undefined}>
       <View style={rs.bar}><Pressable accessibilityRole="button" disabled={busy} onPress={quitter} style={rs.back}><Feather name="chevron-left" size={21} color={colors.accent}/><Text style={ui.link}>Recettes</Text></Pressable><Text style={ui.detail}>{termine?'Enregistrée':'Nouvelle recette'}</Text></View>
       {termine?<View style={[rs.body,{paddingTop:48}]}><Feather name="check-circle" size={42} color={colors.accent}/><Text style={rs.title}>Une recette de plus à partager.</Text><Text style={rs.text}>« {nom.trim()} » est dans ta collection, avec ses {ingredients.length} ingrédients pour {parts} personnes.</Text>{!!avertissement&&<Text style={ui.error}>{avertissement}</Text>}<Action onPress={()=>versRecettes()}>Retrouver mes recettes</Action></View>:<>

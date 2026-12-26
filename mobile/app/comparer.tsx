@@ -65,7 +65,7 @@ export default function Comparer() {
   };
   const fermer = () => { if (router.canGoBack()) router.back(); else router.dismissTo('/'); };
 
-  return <SafeAreaView edges={['bottom']} style={s.ecran}>
+  return <SafeAreaView edges={['bottom','left','right']} style={s.ecran}>
     <View style={s.barre}>
       <Pressable accessibilityRole="button" onPress={fermer} style={s.bouton}><Text style={s.boutonTexte}>Fermer</Text></Pressable>
       <Text style={s.titre} accessibilityRole="header">Comparer</Text>

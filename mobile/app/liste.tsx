@@ -1,9 +1,10 @@
+import { twoPanes } from '../lib/duo';
 import { ProductSuggestions, productSuggestion } from '../components/ProductSuggestions';
 import { doublonsPossibles, manqueActif, manquesAPreciser, manquesDuBrouillon, resumeBilan } from '../lib/session-courses';
 import { rayonDepuisLibelle } from '../lib/rayons';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { Feather } from '@expo/vector-icons';
 import { useMaison } from '../contexts/useMaison';
@@ -27,7 +28,8 @@ const pluriel=(n:number,mot:string)=>`${n} ${mot}${n>1?'s':''}`;
  */
 export default function Liste({session=false}:{session?:boolean}){
  const {w,p,r,lignes,acheter,loading,erreur,stale}=useMaison();
- const {width}=useWindowDimensions(),large=session&&width>=768;
+ const {width,height,fontScale}=useWindowDimensions(),{left,right}=useSafeAreaInsets();
+ const large=session&&twoPanes(width-left-right,height,fontScale);
  const [owned,setOwned]=useState(false),[nom,setNom]=useState(''),[ouverte,setOuverte]=useState<string|null>(null),[detail,setDetail]=useState(!session),[regler,setRegler]=useState(false),[depart,setDepart]=useState<'manques'|'ingredients'>('manques'),[envoi,setEnvoi]=useState(false);
  const doublons=doublonsPossibles(acheter,w.doublonsValides,w.distincts),manques=manquesAPreciser(w,p.produits.map(x=>x.id));
  const visibles=lignes.filter(l=>l.owned===owned);
@@ -82,11 +84,11 @@ export default function Liste({session=false}:{session?:boolean}){
  <EnvoiSheet visible={envoi} onFermer={()=>setEnvoi(false)}/>
  </>;
  // Tablette : le résumé et l'envoi à gauche, la liste toujours visible à droite.
- if(large)return <SafeAreaView edges={[]} style={ui.screen}><View style={b.colonnes}>
+ if(large)return <SafeAreaView edges={['left','right']} style={ui.screen}><View style={b.colonnes}>
   <ScrollView style={b.gauche} contentContainerStyle={ui.content}>{entete}{statut}<View style={{marginTop:8,gap:8}}>{annulation.toastPied}{pied}</View></ScrollView>
   <ScrollView style={b.droite} keyboardShouldPersistTaps="handled" contentContainerStyle={ui.content}>{liste}</ScrollView>
  </View>{feuilles}</SafeAreaView>;
- return <SafeAreaView edges={session?[]:['top']} style={ui.screen}><ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={ui.content}>
+ return <SafeAreaView edges={session?['left','right']:['top','left','right']} style={ui.screen}><ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={ui.content}>
  {entete}{statut}{detail&&liste}
  </ScrollView>
  <View><View style={ui.footer}>{annulation.toastPied}{pied}</View>{!session&&<BasDeLEcran/>}</View>

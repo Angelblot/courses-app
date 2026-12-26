@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, PixelRatio, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions, type TextStyle } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions, type TextStyle } from 'react-native';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router, useFocusEffect } from 'expo-router';
 import { Feather } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
@@ -14,6 +14,7 @@ import { ouvrirFiche } from '../components/FicheAppuiLong';
 import { MenuProduit } from '../components/MenuProduit';
 import { Action, Head, Photo, ui, useAnnulation, EspaceBas } from '../components/MaisonUI';
 import { RAYONS, rayonDepuisLibelle, type CleRayon } from '../lib/rayons';
+import { catalogueWidth } from '../lib/duo';
 import { colors } from '../lib/theme';
 
 const sansCadreWeb = Platform.OS === 'web' ? ({ outlineStyle: 'none' } as unknown as TextStyle) : null;
@@ -31,7 +32,7 @@ const euros = (v: number) => `${v.toFixed(2).replace('.', ',')} €`;
  * le menu contextuel natif d'iOS : liste, modifier, actualiser, supprimer.
  */
 export default function Favoris() {
-  const { p, w, acheter } = useMaison(), { width } = useWindowDimensions(), derniers = useDerniersPrix();
+  const { p, w, acheter } = useMaison(), { width, fontScale } = useWindowDimensions(), derniers = useDerniersPrix();
   const [query, setQuery] = useState(''), [actif, setActif] = useState<CleRayon | null>(null);
   const annulation = useAnnulation();
   useFocusEffect(useCallback(() => { void derniers.recharger(); }, [derniers.recharger]));
@@ -41,10 +42,12 @@ export default function Favoris() {
   const sections = RAYONS.map(r => ({ ...r, produits: refs
     .filter(x => rayonDepuisLibelle(x.category) === r.cle && (!q || `${x.name} ${x.brand ?? ''}`.toLocaleLowerCase('fr').includes(q)))
     .sort((a, b) => a.name.localeCompare(b.name, 'fr')) })).filter(r => r.produits.length);
-  const largeurLigne = Math.min(width, 720) - 32;
+  const {left,right} = useSafeAreaInsets();
+  // SwiftUI et la ligne tactile doivent avoir exactement la largeur de la carte.
+  const largeurLigne = catalogueWidth(width,left,right);
   // Toutes les tuiles ont la même hauteur : nom sur deux lignes, détail, marges,
   // à la taille de texte choisie dans iOS. Le menu natif l'exige (MenuProduit).
-  const hauteurLigne = Math.max(72, Math.ceil(56 * PixelRatio.getFontScale()) + 20);
+  const hauteurLigne = Math.max(72, Math.ceil(56 * fontScale) + 20);
   const retour = () => { if (router.canGoBack()) router.back(); else router.dismissTo('/compte'); };
 
   // Les puces sautent au rayon ; au défilement, celle du rayon visible s'allume.
@@ -94,19 +97,22 @@ export default function Favoris() {
       </View>
       <View style={s.prix}>
         {prix ? <><Text style={s.montant}>{euros(prix.prix)}</Text><Text style={s.ou} numberOfLines={1}>{ENSEIGNES[prix.drive] ?? prix.drive} · {quandAchete(prix.jour)}</Text></>
-          : <Text style={s.jamais}>Jamais acheté</Text>}
+          : <Text style={s.jamais} numberOfLines={2}>Jamais acheté</Text>}
       </View>
     </Pressable>;
   };
 
-  return <SafeAreaView edges={['top']} style={ui.screen}>
+  return <SafeAreaView edges={['top','left','right']} style={ui.screen}>
     <ScrollView ref={defilement} keyboardShouldPersistTaps="handled" contentContainerStyle={s.corps} stickyHeaderIndices={[1]}
       onScroll={e => suivre(e.nativeEvent.contentOffset.y)} scrollEventThrottle={64}>
       <View style={s.entete}><Head title="Mes produits" back onBack={retour} avatar={false} /></View>
       <View style={s.barre} onLayout={e => { hautBarre.current = e.nativeEvent.layout.height; }}>
         <View style={ui.row}>
           <View style={s.recherche}><Feather name="search" size={18} color={colors.textMuted} /><TextInput accessibilityLabel="Chercher un produit" style={[s.saisie, sansCadreWeb]} placeholder="Chercher un produit…" placeholderTextColor={colors.textMuted} value={query} onChangeText={setQuery} returnKeyType="search" /></View>
-          <Pressable accessibilityRole="button" accessibilityLabel="Scanner un produit" onPress={() => router.push('/scan')} style={s.scan}><Feather name="maximize" size={20} color={colors.accent} /></Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel="Scanner un produit" onPress={() => router.push('/scan')} style={[s.scan,largeurLigne>=520&&s.scanLarge]}>
+            <Feather name="maximize" size={20} color={colors.accent} />
+            {largeurLigne>=520&&<Text style={ui.link}>Scanner</Text>}
+          </Pressable>
         </View>
         {sections.length > 1 && <ScrollView ref={rangee} horizontal showsHorizontalScrollIndicator={false} style={s.rangeePuces} contentContainerStyle={s.puces}>
           {sections.map(r => { const on = (actif ?? sections[0].cle) === r.cle; return <Pressable key={r.cle} onLayout={e => { posPuces.current[r.cle] = e.nativeEvent.layout.x; }} accessibilityRole="button" accessibilityLabel={`Aller au rayon ${r.label}, ${r.produits.length} produits`} accessibilityState={{ selected: on }} aria-selected={on} onPress={() => allerA(r.cle)} style={[s.puce, on && s.puceActive]}><Text style={[s.puceTexte, on && { color: colors.accentContrast }]}>{r.label}<Text style={[s.puceCompte, on && { color: colors.accentSoft }]}>  {r.produits.length}</Text></Text></Pressable>; })}
@@ -137,9 +143,10 @@ const s = StyleSheet.create({
   recherche: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48, paddingHorizontal: 12, borderRadius: 12, borderWidth: 1, borderColor: colors.traitControle, backgroundColor: colors.surface },
   saisie: { flex: 1, minHeight: 46, fontSize: 16, color: colors.text },
   scan: { width: 48, height: 48, borderRadius: 12, borderWidth: 1.5, borderColor: colors.accent, alignItems: 'center', justifyContent: 'center' },
+  scanLarge: { width: 'auto', paddingHorizontal: 14, gap: 8, flexDirection: 'row' },
   rangeePuces: { flexGrow: 0, marginHorizontal: -16, marginTop: 10 },
   puces: { gap: 8, paddingHorizontal: 16 },
-  puce: { minHeight: 40, justifyContent: 'center', paddingHorizontal: 14, borderRadius: 20, backgroundColor: colors.accentSoft, borderWidth: 1, borderColor: colors.traitControle },
+  puce: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 14, borderRadius: 20, backgroundColor: colors.accentSoft, borderWidth: 1, borderColor: colors.traitControle },
   puceActive: { backgroundColor: colors.accent, borderColor: colors.accent },
   puceTexte: { fontSize: 14, fontWeight: '600', color: colors.accent },
   puceCompte: { fontSize: 13, fontWeight: '500', color: colors.textMuted },
@@ -154,7 +161,7 @@ const s = StyleSheet.create({
   nom: { fontSize: 15, fontWeight: '600', color: colors.text, lineHeight: 19 },
   detail: { fontSize: 13, color: colors.textMuted },
   choix: { color: colors.accent, fontWeight: '600' },
-  prix: { alignItems: 'flex-end', gap: 1, flexShrink: 0 },
+  prix: { maxWidth: '38%', alignItems: 'flex-end', gap: 1, flexShrink: 0 },
   montant: { fontSize: 15, fontWeight: '700', color: colors.text, fontVariant: ['tabular-nums'] },
   ou: { fontSize: 11, color: colors.textMuted },
   jamais: { fontSize: 12, color: colors.textMuted },

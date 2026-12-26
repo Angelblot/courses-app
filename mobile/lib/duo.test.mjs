@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {twoPanes,kitchenRows} from './duo.ts';
+import {twoPanes,kitchenRows,catalogueWidth,mealGrid} from './duo.ts';
 import {listeMaison} from './liste-maison.ts';
 import {importerAjouts} from './widget-products.ts';
 import {project, merge, accept, sharedSchema} from './liste-partagee.ts';
@@ -36,4 +36,20 @@ test('shared draft excludes receipts, local settings and malformed remote data',
   assert.throws(()=>sharedSchema.parse({...data,extras:{x:{}}}));
   assert.throws(()=>sharedSchema.parse({...data,selectedRecipes:{x:-2}}));
   assert.throws(()=>sharedSchema.parse({...data,sharing:{}}));
+});
+
+test('le menu produit et sa cible tactile remplissent la carte, quel que soit le côté réservé',()=>{
+  for(const [w,l,r] of [[890,0,84],[890,84,0],[466,0,0],[1024,24,24],[678,0,60]]){
+    assert.equal(catalogueWidth(w,l,r)+32+l+r,w);
+  }
+});
+test('les tuiles des repas laissent les actions dans la largeur utile',()=>{
+  for(const width of [320,359,360,466,618,806,900,1024]){
+    for(const scale of [1,1.4])for(const count of [1,2,4,8]){
+      const {columns,tileWidth}=mealGrid(width,scale,count);
+      assert.ok(columns<=count);
+      assert.ok(columns*tileWidth+10*(columns-1)+40<=width);
+      if(scale>=1.4)assert.equal(columns,1);
+    }
+  }
 });

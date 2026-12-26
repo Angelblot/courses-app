@@ -19,7 +19,7 @@ export default function EtapeWizard(){
  const basDeLEcran=<BasDeLEcran/>;
  const step=SESSION_STEPS.find(s=>s.cle===etape)?.cle,correction=CORRECTIONS.find(c=>c.cle===etape)?.cle;
  useFocusEffect(useCallback(()=>{if(step){w.demarrerSession();w.allerEtape(step);}},[step,w.demarrerSession,w.allerEtape]));
- if(etape==='generation')return <SafeAreaView edges={['top']} style={ui.screen}><View style={{padding:20,paddingBottom:0}}><Head title="Mon drive" back avatar={false} onBack={()=>router.canGoBack()?router.back():router.replace('/wizard/recap')}/></View><EtapeGeneration/></SafeAreaView>;
+ if(etape==='generation')return <SafeAreaView edges={['top','left','right']} style={ui.screen}><View style={{padding:20,paddingBottom:0}}><Head title="Mon drive" back avatar={false} onBack={()=>router.canGoBack()?router.back():router.replace('/wizard/recap')}/></View><EtapeGeneration/></SafeAreaView>;
  // Une correction s'ouvre depuis le bilan et y revient ; elle ne change pas l'étape.
  if(correction)return <View style={ui.screen}><EnteteCorrection/>{correction==='manques'?<Manques session/>:correction==='habitudes'?<Habitudes session/>:<Ajout session/>}{basDeLEcran}</View>;
  if(!step)return <Redirect href="/wizard/recettes"/>;

@@ -66,7 +66,7 @@ export default function RootLayout() {
       <Stack.Screen name="apercu/[id]" options={{ presentation: 'formSheet', sheetAllowedDetents: 'fitToContents', sheetGrabberVisible: true, sheetCornerRadius: 24 }} />
       <Stack.Screen name="login" options={{ animation: 'fade', gestureEnabled: false }} />
     </Stack>
-    {/* Au-dessus de la pile : une nouvelle version se signale sur n'importe quel écran. */}
+    {/* Le bandeau a sa propre place sous la pile pour laisser les actions accessibles. */}
     <BandeauMiseAJour />
   </WizardProvider></GestureHandlerRootView>;
 }

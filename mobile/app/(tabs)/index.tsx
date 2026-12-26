@@ -48,6 +48,7 @@ export default function Maison() {
   const etape = w.sessionEtape ? SESSION_STEPS.find(x => x.cle === w.sessionEtape)?.label : null;
   const wide = twoPanes(width-insets.left-insets.right,height,fontScale);
   const hauteur = 208 + insets.top, largeur = Math.min(width, 740);
+  const empty = !loading && !erreur && !lignes.length;
   const vocal = acheter.find(l => w.manques?.[l.key]?.source === 'siri' || l.sources.some(x=>x.label==='Siri'));
   const pic = budget ? Math.max(...budget.points) : 0, creux = budget ? Math.min(...budget.points) : 0;
 
@@ -72,16 +73,17 @@ export default function Maison() {
               <Feather name="mic" size={17} color={colors.accent}/><Text style={ui.link}>Siri</Text>
             </Pressable>
           </View>
-          {loading&&!lignes.length?<Text style={ui.detail}>Chargement…</Text>:<Progression total={lignes.length} remaining={acheter.length}/>}
+          {empty?<Text style={ui.subtitle}>Commence par un produit ou une recette.</Text>:loading&&!lignes.length?<Text style={ui.detail}>Chargement…</Text>:<Progression total={lignes.length} remaining={acheter.length}/>}
           {vocal&&<Text style={ui.detail}>Ajouté via Siri · {vocal.name}</Text>}
-          <Action onPress={()=>router.navigate('/ma-liste')}>Voir ma liste ({acheter.length})</Action>
+          {empty?<Action onPress={()=>router.push('/ajout')}>Ajouter un produit</Action>
+            :<Action onPress={()=>router.navigate('/ma-liste')}>Voir ma liste ({acheter.length})</Action>}
         </View>
         <View style={{flexDirection:'row',margin:16,gap:8,flexWrap:'wrap'}}>
           {([
             ['plus','Ajouter','/ajout'],
             ['maximize','Scanner','/scan?destination=liste&manque=1'],
             ['heart','Favoris','/favoris'],
-          ] as const).map(([icon,label,path])=><Pressable key={label} accessibilityRole="button"
+          ] as const).filter(([, ,path])=>!empty||path!=='/ajout').map(([icon,label,path])=><Pressable key={label} accessibilityRole="button"
             onPress={()=>router.push(path)} style={{flexGrow:1,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:6,minHeight:48,paddingHorizontal:6,borderRadius:18,backgroundColor:colors.accentSoft}}>
             <Feather name={icon} size={18} color={colors.accent}/><Text style={ui.link}>{label}</Text>
           </Pressable>)}
@@ -100,7 +102,7 @@ export default function Maison() {
 
       </View>
       <View style={{flex:wide?1:undefined}}>
-      {wide&&<View style={a.carte}>
+      {wide&&!empty&&<View style={a.carte}>
         <Text style={a.titre}>À prendre</Text>
         {acheter.slice(0,3).map(l=><Pressable accessibilityRole="checkbox" accessibilityState={{checked:false}}
           key={l.key} style={[ui.row,{minHeight:44}]} onPress={()=>{
@@ -113,9 +115,9 @@ export default function Maison() {
         {!acheter.length&&<Text style={ui.detail}>{loading?'Chargement…':'Rien à prendre pour le moment.'}</Text>}
       </View>}
       {recettes.length > 0 && <>
-        <View style={a.entete}>
+        <View style={[a.entete,wide&&empty&&{backgroundColor:colors.surface,marginHorizontal:16,paddingTop:12,borderRadius:18,marginBottom:10}]}>
           <Text style={a.titre} accessibilityRole="header">Envie de cuisiner</Text>
-          <Pressable accessibilityRole="button" accessibilityLabel="Voir toutes les recettes" onPress={() => router.navigate('/recettes')} hitSlop={10}><Text style={ui.link}>Recettes</Text></Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel="Voir toutes les recettes" onPress={() => router.navigate('/recettes')} style={{minHeight:44,justifyContent:"center"}}><Text style={ui.link}>Recettes</Text></Pressable>
         </View>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={a.carrousel}>
           {recettes.map(x => { const temps = (x.prep_minutes ?? 0) + (x.cook_minutes ?? 0);
