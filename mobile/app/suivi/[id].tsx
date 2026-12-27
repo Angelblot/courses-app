@@ -65,7 +65,7 @@ export default function SuiviTravail() {
     <SafeAreaView style={s.ecran}>
       <ScrollView contentContainerStyle={s.corps}>
         <Repere icon="shopping-cart" title={libelleEtat(travail.status)} detail={resume(travail)}
-          progress={travail.progress?.total?travail.progress.fait/travail.progress.total:undefined}/>
+          progress={travail.progress?.total && travail.progress.fait != null ? travail.progress.fait/travail.progress.total:undefined}/>
 
 
         {manquants.length > 0 && (
