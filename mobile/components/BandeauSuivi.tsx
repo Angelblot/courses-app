@@ -8,8 +8,6 @@ import { useTravailActif } from '../stores/suivi';
 import { resume } from '../lib/suivi-libelles.ts';
 import { colors, radius, spacing } from '../lib/theme';
 
-/** Hauteur standard d'une barre d'onglets iOS, hors zone sûre. */
-const HAUTEUR_ONGLETS = 49;
 /** Largeur de la bande claire qui balaie le bandeau pendant l'attente. */
 const LARGEUR_BALAYAGE = 120;
 
@@ -53,7 +51,7 @@ export function BandeauSuivi() {
   if (!travail) return null;
 
   const alerte = statut === 'needs_action' || statut === 'failed';
-  const largeurBandeau = width - spacing.lg * 2;
+  const largeurBandeau = width - insets.left - insets.right - spacing.lg * 2;
 
   const texte = statut === 'done'
     ? 'Panier rempli'
@@ -70,7 +68,6 @@ export function BandeauSuivi() {
     <Pressable
       style={[
         s.bandeau,
-        { bottom: insets.bottom + HAUTEUR_ONGLETS + spacing.sm },
         alerte && s.bandeauAlerte,
       ]}
       onPress={() => router.push(`/suivi/${travail.id}`)}
@@ -97,7 +94,7 @@ export function BandeauSuivi() {
         <Text style={[s.action, alerte && s.texteAlerte]}>Voir</Text>
         {/* Écarter le bandeau doit toujours être possible : c'est
             l'utilisateur qui sait si un remplissage l'intéresse encore. */}
-        <Pressable onPress={ecarter} hitSlop={12} accessibilityLabel="Masquer le suivi">
+        <Pressable accessibilityRole="button" onPress={ecarter} style={{width:44,minHeight:44,alignItems:'center',justifyContent:'center'}} accessibilityLabel="Masquer le suivi">
           <Text style={[s.fermer, alerte && s.texteAlerte]}>✕</Text>
         </Pressable>
       </View>
@@ -114,7 +111,7 @@ export function BandeauSuivi() {
 
 const s = StyleSheet.create({
   bandeau: {
-    position: 'absolute', left: spacing.lg, right: spacing.lg,
+    marginHorizontal: spacing.lg, marginVertical: spacing.xs,
     backgroundColor: colors.accentSoft, borderRadius: radius.md,
     borderWidth: 1, borderColor: colors.border,
     overflow: 'hidden',
@@ -126,7 +123,7 @@ const s = StyleSheet.create({
   },
   contenu: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    paddingVertical: spacing.md, paddingHorizontal: spacing.lg, gap: spacing.md,
+    paddingVertical: 2, paddingLeft: spacing.lg, gap: spacing.md,
   },
   texte: { flex: 1, fontSize: 14, fontWeight: '700', color: colors.accent },
   texteAlerte: { color: colors.danger },

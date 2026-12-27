@@ -77,7 +77,7 @@ export function Manques({session=false}:{session?:boolean}) {
  const reprise=w.derniereReprise;
  useEffect(()=>{if(!reprise||reprise.vue)return;const n=reprise.ids.length;annulation.proposer(`${n} article${n>1?'s':''} repris de « ${reprise.liste} » et coché${n>1?'s':''} dans Rappels`,w.annulerRepriseRappels);w.voirReprise();},[reprise,annulation.proposer,w.annulerRepriseRappels,w.voirReprise]);
  const pending=manquesAPreciser(w,p.produits.map(x=>x.id)),aPreciser=new Set(pending.map(([key])=>key)),prets=entries.length-pending.length;
- return <SafeAreaView edges={session?[]:['top']} style={ui.screen}><ScrollView ref={champ.ref} onScroll={champ.onScroll} scrollEventThrottle={16} keyboardShouldPersistTaps="handled" contentContainerStyle={[ui.content,{paddingBottom:28+champ.espace}]}>
+ return <SafeAreaView edges={session?['left','right']:['top','left','right']} style={ui.screen}><ScrollView ref={champ.ref} onScroll={champ.onScroll} scrollEventThrottle={16} keyboardShouldPersistTaps="handled" contentContainerStyle={[ui.content,{paddingBottom:28+champ.espace}]}>
  <Head title="Mes manques" back={!session} avatar={!session}/>{!session&&<Text style={ui.subtitle}>Les produits notés au fil des jours avec le widget, Siri, Rappels ou dans l’app.</Text>}
  {loading&&<ActivityIndicator/>}{erreur&&<><Text style={ui.error}>{erreur}</Text><Action secondary onPress={()=>{p.recharger();r.recharger();}}>Réessayer</Action></>}{w.sauvegardeErreur&&<Text style={ui.error}>{w.sauvegardeErreur}</Text>}
  {!loading&&entries.map(([key,m])=>{const nom=nomManque(key,m);return <GlisserRetirer key={key} nom={nom} onRetirer={()=>{const avant=w.ligneQuantites[key];w.modifierLigne(key,0);annulation.proposer(`${nom} retiré de tes manques`,()=>w.restaurerLigne(key,avant));}}>

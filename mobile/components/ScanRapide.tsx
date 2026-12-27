@@ -44,7 +44,7 @@ export function ScanRapide({ visible, onFermer, onFiche }: { visible: boolean; o
           <Text style={s.boutonTexte}>{permission?.canAskAgain === false ? 'Ouvrir les Réglages' : 'Autoriser l’appareil photo'}</Text>
         </Pressable>
       </View>}
-      {(lecture || message) && <SafeAreaView edges={['bottom']} style={s.bas}>
+      {(lecture || message) && <SafeAreaView edges={['bottom','left','right']} style={s.bas}>
         {lecture ? <View style={s.ligne}><ActivityIndicator color={colors.accent} /><Text style={s.carteTexte}>Recherche du produit…</Text></View>
           : <><Text accessibilityLiveRegion="polite" style={s.carteTexte}>{message}</Text>
             <Pressable accessibilityRole="button" onPress={() => { verrou.current = false; setMessage(null); }} style={s.bouton}><Text style={s.boutonTexte}>Scanner à nouveau</Text></Pressable></>}
@@ -56,8 +56,8 @@ export function ScanRapide({ visible, onFermer, onFiche }: { visible: boolean; o
 
 /** La croix et la consigne, sous la barre d'état. */
 function Haut({ onFermer }: { onFermer: () => void }) {
-  const { top } = useSafeAreaInsets();
-  return <View style={[s.haut, { paddingTop: top + 8 }]}>
+  const { top, left, right } = useSafeAreaInsets();
+  return <View style={[s.haut, { paddingTop: top + 8, left, right }]}>
     <Pressable accessibilityRole="button" accessibilityLabel="Fermer le scan" onPress={onFermer} hitSlop={8} style={({ pressed }) => [s.fermer, pressed && { opacity: .8 }]}>
       <Feather name="x" size={24} color="#FFFFFF" />
     </Pressable>

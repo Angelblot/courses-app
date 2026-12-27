@@ -20,9 +20,9 @@ import { colors } from '../lib/theme';
  */
 export function SessionProgress({step}:{step:SessionStep}) {
  const index=SESSION_STEPS.findIndex(s=>s.cle===step),[pause,setPause]=useState(false);
- return <SafeAreaView edges={['top']} style={{backgroundColor:colors.bg,paddingHorizontal:20,paddingBottom:4}}>
+ return <SafeAreaView edges={['top','left','right']} style={{backgroundColor:colors.bg,paddingHorizontal:20,paddingBottom:4}}>
  <View style={[ui.sectionRow,{minHeight:52}]}>
-  <Text accessibilityRole="header" style={[ui.detail,{marginTop:0,fontVariant:['tabular-nums']}]}>Étape {index+1} sur {SESSION_STEPS.length} · {SESSION_STEPS[index].label}</Text>
+  <Text accessibilityRole="header" style={[ui.detail,{flexShrink:1,marginTop:0,fontVariant:['tabular-nums']}]}>Étape {index+1} sur {SESSION_STEPS.length} · {SESSION_STEPS[index].label}</Text>
   <Pressable accessibilityRole="button" accessibilityLabel="Faire une pause" onPress={()=>setPause(true)} style={({pressed})=>[s.pause,pressed&&{opacity:.7}]}><Ionicons name="pause" size={20} color={colors.accent}/></Pressable>
  </View>
  <View style={s.barre} accessible={false} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>{SESSION_STEPS.map((e,i)=><View key={e.cle} style={s.segment}><View style={[s.trait,i<=index&&{backgroundColor:colors.accent}]}/></View>)}</View>
@@ -46,7 +46,7 @@ export const revenirAuBilan=()=>router.canGoBack()?router.back():router.replace(
  */
 export function EnteteCorrection(){
  const [pause,setPause]=useState(false);
- return <SafeAreaView edges={['top']} style={{backgroundColor:colors.bg,paddingHorizontal:12,paddingBottom:4}}>
+ return <SafeAreaView edges={['top','left','right']} style={{backgroundColor:colors.bg,paddingHorizontal:12,paddingBottom:4}}>
  <View style={[ui.sectionRow,{minHeight:52}]}>
   <Pressable accessibilityRole="button" accessibilityLabel="Revenir au bilan" onPress={revenirAuBilan} style={({pressed})=>[ui.row,{minHeight:44,gap:2,paddingRight:8},pressed&&{opacity:.7}]}><Feather name="chevron-left" size={24} color={colors.accent}/><Text style={ui.link}>Bilan</Text></Pressable>
   <Pressable accessibilityRole="button" accessibilityLabel="Faire une pause" onPress={()=>setPause(true)} style={({pressed})=>[s.pause,pressed&&{opacity:.7}]}><Ionicons name="pause" size={20} color={colors.accent}/></Pressable>

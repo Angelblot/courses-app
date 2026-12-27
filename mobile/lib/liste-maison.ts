@@ -6,11 +6,15 @@ import type { LigneConsolidee } from './consolidation.ts';
 import { normalizeProductType } from './typology.ts';
 import { quantiteNormalisee, convertToProductQty, estPetiteMesure } from './unites.ts';
 import { rayonDepuisLibelle } from './rayons.ts';
-export type LigneMaison = LigneConsolidee & { owned: boolean; aPreciser: boolean; choixKey?: string; candidats: Product[]; besoin?: string;
+export type LigneMaison = LigneConsolidee & { owned: boolean; quantityKey?: string; aPreciser: boolean; choixKey?: string; candidats: Product[]; besoin?: string;
   /** Les ingrédients de recette dont vient la ligne : les relier à un produit vaut pour les fois suivantes. */
   ingredientIds?: string[];
   /** La part des repas, dans l'unité du produit : Habitudes la montre, et l'on ajoute en plus. */
   quantiteRepas?: number; };
+// Shared with the household using the existing ownership map. A pantry
+// choice belongs to one recipe ingredient, never to the entire product.
+export const pantryKey = (recipe:string, ingredient:string) => `stock:${recipe}:${ingredient}`;
+
 export function listeMaison(e: Etat, recettes: Recipe[], produits: Product[]): LigneMaison[] {
   const lignes = new Map<string, LigneMaison>();
   const groupes = new Map<string, { nom: string; qty: number; unit: string; candidats: Product[]; sources: LigneConsolidee['sources']; rayon: string; ids: string[];
@@ -20,6 +24,7 @@ export function listeMaison(e: Etat, recettes: Recipe[], produits: Product[]): L
     const parts = e.selectedRecipes[recette.id];
     if (!parts || parts < 1) continue;
     for (const ing of recette.ingredients) {
+      if (ing.id && e.lignePossedees?.[pantryKey(recette.id,ing.id)]) continue;
       const q = ing.quantity_per_serving * parts;
       const normal = quantiteNormalisee(q, ing.unit);
       const type = normalizeProductType(ing.name);
@@ -85,11 +90,25 @@ export function listeMaison(e: Etat, recettes: Recipe[], produits: Product[]): L
     // Un produit pris par les repas suit les recettes : seul un retrait (0) s'impose,
     // et ce qu'on a ajouté en plus s'additionne à leur part.
     const brut = e.ligneQuantites?.[l.key], repas = !!l.quantiteRepas && !!l.product_id;
-    const q = repas && brut !== 0 ? undefined : brut;
+
     const enPlus = repas ? e.enPlus?.[l.product_id!] ?? 0 : 0;
-    return {...l, totalQuantity:q ?? l.totalQuantity + enPlus, owned:e.lignePossedees?.[l.key] ?? l.owned,
+    // A manual package count applies only to the same computed meal need.
+    // Keep the normal line key for removals, Siri and the household stock.
+    const quantityKey=repas ? `portion:${l.key}:${l.totalQuantity+enPlus}` : l.key;
+    const q=brut===0 ? 0 : e.ligneQuantites?.[quantityKey];
+    return {...l, quantityKey, totalQuantity:q ?? l.totalQuantity + enPlus, owned:e.lignePossedees?.[l.key] ?? l.owned,
       // Une quantité explicitement confirmée est le nombre de conditionnements à acheter.
       unit:q != null && l.aPreciser ? 'unité' : l.unit,
       aPreciser:q == null && l.aPreciser};
   }).filter(l=>l.totalQuantity>0).sort((a,b)=>a.name.localeCompare(b.name,'fr'));
+}
+
+// Compare consolidated shopping quantities (including packaging), not raw grams.
+export function mealDelta(state:Etat, recipes:Recipe[], products:Product[], recipe:Recipe,
+  servings:number, stock:Record<string,boolean>) {
+  const all=[...recipes.filter(r=>r.id!==recipe.id),recipe];
+  const before=listeMaison(state,all,products);
+  const after=listeMaison({...state,selectedRecipes:{...state.selectedRecipes,[recipe.id]:servings},
+    lignePossedees:{...state.lignePossedees,...stock}},all,products);
+  return after.filter(l=>!l.owned && l.totalQuantity>(before.find(b=>b.key===l.key)?.totalQuantity??0));
 }

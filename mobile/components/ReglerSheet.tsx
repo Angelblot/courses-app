@@ -161,7 +161,7 @@ function decision(resume: Resume): string {
  */
 function ToutRegle({ progression, points, onFermer, onPrecedent, libellePrecedent, onRevoir, toast }: { toast?: ReactNode; progression: ReactNode; points: { cle: string; regle: Regle }[]; onFermer: () => void; onPrecedent: (() => void) | null; libellePrecedent: string; onRevoir: (cle: string) => void }) {
  const insets = useSafeAreaInsets();
- return <SafeAreaView edges={['top']} style={s.ecran}>
+ return <SafeAreaView edges={['top','left','right']} style={s.ecran}>
   <Entete titre="Préciser" onFermer={onFermer} onPrecedent={onPrecedent} libellePrecedent={libellePrecedent} />
   <ScrollView contentContainerStyle={{ gap: 10, paddingBottom: 16 }}>
    {progression}
@@ -197,7 +197,7 @@ function PointRegle({ titre, progression, regle, onFermer, onPrecedent, libelleP
  const insets = useSafeAreaInsets();
  // Des produits retenus par enseigne : une carte chacune. Sinon (gardé sans produit, retiré, doublon), une ligne.
  const parEnseigne = regle.resume.some(l => l.produit), retenus = regle.resume.filter(l => l.produit).length;
- return <SafeAreaView edges={['top']} style={s.ecran}>
+ return <SafeAreaView edges={['top','left','right']} style={s.ecran}>
   <Entete titre={titre} onFermer={onFermer} onPrecedent={onPrecedent} libellePrecedent={libellePrecedent} />
   {progression}
   <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 14, paddingBottom: 16, gap: 12 }}>
@@ -411,7 +411,7 @@ function GarderUn({ titre, progression, doublon, products, onFermer, onRetrait, 
    </Pressable>
   </View>;
  };
- return <SafeAreaView edges={['top']} style={s.ecran}>
+ return <SafeAreaView edges={['top','left','right']} style={s.ecran}>
   <Entete titre={titre} onFermer={onFermer} onPrecedent={onPrecedent} libellePrecedent={libellePrecedent} />
   {progression}
   <View style={{ paddingHorizontal: 16, paddingTop: 14, gap: 14, flex: 1 }}>

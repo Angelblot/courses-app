@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  ActivityIndicator, KeyboardAvoidingView, Platform, Pressable,
+  ActivityIndicator, ScrollView, KeyboardAvoidingView, Platform, Pressable,
   StyleSheet, Text, TextInput, View,
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { supabase } from '../lib/supabase';
 import { colors, radius, spacing } from '../lib/theme';
 
@@ -89,10 +90,12 @@ export default function Reinitialisation() {
   }
 
   return (
+    <SafeAreaView style={{flex:1,backgroundColor:colors.bg}}>
     <KeyboardAvoidingView
-      style={s.ecran}
+      style={{flex:1}}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.formulaire}>
       <View style={s.carte}>
         <Text style={s.titre}>Nouveau mot de passe</Text>
 
@@ -131,11 +134,14 @@ export default function Reinitialisation() {
           <Text style={s.lien}>Revenir à la connexion</Text>
         </Pressable>
       </View>
+    </ScrollView>
     </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 }
 
 const s = StyleSheet.create({
+  formulaire: { flexGrow: 1, justifyContent: 'center', padding: spacing.xl },
   ecran: { flex: 1, justifyContent: 'center', padding: spacing.xl, backgroundColor: colors.bg },
   centre: { alignItems: 'center' },
   carte: {

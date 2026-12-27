@@ -153,10 +153,10 @@ export function SelecteurIngredient({ onChoisir, onFermer, titre = 'Ajouter un i
   };
 
   return (
-    <View style={s.feuille} onLayout={e => setLargeur(e.nativeEvent.layout.width)}>
+    <View style={[s.feuille,{marginLeft:insets.left,marginRight:insets.right}]} onLayout={e => setLargeur(e.nativeEvent.layout.width)}>
       <View style={s.entete}>
         {onPrecedent !== undefined && <Precedent onPress={onPrecedent} libelle={libellePrecedent} />}
-        <Text style={[s.titre, onPrecedent !== undefined && { flex: 1 }]} accessibilityRole="header" numberOfLines={1}>{titre}</Text>
+        <Text style={[s.titre, { flex: 1 }]} accessibilityRole="header" numberOfLines={1}>{titre}</Text>
         <Pressable accessibilityRole="button" accessibilityLabel="Fermer" onPress={onFermer} style={s.fermer}><View style={s.fermerRond}><Feather name="x" size={18} color={colors.text} /></View></Pressable>
       </View>
       {entete}

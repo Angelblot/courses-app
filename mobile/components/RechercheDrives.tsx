@@ -353,7 +353,7 @@ function ComparerOffres({ visible, offres: toutes, choix, onChoix, occupe, erreu
     .map(g => ({ titre: NOMS_DRIVE[g.d].toUpperCase(), etat: choix[g.d] ? 'choisi' : 'à choisir', nombre: g.nombre, actif: !!choix[g.d] }));
   const n = choisies.length;
   return <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onFermer}>
-    <SafeAreaView edges={['bottom']} style={s.ecran}>
+    <SafeAreaView edges={['bottom','left','right']} style={s.ecran}>
       <View style={s.barre}>
         <Pressable accessibilityRole="button" onPress={onFermer} style={s.bouton}><Text style={s.boutonTexte}>Fermer</Text></Pressable>
         <Text style={s.titreBarre} accessibilityRole="header">Comparer</Text>

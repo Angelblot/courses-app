@@ -9,7 +9,7 @@ import { useWizard } from '../../contexts/WizardContext';
 import { usePistes } from '../../stores/pistes';
 import { usePrenom } from '../../stores/profil';
 import { Groupe, Ligne } from '../../components/GroupeReglages';
-import { ui } from '../../components/MaisonUI';
+import { Head, ui } from '../../components/MaisonUI';
 import { references } from '../../lib/references';
 import { colors } from '../../lib/theme';
 
@@ -55,9 +55,9 @@ export default function Compte() {
 
   if (chargement && !foyer) return <SafeAreaView style={s.centre}><ActivityIndicator color={colors.accent} /></SafeAreaView>;
 
-  return <SafeAreaView edges={['top']} style={ui.screen}>
+  return <SafeAreaView edges={['top','left','right']} style={ui.screen}>
     <ScrollView contentContainerStyle={s.corps} keyboardShouldPersistTaps="handled">
-      <Text style={s.titre} accessibilityRole="header">Réglages</Text>
+      <Head title="Réglages" back avatar={false}/>
 
       {erreur && <View style={s.alerte}><Text style={ui.error}>{erreur}</Text><Pressable accessibilityRole="button" onPress={recharger} style={s.lien}><Text style={ui.link}>Réessayer</Text></Pressable></View>}
 

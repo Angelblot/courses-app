@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, Animated, Easing, KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, useWindowDimensions } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { nomDialogue } from './MaisonUI';
 
 const natif = Platform.OS !== 'web';
@@ -22,6 +23,7 @@ export function Feuille({ visible, onFermer, nom, children, clavier = false, fon
   fondCliquable?: boolean;
 }) {
   const { height } = useWindowDimensions();
+  const {left,right,top} = useSafeAreaInsets();
   const [montee, setMontee] = useState(visible);
   const avance = useRef(new Animated.Value(0)).current;
   const reduit = useRef(false);
@@ -41,7 +43,7 @@ export function Feuille({ visible, onFermer, nom, children, clavier = false, fon
       <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, s.voile, { opacity: avance }]} />
       <Pressable style={StyleSheet.absoluteFill} onPress={onFermer}
         {...(fondCliquable ? { accessibilityRole: 'button' as const, accessibilityLabel: 'Fermer' } : { accessible: false, focusable: false, importantForAccessibility: 'no' as const })} />
-      <Animated.View style={{ transform: [{ translateY: avance.interpolate({ inputRange: [0, 1], outputRange: [height, 0] }) }] }}>
+      <Animated.View style={{ marginLeft:left, marginRight:right, maxHeight:height-top, transform: [{ translateY: avance.interpolate({ inputRange: [0, 1], outputRange: [height, 0] }) }] }}>
         {children}
       </Animated.View>
     </Conteneur>

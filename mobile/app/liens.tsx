@@ -43,7 +43,7 @@ export default function Liens() {
     return RAYONS.filter(r => parRayon.has(r.cle)).map(r => ({ ...r, produits: parRayon.get(r.cle)!.sort((a, b) => a.name.localeCompare(b.name, 'fr')) }));
   }, [classes, filtre]);
   const chargement = p.chargement || liens.chargement, erreur = p.erreur || liens.erreur;
-  return <SafeAreaView edges={['top']} style={ui.screen}>
+  return <SafeAreaView edges={['top','left','right']} style={ui.screen}>
     <ScrollView contentContainerStyle={[ui.content, { paddingBottom: 40 }]}>
       <Head title="Liens aux drives" back onBack={retour} avatar={false} />
       {chargement && !classes.length && <ActivityIndicator />}

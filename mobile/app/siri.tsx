@@ -14,7 +14,7 @@ export default function Siri() {
   const w = useWizard();
   const {foyer} = useFoyer();
   const retour = () => { if (router.canGoBack()) router.back(); else router.dismissTo('/compte'); };
-  return <SafeAreaView edges={['top']} style={ui.screen}>
+  return <SafeAreaView edges={['top','left','right']} style={ui.screen}>
     <ScrollView contentContainerStyle={s.corps}>
       <Head title="Siri et widget" back onBack={retour} avatar={false} />
       <Text style={ui.subtitle}>Noter un manque sans ouvrir l’app : il rejoint ta liste à la prochaine ouverture de Courses, sur le même compte.</Text>

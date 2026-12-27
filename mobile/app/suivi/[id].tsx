@@ -141,7 +141,7 @@ function CompteRendu({ travail, parDrive, onTerminer, onEnvoye }: { travail: Tra
   // Sans manque, ou avec un échange choisi, la liste montre d'emblée ce qui est au panier.
   const ajoutesVisibles = voirAjoutes || !m || ne > 0;
   return (
-    <SafeAreaView style={s.ecran} edges={['top']}>
+    <SafeAreaView style={s.ecran} edges={['top','left','right']}>
       <ScrollView contentContainerStyle={c.corps}>
         <Pressable accessibilityRole="button" onPress={onTerminer} hitSlop={8} style={c.retour}>
           <Feather name="chevron-left" size={20} color={colors.accent} /><Text style={c.retourTexte}>Accueil</Text>

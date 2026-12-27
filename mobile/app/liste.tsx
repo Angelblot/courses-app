@@ -1,9 +1,10 @@
+import { twoPanes } from '../lib/duo';
 import { ProductSuggestions, productSuggestion } from '../components/ProductSuggestions';
 import { doublonsPossibles, manqueActif, manquesAPreciser, manquesDuBrouillon, resumeBilan } from '../lib/session-courses';
 import { rayonDepuisLibelle } from '../lib/rayons';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { Feather } from '@expo/vector-icons';
 import { useMaison } from '../contexts/useMaison';
@@ -27,7 +28,8 @@ const pluriel=(n:number,mot:string)=>`${n} ${mot}${n>1?'s':''}`;
  */
 export default function Liste({session=false}:{session?:boolean}){
  const {w,p,r,lignes,acheter,loading,erreur,stale}=useMaison();
- const {width}=useWindowDimensions(),large=session&&width>=768;
+ const {width,height,fontScale}=useWindowDimensions(),{left,right}=useSafeAreaInsets();
+ const large=session&&twoPanes(width-left-right,height,fontScale);
  const [owned,setOwned]=useState(false),[nom,setNom]=useState(''),[ouverte,setOuverte]=useState<string|null>(null),[detail,setDetail]=useState(!session),[regler,setRegler]=useState(false),[depart,setDepart]=useState<'manques'|'ingredients'>('manques'),[envoi,setEnvoi]=useState(false);
  const doublons=doublonsPossibles(acheter,w.doublonsValides,w.distincts),manques=manquesAPreciser(w,p.produits.map(x=>x.id));
  const visibles=lignes.filter(l=>l.owned===owned);
@@ -41,7 +43,7 @@ export default function Liste({session=false}:{session?:boolean}){
  // La feuille Préciser se ferme d'elle-même quand elle n'a plus rien à montrer (récapitulatif compris).
  const vide=!acheter.length;
  // Tout retrait depuis la liste s'annule, comme ailleurs dans la session.
- const diminuer=(l:LigneMaison)=>{if(l.totalQuantity>1){w.modifierLigne(l.key,l.totalQuantity-1);return;}const avant=w.ligneQuantites[l.key];w.modifierLigne(l.key,0);annulation.proposer(`${l.name} retiré de ta liste`,()=>w.restaurerLigne(l.key,avant));};
+ const diminuer=(l:LigneMaison)=>{if(l.totalQuantity>1){w.modifierLigne(l.quantityKey??l.key,l.totalQuantity-1);return;}const avant=w.ligneQuantites[l.key];w.modifierLigne(l.key,0);annulation.proposer(`${l.name} retiré de ta liste`,()=>w.restaurerLigne(l.key,avant));};
  const posseder=(l:LigneMaison)=>{w.possederLigne(l.key,!l.owned);annulation.proposer(l.owned?`${l.name} remis à acheter`:`${l.name} : déjà chez moi`,()=>w.possederLigne(l.key,l.owned));};
  // Seules les lignes qui ont une vraie photo figurent dans la frise du bilan.
  const vignettes=acheter.filter(l=>p.produits.find(x=>x.id===l.product_id)?.image_url||photoSecours(l.name)).slice(0,6);
@@ -67,12 +69,12 @@ export default function Liste({session=false}:{session?:boolean}){
  <View style={ui.row}>{[false,true].map(v=><Pressable key={String(v)} accessibilityRole="tab" accessibilityState={{selected:owned===v}} aria-selected={owned===v} onPress={()=>setOwned(v)} style={{flex:1,minHeight:48,justifyContent:'center',borderBottomWidth:owned===v?3:1,borderBottomColor:owned===v?colors.accent:colors.border}}><Text style={{textAlign:'center',color:owned===v?colors.accent:colors.textMuted,fontWeight:owned===v?'700':'400'}}>{v?'Déjà chez moi':'À acheter'} ({lignes.filter(l=>l.owned===v).length})</Text></Pressable>)}</View>
  {RAYONS.filter(g=>visibles.some(l=>l.rayon===g.cle)).map(g=><View key={g.cle} style={{gap:8}}><Text style={ui.section}>{g.label}</Text>{visibles.filter(l=>l.rayon===g.cle).map(l=>{const produit=p.produits.find(p=>p.id===l.product_id);return <View key={l.key} style={{backgroundColor:'white',borderRadius:12,padding:10,gap:8}}>
  <Pressable {...appuiLongFiche(produit)} style={ui.row}><Photo name={l.name} url={produit?.image_url}/><View style={{flex:1}}><Text style={ui.productName}>{l.name}</Text><Text style={ui.detail}>{[...new Set(l.sources.map(s=>s.label))].join(' · ')}</Text><Text style={ui.detail}>{produit?.grammage_g?`${produit.grammage_g} g`:produit?.volume_ml?`${produit.volume_ml} ml`:l.unit}</Text></View></Pressable>
- <View style={[ui.sectionRow,{flexWrap:'wrap'}]}><Pressable accessibilityRole="button" accessibilityLabel={`${owned?'Remettre à acheter':'Déjà chez moi'} : ${l.name}`} style={{minHeight:44,justifyContent:'center'}} onPress={()=>posseder(l)}><Text style={ui.link}>{owned?'Remettre à acheter':'Déjà chez moi'}</Text></Pressable><View style={ui.counter}><Pressable style={ui.iconButton} accessibilityRole="button" accessibilityLabel={`Diminuer ${l.name}`} onPress={()=>diminuer(l)}><Text style={ui.title}>−</Text></Pressable><Text style={ui.num}>{l.totalQuantity}</Text><Pressable style={ui.iconButton} accessibilityRole="button" accessibilityLabel={`Augmenter ${l.name}`} onPress={()=>w.modifierLigne(l.key,l.totalQuantity+1)}><Text style={ui.title}>+</Text></Pressable></View></View>
- {l.aPreciser&&<View style={ui.notice}><Text style={ui.error}>Conditionnement à préciser : {l.besoin}. Indique le nombre d’articles à acheter, puis confirme.</Text><Action secondary onPress={()=>w.modifierLigne(l.key,l.totalQuantity)}>Confirmer {l.totalQuantity} article{l.totalQuantity>1?'s':''}</Action></View>}
+ <View style={[ui.sectionRow,{flexWrap:'wrap'}]}><Pressable accessibilityRole="button" accessibilityLabel={`${owned?'Remettre à acheter':'Déjà chez moi'} : ${l.name}`} style={{minHeight:44,justifyContent:'center'}} onPress={()=>posseder(l)}><Text style={ui.link}>{owned?'Remettre à acheter':'Déjà chez moi'}</Text></Pressable><View style={ui.counter}><Pressable style={ui.iconButton} accessibilityRole="button" accessibilityLabel={`Diminuer ${l.name}`} onPress={()=>diminuer(l)}><Text style={ui.title}>−</Text></Pressable><Text style={ui.num}>{l.totalQuantity}</Text><Pressable style={ui.iconButton} accessibilityRole="button" accessibilityLabel={`Augmenter ${l.name}`} onPress={()=>w.modifierLigne(l.quantityKey??l.key,l.totalQuantity+1)}><Text style={ui.title}>+</Text></Pressable></View></View>
+ {l.aPreciser&&<View style={ui.notice}><Text style={ui.error}>Conditionnement à préciser : {l.besoin}. Indique le nombre d’articles à acheter, puis confirme.</Text><Action secondary onPress={()=>w.modifierLigne(l.quantityKey??l.key,l.totalQuantity)}>Confirmer {l.totalQuantity} article{l.totalQuantity>1?'s':''}</Action></View>}
  {l.choixKey&&<><Pressable accessibilityRole="button" accessibilityLabel={`${ouverte===l.key?'Masquer les détails':'Recettes et choix du produit'} : ${l.name}`} accessibilityState={{expanded:ouverte===l.key}} style={{minHeight:44,justifyContent:'center'}} onPress={()=>setOuverte(ouverte===l.key?null:l.key)}><Text style={ui.link}>{ouverte===l.key?'Masquer les détails':'Recettes et choix du produit'}</Text></Pressable>{ouverte===l.key&&<View style={{gap:8}}><Text style={ui.detail}>{l.besoin} · {[...new Set(l.sources.map(s=>s.label))].join(', ')}</Text><ProductSuggestions items={l.candidats.map(productSuggestion)} selectedId={l.product_id} onSelect={id=>w.choisirProduit(l.choixKey!,id)}/>{!l.candidats.length&&<Text style={ui.detail}>Aucun produit associé. Scanne ce produit pour le retrouver dans ton catalogue.</Text>}</View>}</>}
  </View>})}</View>)}
  {!loading&&!erreur&&!visibles.length&&<Text style={ui.subtitle}>{owned?'Les produits que tu possèdes déjà apparaîtront ici.':'Ta liste est vide. Ajoute un favori, un repas ou un produit ci-dessous.'}</Text>}
- {!session&&<><View style={ui.row}><View style={{flex:1}}><Action secondary onPress={()=>router.push('/favoris')}>Mes favoris</Action></View><View style={{flex:1}}><Action secondary onPress={()=>router.dismissTo('/recettes')}>Mes repas</Action></View></View>
+ {!session&&<><View style={ui.row}><View style={{flex:1}}><Action secondary onPress={()=>router.push('/favoris')}>Mes produits</Action></View><View style={{flex:1}}><Action secondary onPress={()=>router.dismissTo('/recettes')}>Mes repas</Action></View></View>
  <Action secondary onPress={()=>router.push('/ajout')}>Rechercher un produit ou scanner</Action></>}
  {!session&&<><TextInput value={nom} onChangeText={setNom} placeholder="Ajouter un produit à la main…" accessibilityLabel="Nom du produit à ajouter" style={ui.input}/><Action disabled={!nom.trim()} secondary onPress={()=>{w.ajouterExtra({name:nom.trim(),quantity:1,unit:'unité',rayon:'autre'});setNom('');setOwned(false);}}>Ajouter à ma liste</Action>
  <Pressable accessibilityRole="button" style={ui.iconButton} onPress={()=>Alert.alert('Vider cette liste ?','Les recettes et les favoris de ton catalogue seront conservés.',[{text:'Annuler',style:'cancel'},{text:'Vider la liste',style:'destructive',onPress:w.reinitialiser}])}><Text style={ui.detail}>Vider la liste</Text></Pressable></>}
@@ -82,11 +84,11 @@ export default function Liste({session=false}:{session?:boolean}){
  <EnvoiSheet visible={envoi} onFermer={()=>setEnvoi(false)}/>
  </>;
  // Tablette : le résumé et l'envoi à gauche, la liste toujours visible à droite.
- if(large)return <SafeAreaView edges={[]} style={ui.screen}><View style={b.colonnes}>
+ if(large)return <SafeAreaView edges={['left','right']} style={ui.screen}><View style={b.colonnes}>
   <ScrollView style={b.gauche} contentContainerStyle={ui.content}>{entete}{statut}<View style={{marginTop:8,gap:8}}>{annulation.toastPied}{pied}</View></ScrollView>
   <ScrollView style={b.droite} keyboardShouldPersistTaps="handled" contentContainerStyle={ui.content}>{liste}</ScrollView>
  </View>{feuilles}</SafeAreaView>;
- return <SafeAreaView edges={session?[]:['top']} style={ui.screen}><ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={ui.content}>
+ return <SafeAreaView edges={session?['left','right']:['top','left','right']} style={ui.screen}><ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={ui.content}>
  {entete}{statut}{detail&&liste}
  </ScrollView>
  <View><View style={ui.footer}>{annulation.toastPied}{pied}</View>{!session&&<BasDeLEcran/>}</View>

@@ -7,6 +7,7 @@ import { useMaison } from '../contexts/useMaison';
 import { RAYONS } from '../lib/rayons';
 import { colors } from '../lib/theme';
 import { twoPanes } from '../lib/duo';
+import { AjoutDirect } from "./AjoutDirect";
 import { Action, Photo, ui, useAnnulation } from './MaisonUI';
 
 export function Progression({ total, remaining }: { total: number; remaining: number }) {
@@ -20,71 +21,119 @@ export function Progression({ total, remaining }: { total: number; remaining: nu
   </View>;
 }
 
-export default function ListeCuisine(){
-  const {w,p,lignes,acheter,loading,erreur,stale}=useMaison();
+export default function ListeCuisine({kitchen=false}:{kitchen?:boolean}){
+  const maison=useMaison();
+  const {w,p,lignes,acheter,loading,erreur,stale}=maison;
   const [taken,setTaken]=useState(false);
   const undo=useAnnulation();
   const {width,height,fontScale}=useWindowDimensions();
-  const {left,right}=useSafeAreaInsets();
+  const {left,right,top,bottom}=useSafeAreaInsets();
+  const pinHeader=height-top-bottom>=480 && fontScale<1.4;
   const wide=twoPanes(width-left-right,height,fontScale);
   const groups=RAYONS.map(group=>({...group,items:lignes.filter(l=>l.rayon===group.cle && l.owned===taken)}))
     .filter(group=>group.items.length);
-  return <SafeAreaView edges={['top','left','right']} style={ui.screen}>
+  const empty=!loading&&!erreur&&!lignes.length;
+  const columns=!wide||!kitchen ? 1 : width-left-right>=1000*Math.max(1,fontScale) ? 3 : 2;
+  const vocal=acheter.find(l=>w.manques?.[l.key]?.source==='siri'||l.sources.some(x=>x.label==='Siri'));
+  function change(l:typeof lignes[number],delta:number){
+    const next=Math.max(0,Math.ceil(l.totalQuantity)+delta);
+    const key=next ? l.quantityKey??l.key : l.key;
+    const previous=w.ligneQuantites[key];
+    w.modifierLigne(key,next);
+    undo.proposer(l.name+(next?' · quantité modifiée':' retiré'),()=>w.restaurerLigne(key,previous));
+  }
+  const side=wide&&!kitchen&&!empty;
+  const quick=<AjoutDirect onAdded={()=>setTaken(false)} maison={maison} undo={undo} increment={l=>change(l,1)}/>;
+  return <SafeAreaView edges={kitchen?['top','left','right','bottom']:['top','left','right']} style={ui.screen}>
+    <ScrollView keyboardShouldPersistTaps="handled" stickyHeaderIndices={pinHeader?[0]:[]}>
     <View style={styles.header}>
-      <View style={ui.sectionRow}>
-        <Text accessibilityRole="header" style={[ui.title,{flex:1}]}>Ma liste</Text>
-        <Pressable accessibilityRole="button" onPress={()=>router.push('/liste')} style={styles.button}>
+      <View style={[ui.sectionRow,{flexWrap:"wrap"}]}>
+        {kitchen&&<Pressable accessibilityRole="button" accessibilityLabel="Fermer la cuisine" onPress={()=>router.canGoBack()?router.back():router.replace('/')} style={ui.iconButton}>
+          <Feather name="chevron-left" size={24} color={colors.accent}/>
+        </Pressable>}
+        <Text accessibilityRole="header" style={[ui.title,{flex:1}]}>{kitchen?'Cuisine':'Ma liste'}</Text>
+        {kitchen?<Text style={ui.productName}>{acheter.length} à prendre</Text>:!empty&&<Pressable accessibilityRole="button" onPress={()=>router.push('/liste')} style={styles.button}>
           <Text style={ui.link}>Modifier</Text>
-        </Pressable>
+        </Pressable>}
         <Pressable accessibilityRole="button" accessibilityLabel="Ajouter un produit" onPress={()=>router.push('/ajout')} style={styles.plus}>
           <Feather name="plus" color="white" size={23}/>
         </Pressable>
       </View>
-      <Progression total={lignes.length} remaining={acheter.length}/>
+      {!empty&&!kitchen&&!wide&&<Progression total={lignes.length} remaining={acheter.length}/>}
       {w.sharing&&w.problem&&<Text style={ui.error}>Partage en attente · Liste locale</Text>}
-      <View style={ui.row}>
+      {!empty&&!kitchen&&<View style={ui.row}>
         {['À prendre','Déjà pris'].map((title,i)=><Pressable key={title} accessibilityRole="tab"
           accessibilityState={{selected:taken===!!i}} onPress={()=>setTaken(!!i)}
           style={[styles.button,{flex:1},taken===!!i&&styles.selected]}>
-          <Text style={ui.link}>{title}</Text>
+          <Text style={ui.link}>{title} · {i?lignes.length-acheter.length:acheter.length}</Text>
         </Pressable>)}
-      </View>
+      </View>}
     </View>
-    <ScrollView contentContainerStyle={styles.body}>
+    <View style={styles.body}>
       {!!(erreur||w.sauvegardeErreur)&&<Text style={ui.error}>{erreur||w.sauvegardeErreur}</Text>}
       {stale&&!loading&&<Text style={ui.error}>Une recette manque. Ouvre Modifier pour vérifier la liste.</Text>}
-      {!groups.length&&<Text style={ui.subtitle}>{loading?'Chargement…':taken?'Aucun produit coché.':lignes.length?'Tout est pris !':'Ajoute ton premier produit.'}</Text>}
+      {kitchen&&<Pressable accessibilityRole="button" onPress={()=>router.push('/siri')} style={{padding:18,gap:8,backgroundColor:colors.accent,borderRadius:18}}>
+        <Text style={[ui.section,{color:'white'}]}>« Siri, ajoute un produit dans Courses »</Text>
+        {!!vocal&&<Text style={{color:'white',fontSize:17}}>Ajouté via Siri · {vocal.name}</Text>}
+      </Pressable>}
+      <View style={{flexDirection:side?'row-reverse':'column',gap:16}}>
+      {!kitchen&&<View style={[{gap:14},side&&{width:'43%'}]}>
+        {empty&&<Text style={ui.section}>Ta liste est vide</Text>}
+        {quick}
+        {side&&<View style={[styles.card,{paddingVertical:16,gap:16}]}>
+          <Progression total={lignes.length} remaining={acheter.length}/>
+          <Pressable accessibilityRole="button" style={[styles.button,styles.selected]} onPress={()=>router.navigate('/recettes')}><Text style={ui.link}>Compléter avec un repas</Text></Pressable>
+        </View>}
+      </View>}
+      <View style={side&&{flex:1}}>
+      {!groups.length&&(!empty||kitchen)&&<Text style={ui.subtitle}>{loading?'Chargement…':taken?'Aucun produit coché.':lignes.length?'Tout est pris !':'Rien à prendre pour le moment.'}</Text>}
       <View style={styles.grid}>
-        {groups.map(group=><View key={group.cle} style={{width:wide?'49%':'100%',gap:8}}>
+        {groups.map(group=><View key={group.cle} style={{width:columns===3?'32%':columns===2?'49%':'100%',gap:8}}>
           <Text accessibilityRole="header" style={ui.section}>{group.label}  <Text style={ui.detail}>{group.items.length}</Text></Text>
           <View style={styles.card}>
-            {group.items.map((l,i)=><Pressable key={l.key} accessibilityRole="checkbox" accessibilityState={{checked:l.owned}}
+            {group.items.map((l,i)=><View key={l.key} style={[styles.line,i>0&&styles.border]}>
+              <Pressable accessibilityRole="checkbox" accessibilityState={{checked:l.owned}}
               onPress={()=>{
                 w.possederLigne(l.key,!l.owned);
                 undo.proposer(l.owned?'Remis à prendre':'Produit coché',()=>w.possederLigne(l.key,l.owned));
-              }} style={[styles.line,i>0&&styles.border]}>
+              }} style={{flex:1,flexDirection:'row',alignItems:'center',gap:8,minHeight:kitchen?64:48}}>
               <Feather name={taken?'check-circle':'circle'} size={24} color={colors.accent}/>
-              <Photo name={l.name} url={p.produits.find(x=>x.id===l.product_id)?.image_url} style={{width:40,height:40}}/>
+              {(kitchen||width-left-right>410)&&<Photo name={l.name} url={p.produits.find(x=>x.id===l.product_id)?.image_url} style={{width:40,height:40}}/>}
               <View style={{flex:1}}>
-                <Text style={[ui.productName,taken&&{textDecorationLine:'line-through'}]}>{l.name}</Text>
+                <Text style={[ui.productName,kitchen&&{fontSize:20},taken&&{textDecorationLine:'line-through'}]}>{l.name}</Text>
                 {(w.manques?.[l.key]?.source==='siri'||l.sources.some(x=>x.label==='Siri'))&&<Text style={ui.detail}>Ajouté via Siri</Text>}
                 {l.aPreciser&&<Text style={ui.detail}>À préciser dans Modifier</Text>}
+                {l.unit!=='unité'&&!l.aPreciser&&<Text style={ui.detail}>{l.unit}</Text>}
               </View>
-              <Text style={[ui.detail,{maxWidth:'30%'}]}>{l.totalQuantity} {l.unit}</Text>
-            </Pressable>)}
+              </Pressable>
+              {kitchen||taken||l.aPreciser?<Text style={ui.productName}>× {l.totalQuantity}</Text>:
+                <View style={ui.row}>
+                  {[-1,1].map(d=><View key={d} style={{flexDirection:'row',alignItems:'center'}}>
+                    {d===1&&<Text style={ui.productName}>{l.totalQuantity}</Text>}
+                    <Pressable accessibilityRole="button" accessibilityLabel={(d===1?'Augmenter ':'Diminuer ')+l.name}
+                      style={ui.iconButton} onPress={()=>change(l,d)}>
+                      <Feather name={d===1?'plus':'minus'} size={19} color={colors.accent}/>
+                    </Pressable>
+                  </View>)}
+                </View>}
+            </View>)}
           </View>
         </View>)}
       </View>
-      <Action secondary onPress={()=>router.push('/liste')}>Quantités et envoi au drive</Action>
+      </View>
+      </View>
+      {kitchen?<Action secondary onPress={()=>router.dismissTo('/ma-liste')}>Modifier la liste</Action>:
+        <Action secondary onPress={()=>router.push(empty?'/produits':'/liste')}>{empty?'Mes produits':'Quantités et envoi au drive'}</Action>}
+    </View>
     </ScrollView>
-    {undo.toast}
+    {undo.toastPied}
   </SafeAreaView>;
 }
 
 const styles=StyleSheet.create({
-  header:{paddingHorizontal:20,paddingTop:8,gap:12},
+  header:{backgroundColor:colors.bg,paddingHorizontal:20,paddingTop:8,paddingBottom:6,gap:12},
   track:{backgroundColor:colors.accentSoft,height:7,borderRadius:6,overflow:'hidden'},
-  body:{padding:20,gap:20},
+  body:{padding:20,paddingTop:12,gap:20},
   button:{minHeight:44,justifyContent:'center',alignItems:'center',paddingHorizontal:12,borderRadius:24},
   plus:{backgroundColor:colors.accent,width:44,height:44,borderRadius:22,justifyContent:'center',alignItems:'center'},
   selected:{backgroundColor:colors.accentSoft},

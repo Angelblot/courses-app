@@ -32,7 +32,7 @@ export default function Ajout({session=false}:{session?:boolean}){
  function confirme(key:string,name:string,q:number,productId?:string){w.retenirExtra({name,productId});setAjoutes(a=>[{key,name,qty:q},...a.filter(x=>x.key!==key)]);setNom('');setFiche(null);off.reinitialiser();setQty(1);setHabituel(false);setErreur('');}
  function noterLibre(name:string,q=qty){const id=w.ajouterExtra({name,quantity:q,unit:'unité',rayon:'autre'},!session);confirme(`extra:${id}`,name,q);}
  // Une ligne proche existe : on lui ajoute la quantité plutôt que de créer un doublon.
- function ajouterALigne(l:{key:string;name:string;totalQuantity:number}){const avant=w.ligneQuantites[l.key];w.modifierLigne(l.key,l.totalQuantity+qty);annulation.proposer(`${l.name} : ${l.totalQuantity} → ${l.totalQuantity+qty}`,()=>w.restaurerLigne(l.key,avant));setNom('');off.reinitialiser();setQty(1);}
+ function ajouterALigne(l:{key:string;quantityKey?:string;name:string;totalQuantity:number}){const key=l.quantityKey??l.key;const avant=w.ligneQuantites[key];w.modifierLigne(key,l.totalQuantity+qty);annulation.proposer(`${l.name} : ${l.totalQuantity} → ${l.totalQuantity+qty}`,()=>w.restaurerLigne(key,avant));setNom('');off.reinitialiser();setQty(1);}
  // Noter à part vaut réponse : le bilan ne demandera pas si c'est un doublon.
  function noterAPart(name:string){similaires.forEach(l=>w.declarerDistinct(name,l.name));noterLibre(name);}
  function ajouterCatalogue(id:string,name:string,q=qty){w.ajouterProduitListe(id,q,!session);confirme(`produit:${id}`,name,q,id);}
@@ -49,7 +49,7 @@ export default function Ajout({session=false}:{session?:boolean}){
  const notable=session&&!!saisie&&!similaires.length&&!fiche;
  const choix=(texte:string,nom:string,onPress:()=>void)=><Pressable key={texte} accessibilityRole="button" accessibilityLabel={nom} disabled={busy} onPress={onPress} style={({pressed})=>[ui.button,ui.secondary,{flex:1,minHeight:44},pressed&&{opacity:.85}]}><Text style={[ui.buttonText,{color:colors.accent}]}>{texte}</Text></Pressable>;
  const scanner=()=>router.push({pathname:'/scan',params:{destination:'liste',quantite:String(qty),manque:session?'0':'1'}});
- return <SafeAreaView edges={session?[]:['top']} style={ui.screen}><ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={ui.content}><Head title={session?"Des extras ?":"Noter un manque"} back={!session} avatar={!session}/>
+ return <SafeAreaView edges={session?['left','right']:['top','left','right']} style={ui.screen}><ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={ui.content}><Head title={session?"Des extras ?":"Noter un manque"} back={!session} avatar={!session}/>
  <View style={ui.row}>
   <View style={[a.champ,focus&&{borderColor:colors.accent,borderWidth:2}]}><Feather name="search" size={18} color={colors.textMuted}/><TextInput accessibilityLabel="Produit manquant" autoFocus={!session&&!params.name} maxLength={120} editable={!busy} returnKeyType="done" onSubmitEditing={()=>{if(saisie)noterLibre(saisie);}} value={nom} onChangeText={v=>{setNom(v);off.reinitialiser();setErreur('');setFiche(null);}} placeholder="Lait, café, papier toilette…" placeholderTextColor={colors.textMuted} onFocus={()=>setFocus(true)} onBlur={()=>setFocus(false)} style={[a.saisie,sansCadreWeb]}/></View>
   <Pressable accessibilityRole="button" accessibilityLabel="Scanner un code-barres" onPress={scanner} style={({pressed})=>[a.scan,pressed&&{opacity:.7}]}><Feather name="maximize" size={20} color={colors.accent}/></Pressable>

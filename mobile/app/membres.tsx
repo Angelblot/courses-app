@@ -33,7 +33,7 @@ export default function Membres() {
     } }],
   );
 
-  return <SafeAreaView edges={['top']} style={ui.screen}>
+  return <SafeAreaView edges={['top','left','right']} style={ui.screen}>
     <ScrollView contentContainerStyle={s.corps} keyboardShouldPersistTaps="handled">
       <Head title="Membres" back onBack={retour} avatar={false} />
       {chargement && !membres.length && <ActivityIndicator color={colors.accent} />}
