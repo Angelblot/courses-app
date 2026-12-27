@@ -85,7 +85,7 @@ type Contexte = Etat & {
   retenirExtra: (ajout: { name: string; productId?: string }) => void;
   revoirHabitudes: (ids: string[]) => void;
   toggleRecette: (id: string, partsParDefaut: number) => void;
-  setParts: (id: string, n: number) => void;
+  setParts: (id: string, n: number, stock?: Record<string,boolean>) => void;
   marquerProduit: (id: string, statut: 'needed' | 'have' | null) => void;
   setQuantite: (id: string, n: number) => void;
   /** Renvoie l'identifiant de l'extra créé. */
@@ -235,13 +235,15 @@ export function WizardProvider({ children, userId }: { children: ReactNode; user
       const suite = { ...e.selectedRecipes };
       if (suite[id] != null) delete suite[id];
       else suite[id] = partsParDefaut || 2;
-      return { ...e, selectedRecipes: suite };
+      const lignePossedees = Object.fromEntries(Object.entries(e.lignePossedees).filter(([key])=>!key.startsWith(`stock:${id}:`)));
+      return { ...e, selectedRecipes: suite, lignePossedees };
     });
   }, []);
 
-  const setParts = useCallback((id: string, n: number) => {
+  const setParts = useCallback((id: string, n: number, stock?: Record<string,boolean>) => {
     setEtat((e) => ({
       ...e,
+      lignePossedees: stock ? {...e.lignePossedees,...stock} : e.lignePossedees,
       selectedRecipes: { ...e.selectedRecipes, [id]: Math.max(1, Math.round(n) || 1) },
     }));
   }, []);

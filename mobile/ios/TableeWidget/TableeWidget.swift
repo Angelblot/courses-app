@@ -272,7 +272,7 @@ private struct KitchenView: View {
       }
     }
     .privacySensitive()
-    .widgetURL(URL(string: "coursesapp://ma-liste"))
+    .widgetURL(URL(string: "coursesapp://cuisine"))
     .containerBackground(for: .widget) {
       scheme == .dark ? Color(red: 0.10, green: 0.14, blue: 0.09) : Color(red: 0.96, green: 0.97, blue: 0.95)
     }

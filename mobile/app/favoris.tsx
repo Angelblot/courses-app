@@ -31,7 +31,7 @@ const euros = (v: number) => `${v.toFixed(2).replace('.', ',')} €`;
  * vers la gauche ou la droite passe au rayon suivant ou précédent. Un appui long ouvre
  * le menu contextuel natif d'iOS : liste, modifier, actualiser, supprimer.
  */
-export default function Favoris() {
+export default function Favoris({tab=false}:{tab?:boolean}) {
   const { p, w, acheter } = useMaison(), { width, fontScale } = useWindowDimensions(), derniers = useDerniersPrix();
   const [query, setQuery] = useState(''), [actif, setActif] = useState<CleRayon | null>(null);
   const annulation = useAnnulation();
@@ -105,7 +105,7 @@ export default function Favoris() {
   return <SafeAreaView edges={['top','left','right']} style={ui.screen}>
     <ScrollView ref={defilement} keyboardShouldPersistTaps="handled" contentContainerStyle={s.corps} stickyHeaderIndices={[1]}
       onScroll={e => suivre(e.nativeEvent.contentOffset.y)} scrollEventThrottle={64}>
-      <View style={s.entete}><Head title="Mes produits" back onBack={retour} avatar={false} /></View>
+      <View style={s.entete}><Head title="Mes produits" back={!tab} onBack={retour} avatar={tab} /></View>
       <View style={s.barre} onLayout={e => { hautBarre.current = e.nativeEvent.layout.height; }}>
         <View style={ui.row}>
           <View style={s.recherche}><Feather name="search" size={18} color={colors.textMuted} /><TextInput accessibilityLabel="Chercher un produit" style={[s.saisie, sansCadreWeb]} placeholder="Chercher un produit…" placeholderTextColor={colors.textMuted} value={query} onChangeText={setQuery} returnKeyType="search" /></View>

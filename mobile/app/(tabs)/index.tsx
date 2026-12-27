@@ -57,7 +57,12 @@ export default function Maison() {
       <View style={[a.hero, { minHeight: hauteur, paddingBottom: 84 }]}>
         <Image source={IMAGES[saison(maintenant)]} accessibilityIgnoresInvertColors style={[a.image, { width: largeur, height: largeur * 1.5, top: insets.top - Math.round(largeur * 1.5 * 0.32) }]} />
         <View style={[a.accroche,{backgroundColor:"#F5F7F2DF",alignSelf:"flex-start",paddingBottom:14,borderBottomRightRadius:26}, { paddingTop: insets.top + 18 }]}>
-          <Text style={a.date}>{dateLongue(maintenant).toUpperCase()}</Text>
+          <View style={[ui.sectionRow,{gap:12}]}>
+            <Text style={[a.date,{flexShrink:1}]}>{dateLongue(maintenant).toUpperCase()}</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel="Réglages" style={ui.avatar} onPress={()=>router.navigate('/compte')}>
+              <Feather name="user" size={21} color="white"/>
+            </Pressable>
+          </View>
           <Text style={a.bonjour} accessibilityRole="header">{salutation(maintenant, prenom)}</Text>
           <Text style={a.saison}>{phraseSaison(maintenant)}</Text>
         </View>
@@ -82,7 +87,7 @@ export default function Maison() {
           {([
             ['plus','Ajouter','/ajout'],
             ['maximize','Scanner','/scan?destination=liste&manque=1'],
-            ['heart','Favoris','/favoris'],
+            ['home','Cuisine','/cuisine'],
           ] as const).filter(([, ,path])=>!empty||path!=='/ajout').map(([icon,label,path])=><Pressable key={label} accessibilityRole="button"
             onPress={()=>router.push(path)} style={{flexGrow:1,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:6,minHeight:48,paddingHorizontal:6,borderRadius:18,backgroundColor:colors.accentSoft}}>
             <Feather name={icon} size={18} color={colors.accent}/><Text style={ui.link}>{label}</Text>

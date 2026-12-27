@@ -32,7 +32,7 @@ export default function Ajout({session=false}:{session?:boolean}){
  function confirme(key:string,name:string,q:number,productId?:string){w.retenirExtra({name,productId});setAjoutes(a=>[{key,name,qty:q},...a.filter(x=>x.key!==key)]);setNom('');setFiche(null);off.reinitialiser();setQty(1);setHabituel(false);setErreur('');}
  function noterLibre(name:string,q=qty){const id=w.ajouterExtra({name,quantity:q,unit:'unité',rayon:'autre'},!session);confirme(`extra:${id}`,name,q);}
  // Une ligne proche existe : on lui ajoute la quantité plutôt que de créer un doublon.
- function ajouterALigne(l:{key:string;name:string;totalQuantity:number}){const avant=w.ligneQuantites[l.key];w.modifierLigne(l.key,l.totalQuantity+qty);annulation.proposer(`${l.name} : ${l.totalQuantity} → ${l.totalQuantity+qty}`,()=>w.restaurerLigne(l.key,avant));setNom('');off.reinitialiser();setQty(1);}
+ function ajouterALigne(l:{key:string;quantityKey?:string;name:string;totalQuantity:number}){const key=l.quantityKey??l.key;const avant=w.ligneQuantites[key];w.modifierLigne(key,l.totalQuantity+qty);annulation.proposer(`${l.name} : ${l.totalQuantity} → ${l.totalQuantity+qty}`,()=>w.restaurerLigne(key,avant));setNom('');off.reinitialiser();setQty(1);}
  // Noter à part vaut réponse : le bilan ne demandera pas si c'est un doublon.
  function noterAPart(name:string){similaires.forEach(l=>w.declarerDistinct(name,l.name));noterLibre(name);}
  function ajouterCatalogue(id:string,name:string,q=qty){w.ajouterProduitListe(id,q,!session);confirme(`produit:${id}`,name,q,id);}

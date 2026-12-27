@@ -39,8 +39,9 @@ export default function TabsLayout() {
       },
     }}>
     <Tabs.Screen name="index" options={{ title: 'Accueil', tabBarAccessibilityLabel: 'Accueil', tabBarIcon: ({ color, size }) => <Feather name="home" color={color} size={size} /> }} />
-    <Tabs.Screen name="recettes" options={{ title: 'Recettes', tabBarAccessibilityLabel: 'Recettes', tabBarIcon: ({ color, size }) => <Feather name="book-open" color={color} size={size} /> }} />
+    <Tabs.Screen name="recettes" options={{ title: 'Repas', tabBarAccessibilityLabel: 'Repas', tabBarIcon: ({ color, size }) => <Feather name="book-open" color={color} size={size} /> }} />
     <Tabs.Screen name="ma-liste" options={{ title: 'Ma liste', tabBarIcon: ({ color, size }) => <Feather name="check-square" color={color} size={size} /> }} />
-    <Tabs.Screen name="compte" options={{ title: 'Réglages', tabBarAccessibilityLabel: 'Réglages', tabBarIcon: ({ color, size }) => <Feather name="settings" color={color} size={size} /> }} />
+    <Tabs.Screen name="produits" options={{title:'Produits',tabBarIcon:({color,size})=><Feather name="package" color={color} size={size}/>}}/>
+    <Tabs.Screen name="compte" options={{href:null}}/>
   </Tabs></View>;
 }

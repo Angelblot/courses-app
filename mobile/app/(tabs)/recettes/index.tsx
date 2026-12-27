@@ -98,7 +98,7 @@ function Collection(){
   {!r.chargement&&!r.erreur&&!vide&&!recettes.length&&<View style={ui.notice}><Text style={ui.productName}>Aucune recette trouvée</Text><Text style={ui.subtitle}>Essaie un autre nom ou enlève le filtre de durée.</Text></View>}
  </ScrollView>
  {current&&<View style={{flex:1,borderLeftWidth:wide?1:0,borderColor:colors.border}}>
-   <FicheRecette key={current.id} id={current.id} split={wide} close={()=>{select(null);r.recharger();}}/>
+   <FicheRecette recipes={r.recettes} key={current.id} id={current.id} split={wide} close={()=>{select(null);r.recharger();}}/>
  </View>}
  <AjoutRecetteSheet visible={ajout} onFermer={()=>setAjout(false)}/></SafeAreaView>;
 }
