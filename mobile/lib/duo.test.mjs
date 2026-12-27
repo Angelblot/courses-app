@@ -53,3 +53,18 @@ test('les tuiles des repas laissent les actions dans la largeur utile',()=>{
     }
   }
 });
+
+test('le menu vertical reste dans la moitié basse du bord libre du Duo',async()=>{
+  const {portraitMenu}=await import('./duo.ts');
+  for(const side of ['left','right']){
+    const insets={left:0,right:0,top:0,bottom:34,[side]:84};
+    const menu=portraitMenu(466,678,1,insets);
+    assert.equal(menu.side,side);
+    assert.ok(menu.offset+menu.width<=84);
+    assert.ok(menu.height+menu.bottom<=678/2);
+    assert.equal(portraitMenu(890,626,1,insets),null);
+    assert.equal(portraitMenu(466,545,1,insets),null);
+    assert.equal(portraitMenu(466,678,1.3,insets),null);
+    assert.equal(portraitMenu(466,678,1,{...insets,left:0,right:0}),null);
+  }
+});
