@@ -1,3 +1,4 @@
+import { Repere } from '../components/Repere';
 import { RetourDuo } from '../components/RetourDuo';
 import { useEffect, useRef, useState } from 'react';
 import {
@@ -163,6 +164,8 @@ export default function ImporterRecette() {
         </View>
 
         <ScrollView contentContainerStyle={s.corps} keyboardShouldPersistTaps="handled">
+          <Repere icon={lignes?'check-square':'book-open'} title={lignes?`${lignes.length} ingrédients détectés`:'Importer une recette'}
+            detail={lignes?`${lignes.filter(x=>x.aVerifier).length} à vérifier avant de sauvegarder`:source==='lien'?'Colle le lien puis relis les quantités.':'Vérifie les portions et les ingrédients après la lecture.'}/>
           {!lignes && avecPhoto && (
             <>
               <Text style={s.label}>Fiche recette papier</Text>

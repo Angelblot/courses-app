@@ -1,3 +1,4 @@
+import { Repere } from '../components/Repere';
 import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator, ScrollView, KeyboardAvoidingView, Platform, Pressable,
@@ -97,7 +98,7 @@ export default function Reinitialisation() {
     >
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.formulaire}>
       <View style={s.carte}>
-        <Text style={s.titre}>Nouveau mot de passe</Text>
+        <Repere icon="lock" title="Nouveau mot de passe" detail={`${LONGUEUR_MIN} caractères minimum`}/>
 
         {erreur && <Text style={s.erreur}>{erreur}</Text>}
 
@@ -122,6 +123,9 @@ export default function Reinitialisation() {
               textContentType="newPassword"
             />
 
+            {!!confirmation&&<Text accessibilityLiveRegion="polite" style={s.label}>
+              {motDePasse.length<LONGUEUR_MIN?'Mot de passe trop court':motDePasse===confirmation?'Les deux mots de passe correspondent':'Les mots de passe sont différents'}
+            </Text>}
             <Pressable style={s.bouton} onPress={enregistrer} disabled={enCours}>
               {enCours
                 ? <ActivityIndicator color={colors.accentContrast} />
@@ -141,7 +145,7 @@ export default function Reinitialisation() {
 }
 
 const s = StyleSheet.create({
-  formulaire: { flexGrow: 1, justifyContent: 'center', padding: spacing.xl },
+  formulaire: { flexGrow: 1,width:"100%",maxWidth:500,alignSelf:"center", justifyContent: 'center', padding: spacing.xl },
   ecran: { flex: 1, justifyContent: 'center', padding: spacing.xl, backgroundColor: colors.bg },
   centre: { alignItems: 'center' },
   carte: {
