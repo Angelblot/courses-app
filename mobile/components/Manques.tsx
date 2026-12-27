@@ -1,3 +1,5 @@
+import { Repere } from './Repere';
+import { RetourDuo } from './RetourDuo';
 import { ProductSuggestions, productSuggestion } from './ProductSuggestions';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -78,15 +80,17 @@ export function Manques({session=false}:{session?:boolean}) {
  useEffect(()=>{if(!reprise||reprise.vue)return;const n=reprise.ids.length;annulation.proposer(`${n} article${n>1?'s':''} repris de « ${reprise.liste} » et coché${n>1?'s':''} dans Rappels`,w.annulerRepriseRappels);w.voirReprise();},[reprise,annulation.proposer,w.annulerRepriseRappels,w.voirReprise]);
  const pending=manquesAPreciser(w,p.produits.map(x=>x.id)),aPreciser=new Set(pending.map(([key])=>key)),prets=entries.length-pending.length;
  return <SafeAreaView edges={session?['left','right']:['top','left','right']} style={ui.screen}><ScrollView ref={champ.ref} onScroll={champ.onScroll} scrollEventThrottle={16} keyboardShouldPersistTaps="handled" contentContainerStyle={[ui.content,{paddingBottom:28+champ.espace}]}>
- <Head title="Mes manques" back={!session} avatar={!session}/>{!session&&<Text style={ui.subtitle}>Les produits notés au fil des jours avec le widget, Siri, Rappels ou dans l’app.</Text>}
+ <Head title={session?'À préciser':'Mes manques'} back={!session} avatar={!session}/>
+ {!loading&&entries.length>0&&<Repere icon="clipboard" title={`${prets} sur ${entries.length} prêts`} progress={prets/entries.length}
+   detail={pending.length?'Choisis les références manquantes en premier.':'Tous les produits sont identifiés.'}/>}
  {loading&&<ActivityIndicator/>}{erreur&&<><Text style={ui.error}>{erreur}</Text><Action secondary onPress={()=>{p.recharger();r.recharger();}}>Réessayer</Action></>}{w.sauvegardeErreur&&<Text style={ui.error}>{w.sauvegardeErreur}</Text>}
- {!loading&&entries.map(([key,m])=>{const nom=nomManque(key,m);return <GlisserRetirer key={key} nom={nom} onRetirer={()=>{const avant=w.ligneQuantites[key];w.modifierLigne(key,0);annulation.proposer(`${nom} retiré de tes manques`,()=>w.restaurerLigne(key,avant));}}>
+ {!loading&&[...entries].sort(([a],[b])=>Number(aPreciser.has(b))-Number(aPreciser.has(a))).map(([key,m])=>{const nom=nomManque(key,m);return <GlisserRetirer key={key} nom={nom} onRetirer={()=>{const avant=w.ligneQuantites[key];w.modifierLigne(key,0);annulation.proposer(`${nom} retiré de tes manques`,()=>w.restaurerLigne(key,avant));}}>
   <ManqueRow lineKey={key} manque={m} products={p.produits} aPreciser={aPreciser.has(key)} onRetrait={annulation.proposer} onProduitsChange={p.recharger}/>
  </GlisserRetirer>;})}
  {!loading&&entries.length>0&&<Text style={ui.detail}>Touche un produit pour changer son format ou sa quantité ; glisse-le vers la gauche pour le retirer.</Text>}
  {!entries.length&&!loading&&!erreur&&<View style={ui.notice}><Text style={ui.productName}>Rien ne manque pour le moment.</Text><Text style={ui.subtitle}>Ajoute un produit dès que tu remarques qu’il manque à la maison.</Text></View>}
  {!session&&<Action secondary onPress={()=>router.push('/ajout')}>Noter un manque</Action>}
- </ScrollView><View style={ui.footer}>{annulation.toastPied}{session?<><Action disabled={loading||!!erreur} onPress={revenirAuBilan}>{pending.length?`Revenir au bilan · ${pending.length} à préciser`:'Revenir au bilan'}</Action>{pending.length>0&&!loading&&<Raison>{pending.length>1?`${pending.length} produits restent à préciser, maintenant ou au bilan.`:`« ${pending[0][1].name} » reste à préciser, maintenant ou au bilan.`}</Raison>}</>:<Action onPress={()=>{w.demarrerSession();router.navigate(`/wizard/${w.sessionEtape??'recettes'}`);}}>{w.sessionEtape?'Reprendre mes courses':'Préparer mes courses'}</Action>}</View>{!session&&<BasDeLEcran/>}</SafeAreaView>;
+ </ScrollView><View style={ui.footer}>{annulation.toastPied}{session?<><Action disabled={loading||!!erreur} onPress={revenirAuBilan}>{pending.length?`Revenir au bilan · ${pending.length} à préciser`:'Revenir au bilan'}</Action>{pending.length>0&&!loading&&<Raison>{pending.length>1?`${pending.length} produits restent à préciser, maintenant ou au bilan.`:`« ${pending[0][1].name} » reste à préciser, maintenant ou au bilan.`}</Raison>}</>:<Action onPress={()=>{w.demarrerSession();router.navigate(`/wizard/${w.sessionEtape??'recettes'}`);}}>{w.sessionEtape?'Reprendre mes courses':'Préparer mes courses'}</Action>}</View>{!session&&<RetourDuo inset={false}/>}{!session&&<BasDeLEcran/>}</SafeAreaView>;
 }
 const m=StyleSheet.create({
  carte:{backgroundColor:colors.surface,padding:12,borderRadius:12,gap:10},

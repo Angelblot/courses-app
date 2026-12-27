@@ -1,3 +1,4 @@
+import { RetourDuo } from '../../../../components/RetourDuo';
 import { mealDelta, pantryKey } from '../../../../lib/liste-maison';
 import { usePersonnesFoyer } from '../../../../stores/foyer';
 import { useCallback, useEffect, useState } from 'react';
@@ -54,6 +55,7 @@ export function FicheRecette({id,close,split,recipes}:{id:string;recipes:Recipe[
   const aJour=choisi&&w.selectedRecipes[recette!.id]===n&&
     Object.entries(stock).every(([key,v])=>!!w.lignePossedees[key]===v);
   const delta=recette&&!aJour?mealDelta(w,recipes,produits,recette,n,stock):[];
+  const [toutVoir,setToutVoir]=useState(false);
   const keys=recette?.ingredients.map(i=>pantryKey(recette.id,i.id))??[];
   const included=keys.filter(key=>!(stock[key]??w.lignePossedees[key])).length;
   const minutes=(recette?.prep_minutes??0)+(recette?.cook_minutes??0);
@@ -104,7 +106,13 @@ export function FicheRecette({id,close,split,recipes}:{id:string;recipes:Recipe[
             <Feather name="chevron-right" size={18} color={colors.accent}/>
           </Pressable></View>;
         })}{!recette.ingredients.length&&<Text style={rs.text}>Ajoute les ingrédients en modifiant cette recette pour préparer ta liste.</Text>}</View>
-        {!aJour&&!!recette.ingredients.length&&<Text style={ui.link}>{delta.length?`À ajouter ou compléter · ${delta.map(l=>l.name).join(', ')}`:'Aucun produit supplémentaire'}</Text>}
+        {!aJour&&!!recette.ingredients.length&&<View style={ui.notice}>
+          <Text style={ui.productName}>{delta.length?'À ajouter ou compléter':'Aucun produit supplémentaire'}</Text>
+          {(toutVoir?delta:delta.slice(0,3)).map((item,i)=><Text key={i} style={ui.subtitle}>• {item.name}</Text>)}
+          {delta.length>3&&<Pressable accessibilityRole="button" accessibilityState={{expanded:toutVoir}} style={rs.back} onPress={()=>setToutVoir(v=>!v)}>
+            <Text style={ui.link}>{toutVoir?'Réduire':'Voir les '+delta.length+' produits'}</Text>
+          </Pressable>}
+        </View>}
         <ReperesRecette prep={recette.prep_minutes} cuisson={recette.cook_minutes} kcal={recette.kcal_per_serving}/>
         {!!recette.description&&<View style={{gap:10}}><Text style={rs.section}>À propos de cette recette</Text><Text style={[rs.text,{color:colors.text,lineHeight:26}]}>{recette.description}</Text></View>}
         {!!avis&&<Text accessibilityLiveRegion="polite" style={ui.link}>{avis}</Text>}
@@ -119,5 +127,6 @@ export function FicheRecette({id,close,split,recipes}:{id:string;recipes:Recipe[
     </>}
     <Modal visible={!!cible} animationType="slide" presentationStyle="pageSheet" onRequestClose={()=>setCible(null)}><SelecteurIngredient onChoisir={rattacher} onFermer={()=>setCible(null)}/></Modal>
     <Modal visible={suppression} transparent animationType="fade" onRequestClose={()=>!busy&&setSuppression(false)}><View style={rs.sheet}><View style={rs.dialog}><Text style={rs.section}>Supprimer cette recette ?</Text><Text style={rs.text}>La recette et ses ingrédients seront supprimés. Cette action est définitive.</Text><Action disabled={busy} onPress={supprimer}>{busy?'Suppression…':'Supprimer définitivement'}</Action><Action disabled={busy} secondary onPress={()=>setSuppression(false)}>Garder la recette</Action></View></View></Modal>
+  {!split&&<RetourDuo onBack={retour} inset={false}/>}
   </SafeAreaView>;
 }

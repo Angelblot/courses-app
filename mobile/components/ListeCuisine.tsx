@@ -1,3 +1,4 @@
+import { RetourDuo } from './RetourDuo';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -24,6 +25,7 @@ export function Progression({ total, remaining }: { total: number; remaining: nu
 export default function ListeCuisine({kitchen=false}:{kitchen?:boolean}){
   const maison=useMaison();
   const {w,p,lignes,acheter,loading,erreur,stale}=maison;
+  const meals=maison.r.recettes.filter(x=>w.selectedRecipes[x.id]>0);
   const [taken,setTaken]=useState(false);
   const undo=useAnnulation();
   const {width,height,fontScale}=useWindowDimensions();
@@ -76,6 +78,15 @@ export default function ListeCuisine({kitchen=false}:{kitchen?:boolean}){
         <Text style={[ui.section,{color:'white'}]}>« Siri, ajoute un produit dans Courses »</Text>
         {!!vocal&&<Text style={{color:'white',fontSize:17}}>Ajouté via Siri · {vocal.name}</Text>}
       </Pressable>}
+      {kitchen&&meals.length>0&&<ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{gap:10}}>
+        {meals.map(rec=><Pressable key={rec.id} accessibilityRole="button"
+          onPress={()=>router.push({pathname:'/recettes/[id]',params:{id:rec.id}})}
+          style={{width:265,padding:12,backgroundColor:colors.surface,borderRadius:18,flexDirection:'row',alignItems:'center',gap:12}}>
+          <Photo recipe name={rec.name} url={rec.image_url} style={{width:56,height:56,borderRadius:12}}/>
+          <View style={{flex:1}}><Text style={ui.detail}>Repas prévu · {w.selectedRecipes[rec.id]} pers.</Text>
+            <Text style={ui.productName} numberOfLines={2}>{rec.name}</Text></View>
+        </Pressable>)}
+      </ScrollView>}
       <View style={{flexDirection:side?'row-reverse':'column',gap:16}}>
       {!kitchen&&<View style={[{gap:14},side&&{width:'43%'}]}>
         {empty&&<Text style={ui.section}>Ta liste est vide</Text>}
@@ -127,6 +138,7 @@ export default function ListeCuisine({kitchen=false}:{kitchen?:boolean}){
     </View>
     </ScrollView>
     {undo.toastPied}
+  {kitchen&&<RetourDuo inset={false} onBack={()=>router.canGoBack()?router.back():router.replace('/')}/>}
   </SafeAreaView>;
 }
 

@@ -1,3 +1,5 @@
+import { Repere } from '../../components/Repere';
+import { RetourDuo } from '../../components/RetourDuo';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -58,6 +60,8 @@ export default function Compte() {
   return <SafeAreaView edges={['top','left','right']} style={ui.screen}>
     <ScrollView contentContainerStyle={s.corps} keyboardShouldPersistTaps="handled">
       <Head title="Réglages" back avatar={false}/>
+      <Repere icon="file-text" title="Mes commandes" detail="Factures, paniers et évolution des prix" onPress={()=>router.push('/commandes')}/>
+      <Repere icon="mic" title="Cuisine et Siri" detail={w.sharing?(w.problem?'Partage en attente':'Partage activé'):'Configurer le partage et le widget'} onPress={()=>router.push('/siri')}/>
 
       {erreur && <View style={s.alerte}><Text style={ui.error}>{erreur}</Text><Pressable accessibilityRole="button" onPress={recharger} style={s.lien}><Text style={ui.link}>Réessayer</Text></Pressable></View>}
 
@@ -80,11 +84,11 @@ export default function Compte() {
 
       <Groupe titre="Courses">
         <Ligne icone="star" teinte="#9C7A12" libelle="Mes produits" valeur={references(produits).length || undefined} onPress={() => router.push('/favoris')} />
-        <Ligne icone="file-text" teinte="#2E5683" libelle="Mes commandes" onPress={() => router.push('/commandes')} />
+
         <Ligne icone="link" teinte="#8A5A12" libelle="Liens aux drives" onPress={() => router.push('/liens')} />
-        <Ligne icone="trending-down" teinte="#2F6B2F" libelle="Pistes" valeur={nbPistes || undefined} onPress={() => router.push('/pistes')} />
-        <Ligne icone="shopping-cart" teinte={colors.accent} libelle="Drives et Chrome" valeur={drives} onPress={() => router.push('/wizard/generation')} />
-        <Ligne icone="mic" teinte="#6E4F9A" libelle="Siri et widget" onPress={() => router.push('/siri')} derniere />
+        <Ligne icone="trending-down" teinte="#2F6B2F" libelle="Pistes d’économies" valeur={nbPistes || undefined} onPress={() => router.push('/pistes')} />
+        <Ligne icone="shopping-cart" derniere teinte={colors.accent} libelle="Drives et Chrome" valeur={drives} onPress={() => router.push('/wizard/generation')} />
+
       </Groupe>
 
       <Groupe titre="Compte">
@@ -97,6 +101,7 @@ export default function Compte() {
         <Ligne icone="log-out" teinte={colors.danger} libelle="Se déconnecter" danger onPress={() => { void supabase.auth.signOut(); }} derniere />
       </Groupe>
     </ScrollView>
+  <RetourDuo inset={false}/>
   </SafeAreaView>;
 }
 

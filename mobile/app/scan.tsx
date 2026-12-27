@@ -1,6 +1,7 @@
+import { RetourDuo } from '../components/RetourDuo';
 import { useWizard } from '../contexts/WizardContext';
 import { useCallback, useRef, useState } from 'react';
-import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Keyboard, TextInput, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import * as Haptics from 'expo-haptics';
@@ -25,7 +26,8 @@ export default function Scan() {
   const scanQty = Math.min(99, Math.max(1, Math.round(Number(quantite)) || 1));
   const w = useWizard();
   const pourListe = destination === 'liste';
-  const retour = <Pressable accessibilityRole="button" style={s.bouton} onPress={()=>router.canGoBack()?router.back():router.replace(pourListe?(manque==='0'?'/wizard/exceptions':'/ajout'):'/favoris')}><Text style={s.boutonTexte}>Revenir à mes produits</Text></Pressable>;
+  const quitter=()=>router.canGoBack()?router.back():router.replace(pourListe?(manque==='0'?'/wizard/exceptions':'/ajout'):'/favoris');
+  const retour = <Pressable accessibilityRole="button" style={s.bouton} onPress={quitter}><Text style={s.boutonTexte}>Retour</Text></Pressable>;
   const [cameraActive, setCameraActive] = useState(false);
   useFocusEffect(useCallback(() => { setCameraActive(true); return () => setCameraActive(false); }, []));
   const [permission, demanderPermission] = useCameraPermissions();
@@ -280,9 +282,37 @@ export default function Scan() {
     [ean, enregistrer],
   );
 
-  if (!permission) return <SafeAreaView style={s.ecran} />;
+  const [manual,setManual]=useState(false);
+  const [code,setCode]=useState('');
+  const entry=<Pressable accessibilityRole="button" style={s.bouton} onPress={()=>setManual(true)}>
+    <Text style={s.boutonTexte}>Saisir le code</Text>
+  </Pressable>;
+  if(manual&&!ean){
+    const valid=/^(?:[0-9]{8}|[0-9]{13})$/.test(code);
+    function submit(){
+      if(!valid)return;
+      Keyboard.dismiss();
+      setManual(false);
+      void surLecture({data:code});
+      setCode('');
+    }
+    return <SafeAreaView style={[s.ecran,{padding:20,gap:16}]}>
+      <Text style={s.titre}>Code-barres</Text>
+      <Text style={s.corps}>Entre les 8 ou 13 chiffres sous les barres, y compris les zéros au début.</Text>
+      <TextInput autoFocus accessibilityLabel="Code-barres" value={code} keyboardType="number-pad"
+        onChangeText={v=>setCode(v.replace(/[^0-9]/g,''))} onSubmitEditing={submit}
+        style={{backgroundColor:'white',borderRadius:16,padding:16,fontSize:21,color:colors.text}}/>
+      <Pressable accessibilityRole="button" disabled={!valid} style={[s.bouton,!valid&&{opacity:.5}]} onPress={submit}>
+        <Text style={s.boutonTexte}>Rechercher</Text>
+      </Pressable>
+      <Pressable accessibilityRole="button" style={{minHeight:50,justifyContent:'center'}} onPress={()=>setManual(false)}>
+        <Text style={s.corps}>Retour au scanner</Text>
+      </Pressable>
+    </SafeAreaView>;
+  }
+  if (!permission&&!ean) return <SafeAreaView style={[s.ecran,s.centre]}>{retour}{entry}</SafeAreaView>;
 
-  if (!permission.granted) {
+  if (!permission?.granted&&!ean) {
     return (
       <SafeAreaView style={[s.ecran, s.centre]}>
         {retour}<Text style={s.titre}>Accès à l'appareil photo</Text>
@@ -290,16 +320,17 @@ export default function Scan() {
           Le scan a besoin de la caméra pour lire les codes-barres de tes produits.
         </Text>
         <Pressable accessibilityRole="button" style={s.bouton}
-          onPress={permission.canAskAgain ? demanderPermission : () => Linking.openSettings()}>
-          <Text style={s.boutonTexte}>{permission.canAskAgain ? 'Autoriser' : 'Ouvrir les réglages'}</Text>
+          onPress={permission?.canAskAgain ? demanderPermission : () => Linking.openSettings()}>
+          <Text style={s.boutonTexte}>{permission?.canAskAgain ? 'Autoriser' : 'Ouvrir les réglages'}</Text>
         </Pressable>
+        {entry}
       </SafeAreaView>
     );
   }
 
   return (
     <View style={s.ecran}>
-      {cameraActive && <CameraView
+      {cameraActive && permission?.granted && <CameraView
         style={StyleSheet.absoluteFill}
         facing="back"
         barcodeScannerSettings={{ barcodeTypes: ['ean13', 'ean8'] }}
@@ -308,6 +339,7 @@ export default function Scan() {
       <SafeAreaView style={s.consigne} pointerEvents="box-none">
         {retour}
         <Text style={s.consigneTexte}>Vise le code-barres du produit</Text>
+        {!ean&&entry}
         {(enAttenteCount > 0 || avisFile) && (
           <Text style={[s.fileTexte, avisFile?.erreur && s.fileTexteAlerte]}>
             {avisFile
@@ -317,6 +349,9 @@ export default function Scan() {
         )}
       </SafeAreaView>
 
+      {!ean&&<SafeAreaView edges={['left','right']} style={{position:'absolute',bottom:0,left:0,right:0}}>
+        <RetourDuo onBack={quitter} label="Fermer le scanner"/>
+      </SafeAreaView>}
       {ean && (
         <FicheScannee
           pourListe={pourListe}

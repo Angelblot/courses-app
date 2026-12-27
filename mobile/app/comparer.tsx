@@ -1,3 +1,5 @@
+import { Repere } from '../components/Repere';
+import { RetourDuo } from '../components/RetourDuo';
 import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -51,7 +53,7 @@ export default function Comparer() {
   const attente = produits.some(x => !(x.id in prix) || (x.ean13 && !(x.id in details)));
   const avant: LigneComparatif[] = [
     ['prix', 'Dernier prix', (_, i) => { const a = prix[produits[i].id]; return a ? <><Text style={s.prix}>{euros(a.paye)}</Text><Text style={s.date}>{moisCourt(a.jour)}</Text></> : <Text style={s.cellule}>{produits[i].id in prix ? 'jamais acheté' : '…'}</Text>; }],
-    ['kilo', 'Au kilo', (_, i) => <Text style={s.cellule}>{kilos[i] ? `${euros(kilos[i]!.valeur)}/${kilos[i]!.unite}` : '—'}</Text>],
+    ['kilo', 'Prix unitaire', (_, i) => <Text style={s.cellule}>{kilos[i] ? `${euros(kilos[i]!.valeur)}/${kilos[i]!.unite}` : '—'}</Text>],
   ];
 
   const mettreEnPremier = async (id: string) => {
@@ -73,6 +75,9 @@ export default function Comparer() {
     </View>
     <ScrollView contentContainerStyle={s.corps}>
       {produits.length < 2 ? <Text style={[ui.subtitle, { paddingHorizontal: spacing.lg }]}>{p.chargement ? 'Chargement…' : 'Il faut au moins deux produits pour comparer.'}</Text> : <>
+        <View style={{paddingHorizontal:spacing.lg}}>
+          <Repere icon="tag" title={`${produits.length} références`} detail={kilos.every(k=>k&&k.unite===kilos[0]?.unite)?'Compare les prix à unité égale et vérifie les dates des achats.':'Les formats ne permettent pas tous une comparaison directe.'}/>
+        </View>
         <TableauComparatif colonnes={colonnes} avant={avant} meilleursAvant={{ kilo: moinsChers(kilos) }}
           pied={(c, i) => i === 0 ? <Text style={s.premier}>1er essayé</Text>
             : <Pressable accessibilityRole="button" accessibilityLabel={`Mettre ${c.name} en premier`} disabled={!!envoi} onPress={() => void mettreEnPremier(produits[i].id)} style={({ pressed }) => [s.action, pressed && { opacity: .8 }]}>
@@ -82,6 +87,7 @@ export default function Comparer() {
         <Text style={[ui.detail, { textAlign: 'center', paddingHorizontal: spacing.lg }]}>Prix du dernier achat · repères pour 100 g · le meilleur de chaque ligne en vert</Text>
       </>}
     </ScrollView>
+  <RetourDuo inset={false} onBack={fermer} label="Fermer"/>
   </SafeAreaView>;
 }
 

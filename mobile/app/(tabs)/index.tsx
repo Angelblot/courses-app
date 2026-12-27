@@ -1,3 +1,4 @@
+import { Repere } from '../../components/Repere';
 import { Progression } from '../../components/ListeCuisine';
 import { twoPanes } from '../../lib/duo';
 
@@ -47,6 +48,7 @@ export default function Maison() {
   }, [r.recettes]);
   const etape = w.sessionEtape ? SESSION_STEPS.find(x => x.cle === w.sessionEtape)?.label : null;
   const wide = twoPanes(width-insets.left-insets.right,height,fontScale);
+  const repas=r.recettes.find(rec=>w.selectedRecipes[rec.id]>0);
   const largeur = width-insets.left-insets.right;
   const empty = !loading && !erreur && !lignes.length;
   const vocal = acheter.find(l => w.manques?.[l.key]?.source === 'siri' || l.sources.some(x=>x.label==='Siri'));
@@ -117,6 +119,10 @@ export default function Maison() {
 
       </View>
       <View style={{flex:wide?1:undefined}}>
+      {repas&&<View style={{marginHorizontal:16,marginBottom:14}}>
+        <Repere icon="book-open" title={repas.name} detail={`Repas prévu · ${w.selectedRecipes[repas.id]} pers.`}
+          onPress={()=>router.push({pathname:'/recettes/[id]',params:{id:repas.id,depuis:'accueil'}})}/>
+      </View>}
       {wide&&acheter.length>0&&<View style={a.carte}>
         <View style={ui.sectionRow}>
           <Text style={a.titre}>À prendre</Text>

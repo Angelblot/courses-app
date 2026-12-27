@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Feather } from '@expo/vector-icons';
 import { Action, Photo, ui } from '../../components/MaisonUI';
@@ -25,6 +25,7 @@ export default function ApercuProduit() {
   const ean = id.startsWith('ean:') ? id.slice(4) : null;
   const produit = p.produits.find((x) => (ean ? x.ean13 === ean : x.id === id)) ?? null;
   const [ajoute, setAjoute] = useState(false);
+  const [qty,setQty]=useState(1);
 
   if (!produit) return <View style={s.feuille}>
     {p.chargement && !p.erreur ? <ActivityIndicator color={colors.accent} style={{ marginVertical: spacing.xl }} /> : <>
@@ -45,8 +46,16 @@ export default function ApercuProduit() {
     </View>
     <DernierPrix produitId={produit.id} ean13={produit.ean13} />
     <View style={{ gap: spacing.sm }}>
-      <Action onPress={() => router.replace({ pathname: '/produit/[id]', params: { id: produit.id } })}>Voir la fiche</Action>
-      <Action secondary disabled={ajoute} onPress={() => { w.ajouterProduitListe(produit.id); setAjoute(true); }}>{ajoute ? 'Ajouté à ta liste' : 'Ajouter à ma liste'}</Action>
+      <View style={ui.sectionRow}>
+        <Text style={ui.productName}>Quantité</Text>
+        <View style={ui.counter}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Diminuer" disabled={ajoute||qty<=1} style={ui.iconButton} onPress={()=>setQty(q=>Math.max(1,q-1))}><Feather name="minus" size={18} color={colors.accent}/></Pressable>
+          <Text style={ui.num}>{qty}</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel="Augmenter" disabled={ajoute||qty>=99} style={ui.iconButton} onPress={()=>setQty(q=>Math.min(99,q+1))}><Feather name="plus" size={18} color={colors.accent}/></Pressable>
+        </View>
+      </View>
+      <Action disabled={ajoute} onPress={()=>{w.ajouterProduitListe(produit.id,qty);setAjoute(true);}}>{ajoute?'Ajouté à ta liste':`Ajouter × ${qty}`}</Action>
+      <Action secondary onPress={() => router.replace({ pathname: '/produit/[id]', params: { id: produit.id } })}>Voir la fiche</Action>
     </View>
   </View>;
 }

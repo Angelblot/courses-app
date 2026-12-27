@@ -1,3 +1,6 @@
+import { Choice } from '../components/Repere';
+import { instantaneHabitude } from '../lib/session-courses';
+import { RetourDuo } from '../components/RetourDuo';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions, type TextStyle } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -36,12 +39,15 @@ export default function Favoris({tab=false}:{tab?:boolean}) {
   const [query, setQuery] = useState(''), [actif, setActif] = useState<CleRayon | null>(null);
   const annulation = useAnnulation();
   useFocusEffect(useCallback(() => { void derniers.recharger(); }, [derniers.recharger]));
-  const refs = references(p.produits);
+  const [mode,setMode]=useState<'Tous'|'Favoris'|'Récents'>('Tous');
+  const refs = references(p.produits.filter(x=>mode==='Tous'||(mode==='Favoris'?x.favorite:derniers.prix.has(x.id))));
   const q = query.trim().toLocaleLowerCase('fr');
   const dansListe = new Set(acheter.map(l => l.product_id).filter(Boolean));
   const sections = RAYONS.map(r => ({ ...r, produits: refs
     .filter(x => rayonDepuisLibelle(x.category) === r.cle && (!q || `${x.name} ${x.brand ?? ''}`.toLocaleLowerCase('fr').includes(q)))
-    .sort((a, b) => a.name.localeCompare(b.name, 'fr')) })).filter(r => r.produits.length);
+    .sort((a,b)=>mode==='Récents'
+      ? String(derniers.prix.get(b.id)?.jour??'').localeCompare(String(derniers.prix.get(a.id)?.jour??''))
+      : a.name.localeCompare(b.name,'fr')) })).filter(r=>r.produits.length);
   const {left,right} = useSafeAreaInsets();
   // SwiftUI et la ligne tactile doivent avoir exactement la largeur de la carte.
   const largeurLigne = catalogueWidth(width,left,right);
@@ -80,13 +86,13 @@ export default function Favoris({tab=false}:{tab?:boolean}) {
     .onEnd(e => { finBalayage.current = Date.now(); if (Math.abs(e.translationX) > 60 || Math.abs(e.velocityX) > 600) voisinRef.current(e.translationX < 0 ? 1 : -1); }), []);
 
   const ouvrir = ouvrirFiche;
-  const ajouterListe = (x: Product) => { const avant = w.quotidien[x.id] ?? null; w.ajouterProduitListe(x.id); annulation.proposer(`${x.name} ajouté à ta liste`, () => w.marquerProduit(x.id, avant)); };
+  const ajouterListe = (x: Product) => { const avant = instantaneHabitude(w,x.id); w.ajouterProduitListe(x.id); annulation.proposer(`${x.name} ajouté à ta liste`, () => w.annulerHabituel(x.id, avant)); };
   const ligne = (x: Product, derniere: boolean) => {
     const choix = classement(x, p.produits).length, prix = derniers.prix.get(x.id), liste = dansListe.has(x.id), poids = contenance(x);
     const detail = [poids, choix > 1 ? `${choix} choix` : ''].filter(Boolean).join(', ');
     return <Pressable accessibilityRole="button" accessibilityLabel={`Consulter ${x.name}${detail ? `, ${detail}` : ''}${prix ? `, dernier prix ${euros(prix.prix)} chez ${ENSEIGNES[prix.drive] ?? prix.drive}, ${quandAchete(prix.jour)}` : ', jamais acheté'}${liste ? ', dans ta liste' : ''}`}
       accessibilityHint="Appui long pour plus d’actions" onPress={() => { if (Date.now() - finBalayage.current > 400) ouvrir(x); }} onLongPress={Platform.OS === 'ios' ? undefined : () => ouvrir(x)}
-      style={({ pressed }) => [s.ligne, { width: largeurLigne, height: hauteurLigne }, !derniere && s.separee, pressed && { backgroundColor: colors.bg }]}>
+      style={({ pressed }) => [s.ligne, { width: largeurLigne-48, height: hauteurLigne }, !derniere && s.separee, pressed && { backgroundColor: colors.bg }]}>
       <View style={s.photo}>
         <Photo name={x.name} url={x.image_url} style={s.image} />
         {liste && <View style={s.coche}><Feather name="check" size={12} color="#FFFFFF" /></View>}
@@ -105,7 +111,10 @@ export default function Favoris({tab=false}:{tab?:boolean}) {
   return <SafeAreaView edges={['top','left','right']} style={ui.screen}>
     <ScrollView ref={defilement} keyboardShouldPersistTaps="handled" contentContainerStyle={s.corps} stickyHeaderIndices={[1]}
       onScroll={e => suivre(e.nativeEvent.contentOffset.y)} scrollEventThrottle={64}>
-      <View style={s.entete}><Head title="Mes produits" back={!tab} onBack={retour} avatar={tab} /></View>
+      <View style={s.entete}><Head title="Mes produits" back={!tab} onBack={retour} avatar={tab} /><View style={{flexDirection:'row',gap:6,flexWrap:'wrap',marginBottom:10}}>
+          {(['Tous','Favoris','Récents'] as const).map(m=><Choice key={m} title={m} selected={mode===m}
+            press={()=>{setMode(m);setActif(null);defilement.current?.scrollTo({y:0,animated:false});}}/>)}
+        </View></View>
       <View style={s.barre} onLayout={e => { hautBarre.current = e.nativeEvent.layout.height; }}>
         <View style={ui.row}>
           <View style={s.recherche}><Feather name="search" size={18} color={colors.textMuted} /><TextInput accessibilityLabel="Chercher un produit" style={[s.saisie, sansCadreWeb]} placeholder="Chercher un produit…" placeholderTextColor={colors.textMuted} value={query} onChangeText={setQuery} returnKeyType="search" /></View>
@@ -124,15 +133,22 @@ export default function Favoris({tab=false}:{tab?:boolean}) {
         {sections.map(r => <View key={r.cle} onLayout={e => { posSections.current[r.cle] = e.nativeEvent.layout.y; }}>
           <Text style={s.rayon} accessibilityRole="header">{r.label.toUpperCase()} · {r.produits.length}</Text>
           <View style={s.carte}>{r.produits.map((x, i) =>
-            <MenuProduit key={x.id} largeur={largeurLigne} hauteur={hauteurLigne} onAjouter={() => ajouterListe(x)} onModifier={() => ouvrir(x, 'modifier')}
+            <View key={x.id} style={{flexDirection:'row',alignItems:'center'}}>
+            <MenuProduit largeur={largeurLigne-48} hauteur={hauteurLigne} onAjouter={() => ajouterListe(x)} onModifier={() => ouvrir(x, 'modifier')}
               onActualiser={x.ean13 ? () => ouvrir(x, 'actualiser') : undefined} onSupprimer={() => ouvrir(x, 'supprimer')}>
               {ligne(x, i === r.produits.length - 1)}
-            </MenuProduit>)}</View>
+            </MenuProduit>
+            <Pressable accessibilityRole="button" accessibilityLabel={dansListe.has(x.id)?'Voir ma liste':'Ajouter '+x.name}
+              onPress={()=>dansListe.has(x.id)?router.navigate('/ma-liste'):ajouterListe(x)} style={ui.iconButton}>
+              <Feather name={dansListe.has(x.id)?'check-circle':'plus-circle'} size={23} color={colors.accent}/>
+            </Pressable>
+            </View>)}</View>
         </View>)}
-        {!p.chargement && !p.erreur && !sections.length && <View style={[ui.notice, { marginHorizontal: 16 }]}><Text style={ui.productName}>{query ? 'Aucun produit ne correspond.' : 'Pas encore de produit.'}</Text><Text style={ui.subtitle}>Scanne un produit pour l’ajouter : il rejoindra tes habitudes.</Text></View>}
+        {!p.chargement && !p.erreur && !sections.length && <View style={[ui.notice, { marginHorizontal: 16 }]}><Text style={ui.productName}>{mode!=='Tous'?'Aucun produit dans ce filtre.':query ? 'Aucun produit ne correspond.' : 'Pas encore de produit.'}</Text><Text style={ui.subtitle}>Scanne un produit pour l’ajouter : il rejoindra tes habitudes.</Text></View>}
       </View></GestureDetector>
     <EspaceBas /></ScrollView>
     {annulation.toast}
+  {!tab&&<RetourDuo onBack={retour}/>}
   </SafeAreaView>;
 }
 

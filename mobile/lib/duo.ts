@@ -43,3 +43,9 @@ export function portraitMenu(width:number,height:number,fontScale:number,
   return {side:right>left?'right' as const:'left' as const,
     offset:Math.round((strip-68)/2),bottom:gap,width:68,height:menuHeight};
 }
+
+// A narrow portrait window with a lateral system area. Unlike the navigation
+// rail, this control stays inside the usable width, even with large text.
+export function exteriorScreen(width:number,height:number,edges:{left:number;right:number}) {
+  return height>width && width-edges.left-edges.right<600 && Math.abs(edges.right-edges.left)>=40;
+}

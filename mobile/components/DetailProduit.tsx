@@ -1,3 +1,4 @@
+import { RetourDuo } from './RetourDuo';
 import { Action, Photo, ui } from './MaisonUI';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -178,9 +179,11 @@ export function DetailProduit({
             {info && <Text accessibilityLiveRegion="polite" style={s.info}>{info}</Text>}
             {erreur && <Text accessibilityLiveRegion="polite" style={s.erreur}>{erreur}</Text>}
 
+            <PrixPaye key={`prix-${produit.id}`} produitId={produit.id} ean13={produit.ean13} />
+
             {onAjouter && <View style={s.actions}><Action onPress={() => { onAjouter(); setErreur(null); setInfo('Ajouté à ta liste.'); }}>Ajouter à ma liste</Action></View>}
 
-            <PrixPaye key={`prix-${produit.id}`} produitId={produit.id} ean13={produit.ean13} />
+            {produits && <Text accessibilityRole="header" style={s.nom}>Mes alternatives</Text>}
             {produits && <ClassementProduit produit={produit} produits={produits} onChange={onChange} onGlisse={setGlisse} />}
             {produits && <NuagePrix key={`nuage-${produit.id}`} reference={referenceDe(produit.id, produits) ?? produit} produits={produits} onChange={onChange} />}
             {produits && <ReglagesProduit produit={produit} produits={produits} onChange={onChange} />}
@@ -207,6 +210,8 @@ export function DetailProduit({
             </View>
           </>}
         </ScrollView>
+      <RetourDuo inset={false} disabled={enCours} label={edition?'Annuler':'Fermer'}
+          onBack={edition?()=>{setEdition(false);setErreur(null);}:onFermer}/>
       </SafeAreaView>
 
       <ActualiserSheet produit={produit} visible={feuille === 'actualiser'} onFermer={fermerFeuille}

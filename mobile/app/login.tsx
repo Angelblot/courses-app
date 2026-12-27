@@ -1,3 +1,4 @@
+import { Repere } from '../components/Repere';
 import { useRef, useState } from 'react';
 import {
   ActivityIndicator, ScrollView, KeyboardAvoidingView, Platform, Pressable,
@@ -19,6 +20,7 @@ const ERREUR_GENERIQUE = 'Connexion impossible pour le moment. Réessaie dans un
 
 export default function Login() {
   const [email, setEmail] = useState('');
+  const [visible,setVisible]=useState(false);
   const [motDePasse, setMotDePasse] = useState('');
   const [enCours, setEnCours] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
@@ -91,8 +93,8 @@ export default function Login() {
     >
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.formulaire}>
       <View style={s.carte}>
-        <Text style={s.titre}>Courses</Text>
-        <Text style={s.sousTitre}>Les courses du foyer, du canapé au drive.</Text>
+        <Repere icon="shopping-bag" title="Bienvenue dans Courses" detail="Retrouve ta liste et les repas du foyer sur tous tes appareils."/>
+
 
         <Text style={s.label}>Adresse e-mail</Text>
         <TextInput
@@ -109,10 +111,13 @@ export default function Login() {
           style={s.champ}
           value={motDePasse}
           onChangeText={setMotDePasse}
-          secureTextEntry
+          secureTextEntry={!visible}
           textContentType="password"
         />
 
+        <Pressable accessibilityRole="button" onPress={()=>setVisible(v=>!v)} style={{minHeight:44,justifyContent:'center'}}>
+          <Text style={s.label}>{visible?'Masquer':'Afficher'} le mot de passe</Text>
+        </Pressable>
         {erreur && <Text style={s.erreur}>{erreur}</Text>}
 
         <Pressable style={s.bouton} onPress={connecter} disabled={enCours}>
@@ -139,7 +144,7 @@ export default function Login() {
 }
 
 const s = StyleSheet.create({
-  formulaire: { flexGrow: 1, justifyContent: 'center', padding: spacing.xl },
+  formulaire: { flexGrow: 1,width:"100%",maxWidth:500,alignSelf:"center", justifyContent: 'center', padding: spacing.xl },
   carte: {
     backgroundColor: colors.surface, borderRadius: radius.lg, padding: spacing.xl,
     borderWidth: 1, borderColor: colors.border, gap: spacing.sm,

@@ -1,4 +1,6 @@
-import { useCallback, useMemo } from 'react';
+import { facturesParMois } from '../../lib/depenses.ts';
+import { RetourDuo } from '../../components/RetourDuo';
+import { useCallback, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useFocusEffect } from 'expo-router';
@@ -6,7 +8,7 @@ import { Feather } from '@expo/vector-icons';
 import { Action, Head, ui, EspaceBas } from '../../components/MaisonUI';
 import { useCommandes } from '../../stores/commandes';
 import { comparerDrives, comparerHistorique, ENSEIGNES, type Commande } from '../../lib/commandes.ts';
-import { euros, jourLong, pourcent, teinteEcart } from '../../lib/format-commande.ts';
+import { euros, jourLong, moisCourt, pourcent, teinteEcart } from '../../lib/format-commande.ts';
 import { colors } from '../../lib/theme';
 
 /**
@@ -17,17 +19,47 @@ import { colors } from '../../lib/theme';
 export default function Commandes() {
   const { commandes, chargement, erreur, recharger } = useCommandes();
   useFocusEffect(useCallback(() => { void recharger(); }, [recharger]));
+  const [filter,setFilter]=useState<'all'|Commande['source']>('all');
+  const visible=commandes.filter(c=>filter==='all'||filter===c.source);
+  const mois = useMemo(() => facturesParMois(commandes).slice(0,3), [commandes]);
+  const max = Math.max(1,...mois.map(m=>m.euros));
   const retour = () => { if (router.canGoBack()) router.back(); else router.dismissTo('/compte'); };
   return <SafeAreaView edges={['top','left','right']} style={ui.screen}>
-    <ScrollView contentContainerStyle={[ui.content, { paddingBottom: 40 }]}>
+    <ScrollView contentContainerStyle={[ui.content, { paddingBottom: 16 }]}>
       <Head title="Mes commandes" back onBack={retour} avatar={false} />
       {chargement && !commandes.length && <ActivityIndicator />}
       {!!erreur && <><Text style={ui.error}>{erreur}</Text><Action secondary onPress={recharger}>Réessayer</Action></>}
       {!chargement && !erreur && (commandes.length
-        ? <Text style={ui.subtitle}>Tes factures et les paniers remplis par l’extension.</Text>
+        ? <View style={s.filters}>
+          {([['all','Tout'],['facture','Factures'],['panier','Paniers']] as const).map(([key,title])=>
+            <Pressable key={key} accessibilityRole="button" accessibilityState={{selected:filter===key}}
+              onPress={()=>setFilter(key)} style={[s.filter,filter===key&&{backgroundColor:colors.accent}]}>
+              <Text style={[ui.link,filter===key&&{color:'white'}]}>{title}</Text>
+            </Pressable>)}
+        </View>
         : <View style={ui.notice}><Text style={ui.productName}>Pas encore de commande.</Text><Text style={ui.subtitle}>Elles apparaissent quand l’extension a rempli un panier, ou quand tes factures sont importées.</Text></View>)}
-      {commandes.map(c => <Carte key={c.id} commande={c} toutes={commandes} />)}
+      {!chargement&&!erreur&&commandes.length>0&&visible.length===0&&
+        <Text style={ui.subtitle}>{filter==='panier'?'Aucun panier rempli.':'Aucune facture importée.'}</Text>}
+      {!erreur && filter !== 'panier' && mois.length > 0 &&
+        <View style={{backgroundColor:colors.surface,borderRadius:18,padding:16,gap:12}}>
+          <Text style={ui.productName}>Factures importées par mois</Text>
+          {mois.map(m=><View key={m.mois} accessible style={{gap:5}}>
+            <View style={s.tete}>
+              <Text style={s.detail}>{moisCourt(m.mois+'-01')}</Text>
+              <Text style={s.jour}>{euros(m.euros)}</Text>
+            </View>
+            <View style={{height:6,borderRadius:3,backgroundColor:colors.accentSoft}}>
+              <View style={{height:6,borderRadius:3,backgroundColor:colors.accent,width:`${Math.max(0,m.euros)/max*100}%`}}/>
+            </View>
+          </View>)}
+        </View>}
+      {visible.map((c,index) => <View key={c.id} style={{gap:8}}>
+        {visible[index-1]?.jour.slice(0,7)!==c.jour.slice(0,7)&&
+          <Text accessibilityRole="header" style={s.month}>{moisCourt(c.jour)}</Text>}
+        <Carte commande={c} toutes={commandes}/>
+      </View>)}
     <EspaceBas /></ScrollView>
+  <RetourDuo onBack={retour}/>
   </SafeAreaView>;
 }
 
@@ -57,10 +89,13 @@ function Carte({ commande: c, toutes }: { commande: Commande; toutes: Commande[]
 }
 
 const s = StyleSheet.create({
+  filters:{flexDirection:'row',flexWrap:'wrap',gap:6},
+  filter:{minHeight:46,flexGrow:1,alignItems:'center',justifyContent:'center',paddingHorizontal:12,borderRadius:24,backgroundColor:colors.accentSoft},
+  month:{fontWeight:'700',fontSize:13,letterSpacing:1,textTransform:'uppercase',color:colors.textMuted,marginTop:6},
   carte: { backgroundColor: colors.surface, borderRadius: 16, paddingHorizontal: 14, paddingTop: 12, gap: 4 },
-  tete: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 },
+  tete: { flexWrap:'wrap', flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 },
   jour: { fontSize: 17, fontWeight: '700', color: colors.text },
-  total: { fontSize: 17, fontWeight: '700', color: colors.text, fontVariant: ['tabular-nums'] },
+  total: { fontSize: 19, fontWeight: '700', color: colors.text, fontVariant: ['tabular-nums'] },
   detail: { fontSize: 13, color: colors.textMuted },
   vs: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, marginTop: 4, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
   ecart: { fontSize: 14, fontWeight: '800', fontVariant: ['tabular-nums'] },

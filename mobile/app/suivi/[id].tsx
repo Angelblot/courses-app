@@ -1,3 +1,4 @@
+import { Repere } from '../../components/Repere';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
@@ -63,8 +64,9 @@ export default function SuiviTravail() {
   return (
     <SafeAreaView style={s.ecran}>
       <ScrollView contentContainerStyle={s.corps}>
-        <Text style={s.titre}>{libelleEtat(travail.status)}</Text>
-        <Text style={s.resume}>{resume(travail)}</Text>
+        <Repere icon="shopping-cart" title={libelleEtat(travail.status)} detail={resume(travail)}
+          progress={travail.progress?.total && travail.progress.fait != null ? travail.progress.fait/travail.progress.total:undefined}/>
+
 
         {manquants.length > 0 && (
           <View style={s.manquants}>
@@ -146,7 +148,8 @@ function CompteRendu({ travail, parDrive, onTerminer, onEnvoye }: { travail: Tra
         <Pressable accessibilityRole="button" onPress={onTerminer} hitSlop={8} style={c.retour}>
           <Feather name="chevron-left" size={20} color={colors.accent} /><Text style={c.retourTexte}>Accueil</Text>
         </Pressable>
-        <Text accessibilityRole="header" style={c.titre}>Compte rendu</Text>
+        <Repere icon="shopping-bag" title={`${n} ajouté${n>1?'s':''} sur ${n+m}`}
+          progress={n+m?n/(n+m):undefined} detail={m?`${m} à vérifier chez ${libelleDrive(b.drive)}`:'Valide la commande sur le site du drive.'}/>
         {/* Toujours là, même pour un seul drive : c'est ce qui dit de quel panier on parle. */}
         <View style={c.segments} accessibilityRole="tablist">
           {parDrive.map(x => {
