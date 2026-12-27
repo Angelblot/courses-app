@@ -1,3 +1,4 @@
+import { RetourDuo } from '../../components/RetourDuo';
 import { useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -69,6 +70,7 @@ export default function ResumeCommande() {
         </View>
       </>}
     <EspaceBas /></ScrollView>
+  <RetourDuo onBack={retour}/>
   </SafeAreaView>;
 }
 

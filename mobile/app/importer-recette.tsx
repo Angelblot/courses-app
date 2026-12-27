@@ -1,3 +1,4 @@
+import { RetourDuo } from '../components/RetourDuo';
 import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator, Image, KeyboardAvoidingView, Platform, Pressable,
@@ -333,6 +334,7 @@ export default function ImporterRecette() {
           )}
         </ScrollView>
       </KeyboardAvoidingView>
+    <RetourDuo inset={false}/>
     </SafeAreaView>
   );
 }

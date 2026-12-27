@@ -1,3 +1,4 @@
+import { RetourDuo } from '../../components/RetourDuo';
 import { useState } from 'react';
 import { ActivityIndicator, AccessibilityInfo, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -39,6 +40,7 @@ export default function FicheProduitEcran() {
           {!!p.erreur && <Action secondary onPress={p.recharger}>Réessayer</Action>}
         </>}
       </View>
+    <RetourDuo inset={false} onBack={fermer} label="Fermer"/>
     </SafeAreaView>;
   }
 

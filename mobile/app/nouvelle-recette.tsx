@@ -1,3 +1,4 @@
+import { RetourDuo } from '../components/RetourDuo';
 import { useRef, useState } from 'react';
 import { Image, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -82,5 +83,6 @@ export default function NouvelleRecette() {
     <Modal visible={unites!==null} transparent animationType="fade" onRequestClose={()=>setUnites(null)}><View style={rs.sheet}><View style={rs.dialog}><Text style={rs.section}>Choisir l’unité</Text><ScrollView style={{maxHeight:360}}>{UNITES.map(u=><Pressable accessibilityRole="button" key={u} style={rs.back} onPress={()=>{if(unites!==null)modifier(unites,{unit:u});setUnites(null);}}><Text style={ui.link}>{u}</Text></Pressable>)}</ScrollView><Action secondary onPress={()=>setUnites(null)}>Fermer</Action></View></View></Modal>
     <Modal visible={photoMenu} transparent animationType="fade" onRequestClose={()=>setPhotoMenu(false)}><View style={rs.sheet}><View style={rs.dialog}><Text style={rs.section}>Photo de la recette</Text><Action onPress={()=>photoDepuis('bibliotheque')}>Choisir une photo</Action><Action secondary onPress={()=>photoDepuis('appareil')}>Prendre une photo</Action><Action secondary onPress={()=>setPhotoMenu(false)}>Annuler</Action></View></View></Modal>
     <Modal visible={abandon} transparent animationType="fade" onRequestClose={()=>setAbandon(false)}><View style={rs.sheet}><View style={rs.dialog}><Text style={rs.section}>Quitter sans enregistrer ?</Text><Text style={rs.text}>Les informations saisies seront perdues.</Text><Action onPress={()=>setAbandon(false)}>Continuer ma recette</Action><Action secondary onPress={()=>versRecettes()}>Quitter sans enregistrer</Action></View></View></Modal>
+  <RetourDuo onBack={quitter} disabled={busy}/>
   </SafeAreaView>;
 }

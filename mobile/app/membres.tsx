@@ -1,3 +1,4 @@
+import { RetourDuo } from '../components/RetourDuo';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -52,6 +53,7 @@ export default function Membres() {
       {!!erreurInvitation && <Text accessibilityLiveRegion="polite" style={ui.error}>{erreurInvitation}</Text>}
       <Action disabled={!adresse.trim() || envoi} onPress={envoyer}>{envoi ? 'Envoi…' : 'Envoyer l’invitation'}</Action>
     <EspaceBas /></ScrollView>
+  <RetourDuo onBack={retour}/>
   </SafeAreaView>;
 }
 

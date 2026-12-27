@@ -1,3 +1,4 @@
+import { RetourDuo } from '../components/RetourDuo';
 import { useWizard } from '../contexts/WizardContext';
 import { useFoyer } from '../stores/foyer';
 import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -46,6 +47,7 @@ export default function Siri() {
       </View>
       <Action secondary onPress={() => router.push('/ajout')}>Essayer l’ajout rapide</Action>
     <EspaceBas /></ScrollView>
+  <RetourDuo onBack={retour}/>
   </SafeAreaView>;
 }
 

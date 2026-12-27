@@ -1,3 +1,4 @@
+import { RetourDuo } from '../components/RetourDuo';
 import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -82,6 +83,7 @@ export default function Comparer() {
         <Text style={[ui.detail, { textAlign: 'center', paddingHorizontal: spacing.lg }]}>Prix du dernier achat · repères pour 100 g · le meilleur de chaque ligne en vert</Text>
       </>}
     </ScrollView>
+  <RetourDuo inset={false} onBack={fermer} label="Fermer"/>
   </SafeAreaView>;
 }
 

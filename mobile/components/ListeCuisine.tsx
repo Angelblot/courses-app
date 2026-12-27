@@ -1,3 +1,4 @@
+import { RetourDuo } from './RetourDuo';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -127,6 +128,7 @@ export default function ListeCuisine({kitchen=false}:{kitchen?:boolean}){
     </View>
     </ScrollView>
     {undo.toastPied}
+  {kitchen&&<RetourDuo inset={false} onBack={()=>router.canGoBack()?router.back():router.replace('/')}/>}
   </SafeAreaView>;
 }
 

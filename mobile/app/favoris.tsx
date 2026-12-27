@@ -1,3 +1,4 @@
+import { RetourDuo } from '../components/RetourDuo';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions, type TextStyle } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -133,6 +134,7 @@ export default function Favoris({tab=false}:{tab?:boolean}) {
       </View></GestureDetector>
     <EspaceBas /></ScrollView>
     {annulation.toast}
+  {!tab&&<RetourDuo onBack={retour}/>}
   </SafeAreaView>;
 }
 

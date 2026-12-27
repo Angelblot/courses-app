@@ -1,3 +1,4 @@
+import { RetourDuo } from './RetourDuo';
 import { Action, Photo, ui } from './MaisonUI';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -207,6 +208,8 @@ export function DetailProduit({
             </View>
           </>}
         </ScrollView>
+      <RetourDuo inset={false} disabled={enCours} label={edition?'Annuler':'Fermer'}
+          onBack={edition?()=>{setEdition(false);setErreur(null);}:onFermer}/>
       </SafeAreaView>
 
       <ActualiserSheet produit={produit} visible={feuille === 'actualiser'} onFermer={fermerFeuille}

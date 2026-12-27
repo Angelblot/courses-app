@@ -68,3 +68,13 @@ test('le menu vertical reste dans la moitié basse du bord libre du Duo',async()
     assert.equal(portraitMenu(466,678,1,{...insets,left:0,right:0}),null);
   }
 });
+
+test('retour bas sur écran extérieur, des deux côtés et sans dépendre du menu',async()=>{
+  const {exteriorScreen}=await import('./duo.ts');
+  for(const [left,right] of [[0,84],[84,0],[0,56],[60,8]]){
+    assert.equal(exteriorScreen(466,678,{left,right}),true);
+    assert.equal(exteriorScreen(890,626,{left,right}),false);
+    assert.equal(exteriorScreen(890,1120,{left,right}),false);
+  }
+  assert.equal(exteriorScreen(390,844,{left:0,right:0}),false);
+});

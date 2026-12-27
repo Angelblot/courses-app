@@ -1,3 +1,4 @@
+import { RetourDuo } from '../../../../components/RetourDuo';
 import { mealDelta, pantryKey } from '../../../../lib/liste-maison';
 import { usePersonnesFoyer } from '../../../../stores/foyer';
 import { useCallback, useEffect, useState } from 'react';
@@ -119,5 +120,6 @@ export function FicheRecette({id,close,split,recipes}:{id:string;recipes:Recipe[
     </>}
     <Modal visible={!!cible} animationType="slide" presentationStyle="pageSheet" onRequestClose={()=>setCible(null)}><SelecteurIngredient onChoisir={rattacher} onFermer={()=>setCible(null)}/></Modal>
     <Modal visible={suppression} transparent animationType="fade" onRequestClose={()=>!busy&&setSuppression(false)}><View style={rs.sheet}><View style={rs.dialog}><Text style={rs.section}>Supprimer cette recette ?</Text><Text style={rs.text}>La recette et ses ingrédients seront supprimés. Cette action est définitive.</Text><Action disabled={busy} onPress={supprimer}>{busy?'Suppression…':'Supprimer définitivement'}</Action><Action disabled={busy} secondary onPress={()=>setSuppression(false)}>Garder la recette</Action></View></View></Modal>
+  {!split&&<RetourDuo onBack={retour} inset={false}/>}
   </SafeAreaView>;
 }

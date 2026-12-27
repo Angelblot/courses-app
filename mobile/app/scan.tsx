@@ -1,3 +1,4 @@
+import { RetourDuo } from '../components/RetourDuo';
 import { useWizard } from '../contexts/WizardContext';
 import { useCallback, useRef, useState } from 'react';
 import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -25,7 +26,8 @@ export default function Scan() {
   const scanQty = Math.min(99, Math.max(1, Math.round(Number(quantite)) || 1));
   const w = useWizard();
   const pourListe = destination === 'liste';
-  const retour = <Pressable accessibilityRole="button" style={s.bouton} onPress={()=>router.canGoBack()?router.back():router.replace(pourListe?(manque==='0'?'/wizard/exceptions':'/ajout'):'/favoris')}><Text style={s.boutonTexte}>Revenir à mes produits</Text></Pressable>;
+  const quitter=()=>router.canGoBack()?router.back():router.replace(pourListe?(manque==='0'?'/wizard/exceptions':'/ajout'):'/favoris');
+  const retour = <Pressable accessibilityRole="button" style={s.bouton} onPress={quitter}><Text style={s.boutonTexte}>Retour</Text></Pressable>;
   const [cameraActive, setCameraActive] = useState(false);
   useFocusEffect(useCallback(() => { setCameraActive(true); return () => setCameraActive(false); }, []));
   const [permission, demanderPermission] = useCameraPermissions();
@@ -317,6 +319,9 @@ export default function Scan() {
         )}
       </SafeAreaView>
 
+      {!ean&&<SafeAreaView edges={['left','right']} style={{position:'absolute',bottom:0,left:0,right:0}}>
+        <RetourDuo onBack={quitter} label="Fermer le scanner"/>
+      </SafeAreaView>}
       {ean && (
         <FicheScannee
           pourListe={pourListe}

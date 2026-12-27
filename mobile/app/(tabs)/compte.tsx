@@ -1,3 +1,4 @@
+import { RetourDuo } from '../../components/RetourDuo';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -97,6 +98,7 @@ export default function Compte() {
         <Ligne icone="log-out" teinte={colors.danger} libelle="Se déconnecter" danger onPress={() => { void supabase.auth.signOut(); }} derniere />
       </Groupe>
     </ScrollView>
+  <RetourDuo inset={false}/>
   </SafeAreaView>;
 }
 

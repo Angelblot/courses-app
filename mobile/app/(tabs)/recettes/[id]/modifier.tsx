@@ -1,3 +1,4 @@
+import { RetourDuo } from '../../../../components/RetourDuo';
 import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, ActivityIndicator, Animated, Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -90,5 +91,6 @@ export default function ModifierRecette(){
  <Modal visible={unites!==null||photoMenu||abandon} transparent animationType="none" onRequestClose={()=>{setUnites(null);setPhotoMenu(false);setAbandon(false);}}><View style={rs.sheet}><View style={rs.dialog} accessibilityViewIsModal>
  {unites!==null?<><Text style={rs.section}>Choisir l’unité</Text><Text style={rs.text}>{uniteIngredient?.name}</Text><View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>{UNITES.map(u=><Pressable key={u} accessibilityRole="button" accessibilityState={{selected:uniteIngredient?.unit===u}} onPress={()=>{modifier(unites,{unit:u});setUnites(null);}} style={{minHeight:44,padding:12,borderRadius:10,backgroundColor:uniteIngredient?.unit===u?colors.accent:colors.accentSoft}}><Text style={{color:uniteIngredient?.unit===u?'white':colors.accent,fontWeight:'600'}}>{u}</Text></Pressable>)}</View><Action secondary onPress={()=>setUnites(null)}>Fermer</Action></>:photoMenu?<><Text style={rs.section}>La photo de ton plat</Text><Action onPress={()=>photoDepuis('bibliotheque')}>Choisir une photo</Action><Action secondary onPress={()=>photoDepuis('appareil')}>Prendre une photo</Action><Action secondary onPress={()=>setPhotoMenu(false)}>Annuler</Action></>:abandon?<><Text style={rs.section}>Quitter sans enregistrer ?</Text><Text style={rs.text}>Tes modifications n’ont pas encore été enregistrées.</Text><Action onPress={()=>setAbandon(false)}>Continuer à modifier</Action><Action secondary onPress={()=>{setAbandon(false);setLeave(true);}}>Abandonner les modifications</Action></>:null}
  </View></View></Modal>
- </SafeAreaView>;
+ <RetourDuo onBack={quitter} disabled={busy}/>
+  </SafeAreaView>;
 }

@@ -1,3 +1,4 @@
+import { RetourDuo } from '../components/RetourDuo';
 import { twoPanes } from '../lib/duo';
 import { ProductSuggestions, productSuggestion } from '../components/ProductSuggestions';
 import { doublonsPossibles, manqueActif, manquesAPreciser, manquesDuBrouillon, resumeBilan } from '../lib/session-courses';
@@ -91,7 +92,7 @@ export default function Liste({session=false}:{session?:boolean}){
  return <SafeAreaView edges={session?['left','right']:['top','left','right']} style={ui.screen}><ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={ui.content}>
  {entete}{statut}{detail&&liste}
  </ScrollView>
- <View><View style={ui.footer}>{annulation.toastPied}{pied}</View>{!session&&<BasDeLEcran/>}</View>
+ <View><View style={ui.footer}>{annulation.toastPied}{pied}</View>{!session&&<RetourDuo inset={false}/>}{!session&&<BasDeLEcran/>}</View>
  {feuilles}
  </SafeAreaView>
 }

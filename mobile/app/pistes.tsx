@@ -1,3 +1,4 @@
+import { RetourDuo } from '../components/RetourDuo';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -53,6 +54,7 @@ export default function Pistes() {
         }} />)}
     <EspaceBas /></ScrollView>
     <View style={{ marginBottom: 8 }}>{annulation.toast}</View>
+  <RetourDuo onBack={retour}/>
   </SafeAreaView>;
 }
 
