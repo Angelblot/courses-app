@@ -69,6 +69,7 @@ test("formatIngredientQty colle l'unité aux mesures, l'espace au reste", () => 
   assert.equal(formatIngredientQty(200, 'g'), '200g');
   assert.equal(formatIngredientQty(1, 'L'), '1L');
   assert.equal(formatIngredientQty(2, 'gousse'), '2 gousse');
+  assert.equal(formatIngredientQty(4, 'unité'), '× 4');
   assert.equal(formatIngredientQty(0, 'g'), '');
 });
 

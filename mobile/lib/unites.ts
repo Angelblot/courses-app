@@ -215,5 +215,6 @@ export function formatIngredientQty(qty: number, unit: string): string {
   if (u === 'cl' || u === 'centilitre' || u === 'centilitres') return `${texte}cl`;
   if (u === 'l' || u === 'litre' || u === 'litres') return `${texte}L`;
 
+  if (u === 'unité') return `× ${texte}`;
   return `${texte} ${unit}`;
 }

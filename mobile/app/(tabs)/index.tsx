@@ -27,7 +27,7 @@ const euros = (v: number) => `${v.toFixed(2).replace('.', ',')} €`;
 const jour = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });
 
 export default function Maison() {
-  const { w, r, erreur, lignes, acheter, loading } = useMaison(), { commandes } = useCommandes(), { prenom } = usePrenom();
+  const { w, r, p, erreur, lignes, acheter, loading } = useMaison(), { commandes } = useCommandes(), { prenom } = usePrenom();
   const insets = useSafeAreaInsets(), { width, height, fontScale } = useWindowDimensions();
   const annulation = useAnnulation();
   const maintenant = new Date();
@@ -47,28 +47,37 @@ export default function Maison() {
   }, [r.recettes]);
   const etape = w.sessionEtape ? SESSION_STEPS.find(x => x.cle === w.sessionEtape)?.label : null;
   const wide = twoPanes(width-insets.left-insets.right,height,fontScale);
-  const hauteur = 208 + insets.top, largeur = Math.min(width, 740);
+  const largeur = width-insets.left-insets.right;
   const empty = !loading && !erreur && !lignes.length;
   const vocal = acheter.find(l => w.manques?.[l.key]?.source === 'siri' || l.sources.some(x=>x.label==='Siri'));
   const pic = budget ? Math.max(...budget.points) : 0, creux = budget ? Math.min(...budget.points) : 0;
 
-  return <View style={[ui.screen,{paddingLeft:insets.left,paddingRight:insets.right}]}>
-    <ScrollView contentContainerStyle={{ paddingBottom: 28 }}>
-      <View style={[a.hero, { minHeight: hauteur, paddingBottom: 84 }]}>
-        <Image source={IMAGES[saison(maintenant)]} accessibilityIgnoresInvertColors style={[a.image, { width: largeur, height: largeur * 1.5, top: insets.top - Math.round(largeur * 1.5 * 0.32) }]} />
-        <View style={[a.accroche,{backgroundColor:"#F5F7F2DF",alignSelf:"flex-start",paddingBottom:14,borderBottomRightRadius:26}, { paddingTop: insets.top + 18 }]}>
-          <View style={[ui.sectionRow,{gap:12}]}>
-            <Text style={[a.date,{flexShrink:1}]}>{dateLongue(maintenant).toUpperCase()}</Text>
-            <Pressable accessibilityRole="button" accessibilityLabel="Réglages" style={ui.avatar} onPress={()=>router.navigate('/compte')}>
-              <Feather name="user" size={21} color="white"/>
-            </Pressable>
-          </View>
-          <Text style={a.bonjour} accessibilityRole="header">{salutation(maintenant, prenom)}</Text>
-          <Text style={a.saison}>{phraseSaison(maintenant)}</Text>
+  const preview=<View>
+        {acheter.slice(0,wide?4:2).map(l=><Pressable accessibilityRole="checkbox" accessibilityState={{checked:false}}
+          key={l.key} style={[ui.row,{minHeight:48}]} onPress={()=>{
+            w.possederLigne(l.key,true);
+            annulation.proposer('Produit coché',()=>w.possederLigne(l.key,false));
+          }}>
+          <Feather name="circle" size={22} color={colors.accent}/>
+          <Photo name={l.name} url={p.produits.find(product=>product.id===l.product_id)?.image_url} style={{width:34,height:34,borderRadius:9}}/>
+          <Text style={[ui.productName,{flex:1}]} numberOfLines={2}>{l.name}</Text>
+          <Text style={ui.detail}>{l.aPreciser?'À préciser':l.unit==='unité'?`× ${l.totalQuantity}`:`${l.totalQuantity} ${l.unit}`}</Text>
+        </Pressable>)}
+  </View>;
+  return <View style={[ui.screen,{paddingLeft:insets.left,paddingRight:insets.right,paddingTop:insets.top}]}>
+    <ScrollView contentContainerStyle={{paddingBottom:24}}>
+      <View style={a.hero}>
+        <Image source={IMAGES[saison(maintenant)]} accessibilityIgnoresInvertColors style={[a.image,{width:largeur,height:largeur*1.5,top:-largeur*.64}]} />
+        <View style={a.accroche}>
+          <Text style={a.date}>{dateLongue(maintenant)}</Text>
+          <Text style={a.bonjour} accessibilityRole="header">{salutation(maintenant,prenom)}</Text>
+          {wide&&<Text style={a.saison}>{phraseSaison(maintenant)}</Text>}
         </View>
+        <Pressable accessibilityRole="button" accessibilityLabel="Réglages" style={[ui.avatar,{margin:12}]} onPress={()=>router.navigate('/compte')}>
+          <Feather name="user" size={21} color="white"/>
+        </Pressable>
       </View>
-
-      <View style={{marginTop:-70,flexDirection:wide?'row':'column'}}>
+      <View style={{flexDirection:wide?'row':'column'}}>
       <View style={{flex:wide?1:undefined}}>
         <View style={a.carte}>
           <View style={ui.sectionRow}>
@@ -79,9 +88,10 @@ export default function Maison() {
             </Pressable>
           </View>
           {empty?<Text style={ui.subtitle}>Commence par un produit ou une recette.</Text>:loading&&!lignes.length?<Text style={ui.detail}>Chargement…</Text>:<Progression total={lignes.length} remaining={acheter.length}/>}
+          {!wide&&acheter.length>0&&preview}
           {vocal&&<Text style={ui.detail}>Ajouté via Siri · {vocal.name}</Text>}
           {empty?<Action onPress={()=>router.push('/ajout')}>Ajouter un produit</Action>
-            :<Action onPress={()=>router.navigate('/ma-liste')}>Voir ma liste ({acheter.length})</Action>}
+            :<Action onPress={()=>router.navigate('/ma-liste')}>{acheter.length?'Voir toute la liste':'Voir ma liste'}</Action>}
         </View>
         <View style={{flexDirection:'row',margin:16,gap:8,flexWrap:'wrap'}}>
           {([
@@ -100,28 +110,25 @@ export default function Maison() {
             <Feather name="clock" size={16} color={colors.textMuted} />
             <Text style={[a.ligne, { flex: 1 }]}>Dernière : <Text style={a.fort}>{jour(derniere.jour)}</Text>{derniere.drives.length ? ` chez ${derniere.drives.map(d => ENSEIGNES[d] ?? d).join(' et ')}` : ''}, <Text style={a.fort}>{euros(derniere.total!)}</Text></Text>
           </View>}
-        <Action onPress={() => { w.demarrerSession(); router.navigate(`/wizard/${w.sessionEtape ?? 'recettes'}`); }}>{etape ? 'Reprendre mes courses' : 'Préparer mes courses'}</Action>
+        <Action secondary={!etape} onPress={() => { w.demarrerSession(); router.navigate(`/wizard/${w.sessionEtape ?? 'recettes'}`); }}>{etape ? 'Reprendre mes courses' : 'Préparer mes courses'}</Action>
       </View>
       {!!erreur && <View style={a.marge}><Text style={ui.error}>{erreur}</Text></View>}
       {!!w.sauvegardeErreur && <View style={a.marge}><Text style={ui.error}>{w.sauvegardeErreur}</Text></View>}
 
       </View>
       <View style={{flex:wide?1:undefined}}>
-      {wide&&!empty&&<View style={a.carte}>
-        <Text style={a.titre}>À prendre</Text>
-        {acheter.slice(0,3).map(l=><Pressable accessibilityRole="checkbox" accessibilityState={{checked:false}}
-          key={l.key} style={[ui.row,{minHeight:44}]} onPress={()=>{
-            w.possederLigne(l.key,true);
-            annulation.proposer('Produit coché',()=>w.possederLigne(l.key,false));
-          }}>
-          <Feather name="circle" size={22} color={colors.accent}/>
-          <Text style={[ui.productName,{flex:1}]}>{l.name}</Text><Text style={ui.detail}>{l.totalQuantity} {l.unit}</Text>
-        </Pressable>)}
-        {!acheter.length&&<Text style={ui.detail}>{loading?'Chargement…':'Rien à prendre pour le moment.'}</Text>}
+      {wide&&acheter.length>0&&<View style={a.carte}>
+        <View style={ui.sectionRow}>
+          <Text style={a.titre}>À prendre</Text>
+          <Pressable accessibilityRole="button" style={ui.iconButton} onPress={()=>router.navigate('/ma-liste')}>
+            <Text style={ui.link}>Tout voir</Text>
+          </Pressable>
+        </View>
+        {preview}
       </View>}
       {recettes.length > 0 && <>
-        <View style={[a.entete,wide&&empty&&{backgroundColor:colors.surface,marginHorizontal:16,paddingTop:12,borderRadius:18,marginBottom:10}]}>
-          <Text style={a.titre} accessibilityRole="header">Envie de cuisiner</Text>
+        <View style={[a.entete,wide&&!acheter.length&&{paddingTop:0}]}>
+          <Text style={a.titre} accessibilityRole="header">Idées repas</Text>
           <Pressable accessibilityRole="button" accessibilityLabel="Voir toutes les recettes" onPress={() => router.navigate('/recettes')} style={{minHeight:44,justifyContent:"center"}}><Text style={ui.link}>Recettes</Text></Pressable>
         </View>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={a.carrousel}>
@@ -156,23 +163,23 @@ export default function Maison() {
         <Feather name="chevron-right" size={18} color={colors.textMuted} />
       </Pressable>}
     </ScrollView>
-    <View style={{ marginBottom: 8 }}>{annulation.toast}</View>
+    {annulation.toastPied}
   </View>;
 }
 
 const a = StyleSheet.create({
-  hero: { overflow: 'hidden', backgroundColor: '#EFEAE0' },
+  hero: {margin:16,marginTop:12,borderRadius:22,flexDirection:'row',justifyContent:'space-between',overflow:'hidden', backgroundColor: '#EFEAE0' },
   image: { position: 'absolute', right: 0 },
-  accroche: { paddingHorizontal: 22, gap: 6 },
+  accroche: { padding:16,gap:4,flexShrink:1,backgroundColor:'#F5F7F2EB',borderTopRightRadius:22,borderBottomRightRadius:22 },
   date: { fontSize: 12, fontWeight: '700', letterSpacing: 1, color: colors.textMuted, textTransform: 'uppercase' },
-  bonjour: { fontSize: 34, fontWeight: '800', letterSpacing: -0.8, color: colors.text },
+  bonjour: { fontSize: 27, fontWeight: '800', letterSpacing: -0.8, color: colors.text },
   saison: { fontSize: 15, lineHeight: 21, color: '#4A5244', maxWidth: 280 },
-  carte: { marginHorizontal: 16, padding: 16, gap: 12, borderRadius: 22, backgroundColor: colors.surface, boxShadow: '0 10px 30px rgba(38,51,32,0.14)' },
+  carte: { marginHorizontal: 16, padding: 16, gap: 12, borderRadius: 22, backgroundColor: colors.surface, boxShadow: '0 4px 16px rgba(38,51,32,0.06)' },
   rangee: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   ligne: { fontSize: 14, lineHeight: 20, color: colors.textMuted },
   fort: { fontWeight: '600', color: colors.text },
   marge: { paddingHorizontal: 16, paddingTop: 10 },
-  entete: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', paddingHorizontal: 18, paddingTop: 22, paddingBottom: 10 },
+  entete: { flexDirection: 'row', alignItems: 'center', flexWrap:'wrap', justifyContent: 'space-between', paddingHorizontal: 18, paddingTop: 12, paddingBottom: 10 },
   titre: { fontSize: 20, fontWeight: '700', letterSpacing: -0.3, color: colors.text },
   carrousel: { gap: 12, paddingHorizontal: 16 },
   recette: { width: 150, gap: 4 },

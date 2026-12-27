@@ -27,3 +27,19 @@ export function mealGrid(width:number,fontScale:number,count:number) {
   const tileWidth=Math.max(1,Math.floor((width-40-10*(columns-1))/columns));
   return {columns,tileWidth};
 }
+
+// The tall one-sided Duo layout leaves room below the status cluster.
+// Limit the menu to the lower half. Do not assume a particular orientation.
+export function portraitMenu(width:number,height:number,fontScale:number,
+  insets:{left:number;right:number;top:number;bottom:number}) {
+  const {left,right,top,bottom}=insets;
+  const strip=Math.max(left,right);
+  const gap=Math.max(16,bottom);
+  const menuHeight=4*64+8;
+  if (width>=height || width-left-right<340 || fontScale>1.1 ||
+      strip<80 || Math.min(left,right)>12 || height-gap-menuHeight<Math.max(300,(height+top)/2)) {
+    return null;
+  }
+  return {side:right>left?'right' as const:'left' as const,
+    offset:Math.round((strip-68)/2),bottom:gap,width:68,height:menuHeight};
+}

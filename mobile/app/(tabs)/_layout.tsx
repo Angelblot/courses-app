@@ -1,6 +1,7 @@
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { BottomTabBar } from 'expo-router/js-tabs';
-import { View, useWindowDimensions } from 'react-native';
+import { BottomTabBar, type BottomTabBarProps } from 'expo-router/js-tabs';
+import { portraitMenu } from '../../lib/duo';
+import { Pressable, Text, View, useWindowDimensions } from 'react-native';
 import { Tabs, usePathname } from 'expo-router';
 import { Feather } from '@expo/vector-icons';
 import { BandeauSuivi } from '../../components/BandeauSuivi';
@@ -14,27 +15,33 @@ import { colors } from '../../lib/theme';
 export default function TabsLayout() {
   const path = usePathname();
   const insets = useSafeAreaInsets();
-  const {height} = useWindowDimensions();
+  const {width,height,fontScale} = useWindowDimensions();
+  const menu = portraitMenu(width,height,fontScale,insets);
+  const editing = path.endsWith('/modifier');
   const compact = height - insets.top - insets.bottom < 440;
-  return <View style={{ flex: 1 }}>
+  return <View style={{flex:1,backgroundColor:colors.bg}}>
     <Tabs backBehavior="history"
       tabBar={props=>(
-        <View style={{paddingLeft:insets.left,paddingRight:insets.right}}>
-          <BandeauSuivi/>
-          {/* The wrapper already excludes the side occupied by iOS. */}
-          <BottomTabBar {...props} insets={{...props.insets,left:0,right:0}}/>
-        </View>
+        <>
+          <View style={{backgroundColor:colors.bg,paddingLeft:insets.left,paddingRight:insets.right,
+            paddingBottom:menu?insets.bottom:0}}>
+            <BandeauSuivi/>
+            {!menu&&<BottomTabBar {...props} insets={{...props.insets,left:0,right:0}}/>}
+          </View>
+          {/* Anchor to the navigator, independently of the tracking banner. */}
+          {menu&&!editing&&<PortraitTabs {...props} menu={menu}/>}
+        </>
       )}
       screenOptions={{
       headerShown: false, tabBarActiveTintColor: colors.accent,
       tabBarInactiveTintColor: colors.textMuted, tabBarActiveBackgroundColor: colors.accentSoft,
       tabBarLabelPosition: compact ? 'beside-icon' : 'below-icon', tabBarItemStyle: { borderRadius: 28, overflow: 'hidden' },
       tabBarStyle: {
-        display: path.endsWith('/modifier') ? 'none' : 'flex',
+        display: editing ? 'none' : 'flex',
         backgroundColor: colors.surface, borderTopWidth: 0,
         width: '94%', maxWidth: 540, alignSelf: 'center', height: compact ? 54 : 64,
         borderRadius: 32, paddingHorizontal: 5, paddingTop: 5, paddingBottom: 5,
-        marginBottom: Math.max(8, insets.bottom), marginTop: 4,
+        marginBottom: Math.max(8, insets.bottom), marginTop: compact?10:18,
         boxShadow: '0 4px 16px rgba(38,51,32,0.12)',
       },
     }}>
@@ -43,5 +50,35 @@ export default function TabsLayout() {
     <Tabs.Screen name="ma-liste" options={{ title: 'Ma liste', tabBarIcon: ({ color, size }) => <Feather name="check-square" color={color} size={size} /> }} />
     <Tabs.Screen name="produits" options={{title:'Produits',tabBarIcon:({color,size})=><Feather name="package" color={color} size={size}/>}}/>
     <Tabs.Screen name="compte" options={{href:null}}/>
-  </Tabs></View>;
+  </Tabs>
+  </View>;
+}
+
+function PortraitTabs({state,descriptors,navigation,menu}:BottomTabBarProps & {
+  menu:NonNullable<ReturnType<typeof portraitMenu>>
+}) {
+  return <View role="tablist" style={{
+    position:'absolute', [menu.side]:menu.offset, bottom:menu.bottom,
+    zIndex:2, width:menu.width, height:menu.height, paddingVertical:4, paddingHorizontal:4,
+    borderRadius:32, backgroundColor:colors.surface, boxShadow:'0 4px 16px rgba(38,51,32,0.12)',
+  }}>
+    {state.routes.map((route,index)=>{
+      if(route.name==='compte')return null;
+      const {options}=descriptors[route.key];
+      const focused=state.index===index;
+      const color=focused?colors.accent:colors.textMuted;
+      return <Pressable key={route.key} accessibilityRole="tab" accessibilityState={{selected:focused}}
+        accessibilityLabel={options.title}
+        onLongPress={()=>navigation.emit({type:'tabLongPress',target:route.key})}
+        onPress={()=>{
+          const event=navigation.emit({type:'tabPress',target:route.key,canPreventDefault:true});
+          if(!focused&&!event.defaultPrevented)navigation.navigate(route.name,route.params);
+        }}
+        style={{height:64,alignItems:'center',justifyContent:'center',gap:4,borderRadius:28,
+          backgroundColor:focused?colors.accentSoft:'transparent'}}>
+        {options.tabBarIcon?.({focused,color,size:23})}
+        <Text style={{color,fontSize:11,fontWeight:'600'}}>{options.title}</Text>
+      </Pressable>;
+    })}
+  </View>;
 }
