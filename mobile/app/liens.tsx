@@ -1,3 +1,4 @@
+import { Repere } from '../components/Repere';
 import { RetourDuo } from '../components/RetourDuo';
 import { useCallback, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -50,7 +51,8 @@ export default function Liens() {
       {chargement && !classes.length && <ActivityIndicator />}
       {!!erreur && <><Text style={ui.error}>{erreur}</Text><Action secondary onPress={() => { p.recharger(); void liens.recharger(); }}>Réessayer</Action></>}
       {!erreur && !!classes.length && <>
-        <Text style={ui.subtitle}>Un produit est relié quand le drive le connaît : déjà acheté, mis au panier ou fiche mémorisée.</Text>
+        <Repere icon="link" title={`${comptes.aucun} sans lien au drive`} detail={`${comptes.deux} sur les deux enseignes · ${comptes.ailleurs} achetés ailleurs`}
+          progress={(classes.length-comptes.aucun)/classes.length}/>
         <View style={s.tuiles}>
           {FILTRES.map(f => { const on = filtre === f.cle;
             return <Pressable key={f.cle} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={`${f.titre} : ${comptes[f.cle]} produits`}

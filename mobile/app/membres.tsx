@@ -1,3 +1,4 @@
+import { Repere } from '../components/Repere';
 import { RetourDuo } from '../components/RetourDuo';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -39,6 +40,7 @@ export default function Membres() {
       <Head title="Membres" back onBack={retour} avatar={false} />
       {chargement && !membres.length && <ActivityIndicator color={colors.accent} />}
       {erreur && <Text style={ui.error}>{erreur}</Text>}
+      {!chargement&&!erreur&&<Repere icon="users" title={`${membres.length} membre${membres.length>1?'s':''} dans le foyer`} detail="La liste partagée est accessible aux membres qui ont activé le partage."/>}
       <View style={s.carte}>
         {membres.map((m, i) => <View key={m.id} style={[s.ligne, i < membres.length - 1 && s.separee]}>
           <View style={{ flex: 1, gap: 2 }}><Text style={ui.productName} numberOfLines={1}>{m.email ?? 'Adresse inconnue'}</Text><Text style={[ui.detail, { marginTop: 0 }]}>{libelleMembre(m)}</Text></View>

@@ -1,3 +1,4 @@
+import { Repere } from '../components/Repere';
 import { RetourDuo } from '../components/RetourDuo';
 import { instantaneHabitude, manqueActif, type InstantaneHabitude } from '../lib/session-courses';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
@@ -109,6 +110,8 @@ export default function Habitudes({session=false}:{session?:boolean}){
  <View><ScrollView ref={pastilles} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{gap:8,paddingHorizontal:20,paddingTop:session?8:0,paddingBottom:8}}>{categories.map(c=>{const actif=cat?.cle===c.cle,ok=fini(c.cle)&&!actif;return <Pressable key={c.cle} onLayout={e=>{positions.current[c.cle]=e.nativeEvent.layout.x;}} accessibilityRole="tab" accessibilityState={{selected:actif}} aria-selected={actif} accessibilityLabel={`${c.label}${ok?', passé en revue':''}`} onPress={()=>allerA(c.cle)} style={[h.rayon,actif&&{backgroundColor:colors.accent,borderColor:colors.accent}]}>{ok&&<Feather name="check" size={15} color={colors.accent}/>}<Text style={{color:actif?colors.accentContrast:colors.accent,fontWeight:'600'}}>{c.label}</Text></Pressable>;})}</ScrollView></View>
  <GestureDetector gesture={glisser}><ScrollView contentContainerStyle={[ui.content,{paddingTop:4,gap:8,flexGrow:1}]}>
  {p.chargement&&!p.produits.length&&<ActivityIndicator/>}{p.erreur&&<><Text style={ui.error}>{p.erreur}</Text><Action secondary onPress={p.recharger}>Réessayer</Action></>}
+ {categories.length>0&&<Repere icon="check-square" title={`${categories.filter(c=>fini(c.cle)).length} sur ${categories.length} rayons vérifiés`}
+   progress={categories.filter(c=>fini(c.cle)).length/categories.length}/>}
  {cat&&(items.length>0||autres.length>0)&&<Text style={ui.detail}>{groupesRepas.length>0?'Les repas sont déjà comptés. Décoche ce que tu as déjà, coche tes habitudes.':'Touche ce qu’il te faut. Le reste est considéré comme déjà chez toi.'}</Text>}
  {/* Variante B validée : une carte par recette, ses produits du rayon dedans ; puis les habitudes de A à Z. */}
  {groupesRepas.map(g=><CarteRecette key={g.recette} nom={g.recette} image={g.image} parts={g.parts}>{g.lignes}</CarteRecette>)}

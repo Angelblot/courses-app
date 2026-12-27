@@ -1,3 +1,4 @@
+import { Repere } from '../components/Repere';
 import { RetourDuo } from '../components/RetourDuo';
 import { useWizard } from '../contexts/WizardContext';
 import { useFoyer } from '../stores/foyer';
@@ -18,16 +19,17 @@ export default function Siri() {
   return <SafeAreaView edges={['top','left','right']} style={ui.screen}>
     <ScrollView contentContainerStyle={s.corps}>
       <Head title="Siri et widget" back onBack={retour} avatar={false} />
-      <Text style={ui.subtitle}>Noter un manque sans ouvrir l’app : il rejoint ta liste à la prochaine ouverture de Courses, sur le même compte.</Text>
+      <Repere icon="mic" title="« Ajoute un produit dans Courses »" detail="Dis cette phrase à Siri puis indique le produit. Ouvre Courses pour le retrouver dans ta liste."/>
+      <Action secondary onPress={()=>router.navigate('/cuisine')}>Ouvrir l’écran Cuisine</Action>
       <View style={s.carte}>
-        <View style={s.tete}><View style={[s.pastille, { backgroundColor: '#6E4F9A' }]}><Feather name="mic" size={17} color="#FFFFFF" /></View><Text style={ui.productName}>Avec Siri</Text></View>
+        <View style={s.tete}><View style={[s.pastille, { backgroundColor: '#6E4F9A' }]}><Feather name="mic" size={17} color="#FFFFFF" /></View><Text style={ui.productName}>1 · Essayer une phrase</Text></View>
         {nativeInbox ? <>
           <Text style={s.texte}>Dis « Ajoute crème fraîche dans Courses » : ça marche en une phrase pour tes produits et les phrases retenues dans leur fiche.</Text>
           <Text style={[s.texte, s.discret]}>Pour un produit nouveau : « Ajoute un produit dans Courses », Siri te demande lequel.</Text>
         </> : <Text style={s.texte}>Siri est disponible dans la version iPhone et iPad, avec les raccourcis natifs. Il ne fonctionne pas dans cet aperçu web ni dans Expo Go.</Text>}
       </View>
       <View style={s.carte}>
-        <Text style={ui.productName}>Ma liste · Cuisine</Text>
+        <Text style={ui.productName}>2 · Widget et partage</Text>
         <Text style={s.texte}>Sur ton iPad, ajoute le widget Courses « Ma liste · Cuisine » en très grand format. Touche-le pour retrouver tous les rayons et cocher tes achats.</Text>
         <Text style={s.texte}>Siri peut ajouter un produit au widget local. Ouvre Courses sur chaque appareil pour synchroniser la liste du foyer.</Text>
         {w.sharing ? <>

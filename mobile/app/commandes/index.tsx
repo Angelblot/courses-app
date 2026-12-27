@@ -1,3 +1,4 @@
+import { facturesParMois } from '../../lib/depenses.ts';
 import { RetourDuo } from '../../components/RetourDuo';
 import { useCallback, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -20,6 +21,8 @@ export default function Commandes() {
   useFocusEffect(useCallback(() => { void recharger(); }, [recharger]));
   const [filter,setFilter]=useState<'all'|Commande['source']>('all');
   const visible=commandes.filter(c=>filter==='all'||filter===c.source);
+  const mois = useMemo(() => facturesParMois(commandes).slice(0,3), [commandes]);
+  const max = Math.max(1,...mois.map(m=>m.euros));
   const retour = () => { if (router.canGoBack()) router.back(); else router.dismissTo('/compte'); };
   return <SafeAreaView edges={['top','left','right']} style={ui.screen}>
     <ScrollView contentContainerStyle={[ui.content, { paddingBottom: 16 }]}>
@@ -37,6 +40,19 @@ export default function Commandes() {
         : <View style={ui.notice}><Text style={ui.productName}>Pas encore de commande.</Text><Text style={ui.subtitle}>Elles apparaissent quand l’extension a rempli un panier, ou quand tes factures sont importées.</Text></View>)}
       {!chargement&&!erreur&&commandes.length>0&&visible.length===0&&
         <Text style={ui.subtitle}>{filter==='panier'?'Aucun panier rempli.':'Aucune facture importée.'}</Text>}
+      {!erreur && filter !== 'panier' && mois.length > 0 &&
+        <View style={{backgroundColor:colors.surface,borderRadius:18,padding:16,gap:12}}>
+          <Text style={ui.productName}>Factures importées par mois</Text>
+          {mois.map(m=><View key={m.mois} accessible style={{gap:5}}>
+            <View style={s.tete}>
+              <Text style={s.detail}>{moisCourt(m.mois+'-01')}</Text>
+              <Text style={s.jour}>{euros(m.euros)}</Text>
+            </View>
+            <View style={{height:6,borderRadius:3,backgroundColor:colors.accentSoft}}>
+              <View style={{height:6,borderRadius:3,backgroundColor:colors.accent,width:`${Math.max(0,m.euros)/max*100}%`}}/>
+            </View>
+          </View>)}
+        </View>}
       {visible.map((c,index) => <View key={c.id} style={{gap:8}}>
         {visible[index-1]?.jour.slice(0,7)!==c.jour.slice(0,7)&&
           <Text accessibilityRole="header" style={s.month}>{moisCourt(c.jour)}</Text>}

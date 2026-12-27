@@ -1,3 +1,4 @@
+import { Repere } from '../components/Repere';
 import { RetourDuo } from '../components/RetourDuo';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -38,11 +39,11 @@ export default function Pistes() {
   const vuLe = pistes.reduce<string | null>((m, p) => (!m || p.alternative.vu_le > m ? p.alternative.vu_le : m), null);
   return <SafeAreaView edges={['top','left','right']} style={ui.screen}>
     <ScrollView contentContainerStyle={[ui.content, { paddingBottom: 40 }]}>
-      <Head title="Pistes" back onBack={retour} avatar={false} />
+      <Head title="Pistes d’économies" back onBack={retour} avatar={false} />
       {chargement && <ActivityIndicator />}
       {!!erreur && <><Text style={ui.error}>{erreur}</Text><Action secondary onPress={recharger}>Réessayer</Action></>}
       {!chargement && !erreur && (pistes.length
-        ? <Text style={ui.subtitle}>{pistes.length} piste{pistes.length > 1 ? 's' : ''} d’après tes achats et les prix vus{vuLe ? ` le ${date(vuLe).replace(/\.$/, '')}` : ''}.</Text>
+        ? <Repere icon="trending-down" title={`${pistes.length} alternative${pistes.length>1?'s':''}`} detail={vuLe?`Dernier relevé le ${date(vuLe)} · estimations selon tes achats`:'Estimations selon tes achats'}/>
         : <View style={ui.notice}><Text style={ui.productName}>Pas encore de piste.</Text><Text style={ui.subtitle}>Les pistes arrivent quand un produit a été commandé deux fois avec l’extension : elle relève alors les prix des alternatives sur tes drives.</Text></View>)}
       {pistes.map(p => <Carte key={`${p.produit.id}:${p.alternative.cle}`} piste={p} onEcarter={() => { ecarter(p); annulation.proposer('Piste écartée', () => retablir(p)); }}
         onEssayer={async () => {
@@ -65,7 +66,7 @@ function Carte({ piste, onEcarter, onEssayer }: { piste: Piste; onEcarter: () =>
     <View style={s.tete}><Text style={[s.sorte, { color: g.teinte }]}>{g.titre.toUpperCase()}</Text><Text style={[s.valeur, { color: g.teinte }]}>{g.valeur} <Text style={s.suite}>{g.suite}</Text></Text></View>
     <Rang etiquette="Aujourd’hui" ligne={piste.reference} cible={{ id: piste.produit.id }} />
     <Rang etiquette="À la place" ligne={piste.alternative} cible={piste.alternative.product_id ? { id: piste.alternative.product_id } : null} apres moinsCher={piste.ecart != null && piste.ecart < 0} />
-    <Text style={s.pourquoi}>Tu en prends {rythme(piste.parAn)}.{piste.type === 'nutrition' ? '' : piste.alternative.nutriscore && piste.alternative.nutriscore === piste.reference.nutriscore ? ' Même Nutri-Score.' : ''}</Text>
+    <Text style={s.pourquoi}>Prix relevé le {date(piste.alternative.vu_le)} · Tu en prends {rythme(piste.parAn)}.{piste.type === 'nutrition' ? '' : piste.alternative.nutriscore && piste.alternative.nutriscore === piste.reference.nutriscore ? ' Même Nutri-Score.' : ''}</Text>
     {!!erreur && <Text accessibilityLiveRegion="polite" style={[ui.error, { paddingHorizontal: 14, marginTop: 0 }]}>{erreur}</Text>}
     <View style={s.actions}>
       <Pressable accessibilityRole="button" disabled={envoi} onPress={async () => { setEnvoi(true); setErreur(null); const e = await onEssayer(); setEnvoi(false); if (e) setErreur(e); }}

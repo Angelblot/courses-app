@@ -1,3 +1,4 @@
+import { Repere } from '../components/Repere';
 import { RetourDuo } from '../components/RetourDuo';
 import { twoPanes } from '../lib/duo';
 import { ProductSuggestions, productSuggestion } from '../components/ProductSuggestions';
@@ -52,7 +53,10 @@ export default function Liste({session=false}:{session?:boolean}){
  const libres=acheter.filter(l=>l.key.startsWith('extra:')&&!l.product_id).length,sources=resumeBilan(w);
  // Les sources se recoupent (un repas et un manque pour le même produit) : on ne les additionne pas.
  const sousTitre=libres?`dont ${libres} cherché${libres>1?'s':''} par ${libres>1?'leur':'son'} nom`:sources.length?`depuis ${sources.length>1?`${sources.slice(0,-1).join(', ')} et ${sources[sources.length-1]}`:sources[0]}`:'';
- const bouton=<Action disabled={vide||loading||!!erreur} onPress={()=>setEnvoi(true)}>Envoyer au drive</Action>;
+ const bouton=<Action disabled={vide||loading||!!erreur} onPress={()=>{
+   if(points){setDepart('manques');setRegler(true);}
+   else setEnvoi(true);
+ }}>{points?'Vérifier les choix':'Envoyer au drive'}</Action>;
  const pied=<>{session?<PiedAvecRetour vers="recettes">{bouton}</PiedAvecRetour>:bouton}{erreur?<Raison>L’envoi sera possible une fois ta liste chargée.</Raison>:loading&&!vide?<Raison>Mise à jour de ta liste…</Raison>:vide&&!loading&&<Raison>Ta liste est vide.</Raison>}</>;
  const entete=session?loading&&vide?<View style={[b.hero,{minHeight:68}]} accessible accessibilityLabel="Préparation de ta liste"><ActivityIndicator color={colors.accent}/><Text style={ui.detail}>Préparation de ta liste…</Text></View>:<>
   <View style={b.hero} accessible accessibilityRole="header" accessibilityLabel={`${pluriel(acheter.length,'produit')} dans ta liste. ${sousTitre}`}><Text style={b.nombre}>{acheter.length}</Text><View style={{flex:1}}><Text style={b.pret}>{acheter.length>1?'produits':'produit'} dans ta liste</Text><Text style={ui.detail}>{sousTitre}</Text></View></View>
@@ -60,7 +64,8 @@ export default function Liste({session=false}:{session?:boolean}){
   <Corrections points={points} doublons={doublons.length} aPreciser={manques.map(([,m])=>m.name)} ingredients={ingredients.map(l=>l.name)} onVerifier={()=>{setDepart('manques');setRegler(true);}} onLier={()=>{setDepart('ingredients');setRegler(true);}}/>
   {/* En session, la liste par rayon vit dans « Habitudes et liste » ; le bilan reste un sommaire. */}
   {!large&&!session&&<Pressable accessibilityRole="button" accessibilityLabel={detail?'Masquer la liste':'Voir et ajuster la liste'} accessibilityHint="Par rayon, quantités, déjà chez moi" accessibilityState={{expanded:detail}} onPress={()=>setDetail(!detail)} style={({pressed})=>[ui.product,{minHeight:60,paddingLeft:16},pressed&&{opacity:.85}]}><View style={{flex:1}}><Text style={ui.productName}>{detail?'Masquer la liste':'Voir et ajuster la liste'}</Text><Text style={[ui.detail,{marginTop:2}]}>Par rayon, quantités, déjà chez moi</Text></View><Feather name={detail?'chevron-up':'chevron-down'} size={20} color={colors.textMuted}/></Pressable>}
- </>:<><Head title="Ma liste" back/><Text style={ui.subtitle}>{pluriel(acheter.length,'produit')} à acheter</Text></>;
+ </>:<><Head title="Liste détaillée" back/><Repere icon="shopping-cart" title={`${pluriel(acheter.length,'produit')} à acheter`}
+    detail={points?`${points} choix à vérifier avant l’envoi`:'Ajuste les quantités avant de choisir ton drive.'}/></>;
  const statut=<>
  {loading&&<ActivityIndicator color={colors.accent}/>}{erreur&&<><Text style={ui.error}>{erreur}</Text><Action secondary onPress={()=>{p.recharger();r.recharger();}}>Réessayer</Action></>}
  {w.sauvegardeErreur&&<Text style={ui.error}>{w.sauvegardeErreur}</Text>}

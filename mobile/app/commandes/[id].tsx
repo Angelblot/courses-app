@@ -1,3 +1,5 @@
+import { Repere } from '../../components/Repere';
+import { useMaison } from '../../contexts/useMaison';
 import { RetourDuo } from '../../components/RetourDuo';
 import { useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -23,6 +25,9 @@ export default function ResumeCommande() {
   const { id, drive: driveParam } = useLocalSearchParams<{ id: string; drive?: string }>();
   const { commandes, chargement, erreur, recharger } = useCommandes();
   const image = useImagesCommande();
+  const {p,w,acheter} = useMaison();
+  const catalogue = new Set(p.produits.map(x=>x.id));
+  const panier = new Set(acheter.map(x=>x.product_id));
   const commande = commandes.find(c => c.id === id);
   const [drive, setDrive] = useState<string | undefined>(driveParam);
   const choisi = commande && commande.drives.length > 1 ? (drive && commande.drives.includes(drive) ? drive : commande.drives[0]) : undefined;
@@ -40,7 +45,9 @@ export default function ResumeCommande() {
       {!!erreur && <><Text style={ui.error}>{erreur}</Text><Action secondary onPress={recharger}>Réessayer</Action></>}
       {!chargement && !erreur && !commande && <View style={ui.notice}><Text style={ui.productName}>Commande introuvable.</Text><Text style={ui.subtitle}>Elle a peut-être été remplacée par sa facture.</Text></View>}
       {commande && c && <>
-        <Text style={ui.subtitle}>{commande.lieu} · {jourLong(commande.jour)} · {c.evolutions.length} produit{c.evolutions.length > 1 ? 's' : ''}</Text>
+        <Repere icon={commande.source==='facture'?'file-text':'shopping-cart'}
+          title={(commande.source==='facture'?'Facture':'Panier')+(commande.total!=null?' · '+euros(commande.total):'')}
+          detail={commande.lieu+' · '+jourLong(commande.jour)}/>
         {commande.drives.length > 1 && <View style={s.filtres} accessibilityRole="tablist">
           {commande.drives.map(d => <Puce key={d} actif={d === choisi} onPress={() => setDrive(d)}>{ENSEIGNES[d] ?? d}</Puce>)}
         </View>}
@@ -55,7 +62,11 @@ export default function ResumeCommande() {
           {!!nouveaux.length && <Puce actif={actif === 'nouveaux'} onPress={() => setFiltre('nouveaux')}>{`Nouveaux · ${nouveaux.length}`}</Puce>}
         </View>
         <View style={s.liste}>
-          {lignes.map((e, i) => <Pressable key={`${e.ligne.drive}${e.ligne.libelle}${i}`} {...appuiLongFiche({ id: e.ligne.product_id, ean13: e.ligne.ean13 })} style={({ pressed }) => [s.ligne, i > 0 && s.separe, pressed && { backgroundColor: colors.off }]} accessible
+          {lignes.map((e, i) => {
+            const id = e.ligne.product_id;
+            const deja = id && panier.has(id);
+            return <View style={[{flexDirection:'row',alignItems:'center'},i>0&&s.separe]} key={`${e.ligne.drive}${e.ligne.libelle}${i}`}>
+              <Pressable {...appuiLongFiche({id,ean13:e.ligne.ean13})} style={({pressed})=>[s.ligne,{flex:1},pressed&&{backgroundColor:colors.off}]} accessible
             accessibilityLabel={`${e.ligne.libelle}${e.ligne.prix != null ? `, ${euros(e.ligne.prix)}` : ''}${e.avant ? `, avant ${euros(e.avant.prix)} en ${moisCourt(e.avant.jour)}${e.ecart != null && change(e) ? `, ${pourcent(e.ecart)}` : ', même prix'}` : ', nouveau'}`}>
             <Photo name={e.ligne.libelle} url={image(e.ligne)} style={s.photo} />
             <View style={{ flex: 1, gap: 1 }}>
@@ -66,7 +77,13 @@ export default function ResumeCommande() {
               {e.ligne.prix != null ? <Text style={s.prixTexte}>{euros(e.ligne.prix)}</Text> : <Text style={s.detail}>prix inconnu</Text>}
               {e.ecart != null && change(e) && <Text style={[s.ecart, { color: e.ecart > 0 ? HAUSSE : BAISSE }]}>{pourcent(e.ecart)}</Text>}
             </View>
-          </Pressable>)}
+              </Pressable>
+              {id && catalogue.has(id) && <Pressable accessibilityRole="button"
+                accessibilityLabel={deja?'Voir ma liste':'Ajouter une unité de '+e.ligne.libelle}
+                onPress={()=>deja?router.navigate('/ma-liste'):w.ajouterProduitListe(id)}
+                style={ui.iconButton}><Text style={[ui.link,{fontSize:22}]}>{deja?'✓':'+'}</Text></Pressable>}
+            </View>;
+          })}
         </View>
       </>}
     <EspaceBas /></ScrollView>
@@ -86,7 +103,7 @@ const s = StyleSheet.create({
   bandeauEcart: { fontSize: 26, fontWeight: '700', color: '#FFFFFF', letterSpacing: -0.3, fontVariant: ['tabular-nums'] },
   bandeauTexte: { fontSize: 13, color: '#DDE6D4', fontVariant: ['tabular-nums'] },
   filtres: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  puce: { minHeight: 36, paddingHorizontal: 14, borderRadius: 18, justifyContent: 'center', backgroundColor: colors.off },
+  puce: { minHeight: 44, paddingHorizontal: 14, borderRadius: 18, justifyContent: 'center', backgroundColor: colors.off },
   puceActive: { backgroundColor: colors.text },
   puceTexte: { fontSize: 14, fontWeight: '600', color: colors.textMuted },
   puceTexteActif: { color: '#FFFFFF' },

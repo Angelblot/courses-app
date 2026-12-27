@@ -1,3 +1,4 @@
+import { Repere } from '../../components/Repere';
 import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, ActivityIndicator, Platform, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -56,7 +57,9 @@ export default function Envoye() {
  ];
  return <SafeAreaView style={ui.screen}>
   <ScrollView contentContainerStyle={e.corps}>
-   <Text accessibilityRole="header" style={ui.heading}>{remplie === 'fait' ? (plusieurs ? 'Paniers remplis.' : 'Panier rempli.') : `Liste prête pour ${drivesTexte}.`}</Text>
+   <Repere icon="shopping-cart" title={remplie==='fait'?(plusieurs?'Paniers remplis':'Panier rempli'):`Liste prête pour ${drivesTexte}`}
+    detail="Aucun paiement automatique. Vérifie le panier sur le site du drive avant de commander."
+    progress={etapes.filter(t=>t.etat==='fait').length/etapes.length}/>
    {plusieurs && <Text style={[ui.subtitle, { marginTop: -10 }]}>Sur {commande!.lieu}.</Text>}
    {prise !== 'fait' && <Text style={ui.subtitle}>Elle t’attend dans Chrome, sur ton ordinateur. Rien ne presse.</Text>}
    {!plusieurs && <View style={e.frise} accessibilityLiveRegion="polite">
