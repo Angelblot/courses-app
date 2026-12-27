@@ -6,9 +6,10 @@ import type { useMaison } from '../contexts/useMaison';
 import { instantaneHabitude, normaliserNom } from '../lib/session-courses';
 import { suggestionsFrequentes } from '../lib/extras-frequents';
 import { colors } from '../lib/theme';
-import { ui, type useAnnulation } from './MaisonUI';
+import { Photo, ui, type useAnnulation } from './MaisonUI';
 
-export function AjoutDirect({maison,undo,increment,onAdded}:{
+export function AjoutDirect({maison,undo,increment,onAdded,rows=false}:{
+  rows?:boolean;
   onAdded:()=>void;
   maison:ReturnType<typeof useMaison>;
   undo:ReturnType<typeof useAnnulation>;
@@ -63,10 +64,15 @@ export function AjoutDirect({maison,undo,increment,onAdded}:{
         <Feather name="maximize" color={colors.accent} size={22}/>
       </Pressable>
     </View>
+    {rows&&options.length>0&&<Text style={ui.detail}>Tes achats habituels</Text>}
     {!!options.length&&<View style={{flexDirection:'row',flexWrap:'wrap',gap:6}}>
       {options.map(o=><Pressable key={o.name+o.productId} accessibilityRole="button" accessibilityLabel={'Ajouter '+o.name}
-        onPress={()=>add(o.name,o.productId)} style={{maxWidth:'100%',flexDirection:'row',alignItems:'center',gap:5,paddingHorizontal:12,minHeight:44,borderRadius:16,backgroundColor:colors.accentSoft}}>
+        onPress={()=>add(o.name,o.productId)} style={{maxWidth:'100%',width:rows?'100%':undefined,flexDirection:'row',alignItems:'center',gap:5,paddingHorizontal:12,minHeight:44,borderRadius:16,backgroundColor:rows?colors.bg:colors.accentSoft}}>
+        {rows?<><Photo name={o.name} url={p.produits.find(x=>x.id===o.productId)?.image_url} style={{width:36,height:36}}/>
+          <Text numberOfLines={2} style={[ui.productName,{flex:1,paddingVertical:8}]}>{o.name}</Text>
+          <Feather name="plus-circle" size={22} color={colors.accent}/></>:<>
         <Feather name="plus" size={16} color={colors.accent}/><Text numberOfLines={2} style={[ui.link,{flexShrink:1}]}>{o.name}</Text>
+        </>}
       </Pressable>)}
     </View>}
   </View>;

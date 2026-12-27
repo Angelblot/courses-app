@@ -7,7 +7,7 @@ import { Feather } from '@expo/vector-icons';
 import { useMaison } from '../contexts/useMaison';
 import { RAYONS } from '../lib/rayons';
 import { colors } from '../lib/theme';
-import { twoPanes } from '../lib/duo';
+import { bookPanes, twoPanes } from '../lib/duo';
 import { AjoutDirect } from "./AjoutDirect";
 import { Action, Photo, ui, useAnnulation } from './MaisonUI';
 
@@ -31,7 +31,8 @@ export default function ListeCuisine({kitchen=false}:{kitchen?:boolean}){
   const {width,height,fontScale}=useWindowDimensions();
   const {left,right,top,bottom}=useSafeAreaInsets();
   const pinHeader=height-top-bottom>=480 && fontScale<1.4;
-  const wide=twoPanes(width-left-right,height,fontScale);
+  const panes=kitchen?null:bookPanes(width,height,fontScale,left,right);
+  const wide=kitchen?twoPanes(width-left-right,height,fontScale):!!panes;
   const groups=RAYONS.map(group=>({...group,items:lignes.filter(l=>l.rayon===group.cle && l.owned===taken)}))
     .filter(group=>group.items.length);
   const empty=!loading&&!erreur&&!lignes.length;
@@ -44,10 +45,11 @@ export default function ListeCuisine({kitchen=false}:{kitchen?:boolean}){
     w.modifierLigne(key,next);
     undo.proposer(l.name+(next?' · quantité modifiée':' retiré'),()=>w.restaurerLigne(key,previous));
   }
-  const side=wide&&!kitchen&&!empty;
-  const quick=<AjoutDirect onAdded={()=>setTaken(false)} maison={maison} undo={undo} increment={l=>change(l,1)}/>;
+
+  const quick=<AjoutDirect rows={!!panes} onAdded={()=>setTaken(false)} maison={maison} undo={undo} increment={l=>change(l,1)}/>;
   return <SafeAreaView edges={kitchen?['top','left','right','bottom']:['top','left','right']} style={ui.screen}>
-    <ScrollView keyboardShouldPersistTaps="handled" stickyHeaderIndices={pinHeader?[0]:[]}>
+    <View style={{flex:1,flexDirection:'row'}}>
+    <ScrollView style={panes?{width:panes.first,flexGrow:0}:{flex:1}} keyboardShouldPersistTaps="handled" stickyHeaderIndices={pinHeader?[0]:[]}>
     <View style={styles.header}>
       <View style={[ui.sectionRow,{flexWrap:"wrap"}]}>
         {kitchen&&<Pressable accessibilityRole="button" accessibilityLabel="Fermer la cuisine" onPress={()=>router.canGoBack()?router.back():router.replace('/')} style={ui.iconButton}>
@@ -61,7 +63,7 @@ export default function ListeCuisine({kitchen=false}:{kitchen?:boolean}){
           <Feather name="plus" color="white" size={23}/>
         </Pressable>
       </View>
-      {!empty&&!kitchen&&!wide&&<Progression total={lignes.length} remaining={acheter.length}/>}
+      {!empty&&!kitchen&&<Progression total={lignes.length} remaining={acheter.length}/>}
       {w.sharing&&w.problem&&<Text style={ui.error}>Partage en attente · Liste locale</Text>}
       {!empty&&!kitchen&&<View style={ui.row}>
         {['À prendre','Déjà pris'].map((title,i)=><Pressable key={title} accessibilityRole="tab"
@@ -87,16 +89,17 @@ export default function ListeCuisine({kitchen=false}:{kitchen?:boolean}){
             <Text style={ui.productName} numberOfLines={2}>{rec.name}</Text></View>
         </Pressable>)}
       </ScrollView>}
-      <View style={{flexDirection:side?'row-reverse':'column',gap:16}}>
-      {!kitchen&&<View style={[{gap:14},side&&{width:'43%'}]}>
+      {empty&&panes&&<View style={[styles.card,{padding:22,gap:16}]}>
+        <Feather name="shopping-bag" size={34} color={colors.accent}/>
+        <Text style={ui.section}>Ta liste est vide</Text>
+        <Text style={ui.subtitle}>Ajoute un article à droite ou pars d’une recette pour retrouver ici les ingrédients par rayon.</Text>
+        <Action onPress={()=>router.navigate('/recettes')}>Choisir un repas</Action>
+        <Action secondary onPress={()=>router.push('/siri')}>Ajouter avec Siri</Action>
+      </View>}
+      {!panes&&!kitchen&&<>
         {empty&&<Text style={ui.section}>Ta liste est vide</Text>}
         {quick}
-        {side&&<View style={[styles.card,{paddingVertical:16,gap:16}]}>
-          <Progression total={lignes.length} remaining={acheter.length}/>
-          <Pressable accessibilityRole="button" style={[styles.button,styles.selected]} onPress={()=>router.navigate('/recettes')}><Text style={ui.link}>Compléter avec un repas</Text></Pressable>
-        </View>}
-      </View>}
-      <View style={side&&{flex:1}}>
+      </>}
       {!groups.length&&(!empty||kitchen)&&<Text style={ui.subtitle}>{loading?'Chargement…':taken?'Aucun produit coché.':lignes.length?'Tout est pris !':'Rien à prendre pour le moment.'}</Text>}
       <View style={styles.grid}>
         {groups.map(group=><View key={group.cle} style={{width:columns===3?'32%':columns===2?'49%':'100%',gap:8}}>
@@ -131,12 +134,15 @@ export default function ListeCuisine({kitchen=false}:{kitchen?:boolean}){
           </View>
         </View>)}
       </View>
-      </View>
-      </View>
       {kitchen?<Action secondary onPress={()=>router.dismissTo('/ma-liste')}>Modifier la liste</Action>:
         <Action secondary onPress={()=>router.push(empty?'/produits':'/liste')}>{empty?'Mes produits':'Quantités et envoi au drive'}</Action>}
     </View>
     </ScrollView>
+    {panes&&<ScrollView keyboardShouldPersistTaps="handled" style={{flex:1,borderLeftWidth:1,borderColor:colors.border}} contentContainerStyle={styles.body}>
+      {quick}
+      {!empty&&<Action secondary onPress={()=>router.navigate('/recettes')}>Ajouter un repas</Action>}
+    </ScrollView>}
+    </View>
     {undo.toastPied}
   {kitchen&&<RetourDuo inset={false} onBack={()=>router.canGoBack()?router.back():router.replace('/')}/>}
   </SafeAreaView>;

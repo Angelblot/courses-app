@@ -1,6 +1,6 @@
 import { Repere } from '../../components/Repere';
 import { Progression } from '../../components/ListeCuisine';
-import { twoPanes } from '../../lib/duo';
+import { bookPanes } from '../../lib/duo';
 
 import { useEffect, useMemo } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
@@ -47,9 +47,10 @@ export default function Maison() {
     return [...avecPhoto.slice(debut), ...avecPhoto.slice(0, debut)].slice(0, 8);
   }, [r.recettes]);
   const etape = w.sessionEtape ? SESSION_STEPS.find(x => x.cle === w.sessionEtape)?.label : null;
-  const wide = twoPanes(width-insets.left-insets.right,height,fontScale);
+  const panes = bookPanes(width,height,fontScale,insets.left,insets.right);
+  const wide=!!panes;
   const repas=r.recettes.find(rec=>w.selectedRecipes[rec.id]>0);
-  const largeur = width-insets.left-insets.right;
+  const largeur = panes?.first ?? (width-insets.left-insets.right);
   const empty = !loading && !erreur && !lignes.length;
   const vocal = acheter.find(l => w.manques?.[l.key]?.source === 'siri' || l.sources.some(x=>x.label==='Siri'));
   const pic = budget ? Math.max(...budget.points) : 0, creux = budget ? Math.min(...budget.points) : 0;
@@ -68,6 +69,8 @@ export default function Maison() {
   </View>;
   return <View style={[ui.screen,{paddingLeft:insets.left,paddingRight:insets.right,paddingTop:insets.top}]}>
     <ScrollView contentContainerStyle={{paddingBottom:24}}>
+      <View style={{flexDirection:wide?'row':'column'}}>
+      <View style={{width:panes?.first}}>
       <View style={a.hero}>
         <Image source={IMAGES[saison(maintenant)]} accessibilityIgnoresInvertColors style={[a.image,{width:largeur,height:largeur*1.5,top:-largeur*.64}]} />
         <View style={a.accroche}>
@@ -79,8 +82,6 @@ export default function Maison() {
           <Feather name="user" size={21} color="white"/>
         </Pressable>
       </View>
-      <View style={{flexDirection:wide?'row':'column'}}>
-      <View style={{flex:wide?1:undefined}}>
         <View style={a.carte}>
           <View style={ui.sectionRow}>
             <Text style={a.titre}>Ma liste</Text>
@@ -117,39 +118,6 @@ export default function Maison() {
       {!!erreur && <View style={a.marge}><Text style={ui.error}>{erreur}</Text></View>}
       {!!w.sauvegardeErreur && <View style={a.marge}><Text style={ui.error}>{w.sauvegardeErreur}</Text></View>}
 
-      </View>
-      <View style={{flex:wide?1:undefined}}>
-      {repas&&<View style={{marginHorizontal:16,marginBottom:14}}>
-        <Repere icon="book-open" title={repas.name} detail={`Repas prévu · ${w.selectedRecipes[repas.id]} pers.`}
-          onPress={()=>router.push({pathname:'/recettes/[id]',params:{id:repas.id,depuis:'accueil'}})}/>
-      </View>}
-      {wide&&acheter.length>0&&<View style={a.carte}>
-        <View style={ui.sectionRow}>
-          <Text style={a.titre}>À prendre</Text>
-          <Pressable accessibilityRole="button" style={ui.iconButton} onPress={()=>router.navigate('/ma-liste')}>
-            <Text style={ui.link}>Tout voir</Text>
-          </Pressable>
-        </View>
-        {preview}
-      </View>}
-      {recettes.length > 0 && <>
-        <View style={[a.entete,wide&&!acheter.length&&{paddingTop:0}]}>
-          <Text style={a.titre} accessibilityRole="header">Idées repas</Text>
-          <Pressable accessibilityRole="button" accessibilityLabel="Voir toutes les recettes" onPress={() => router.navigate('/recettes')} style={{minHeight:44,justifyContent:"center"}}><Text style={ui.link}>Recettes</Text></Pressable>
-        </View>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={a.carrousel}>
-          {recettes.map(x => { const temps = (x.prep_minutes ?? 0) + (x.cook_minutes ?? 0);
-            const detail = [temps ? `${temps} min` : '', x.servings_default ? `${x.servings_default} pers.` : ''].filter(Boolean).join(' · ');
-            return <Pressable key={x.id} accessibilityRole="button" accessibilityLabel={`Voir la recette ${x.name}${detail ? `, ${detail}` : ''}`} onPress={() => router.push({ pathname: '/recettes/[id]', params: { id: x.id, depuis: 'accueil' } }, { withAnchor: true })}
-              style={({ pressed }) => [a.recette, pressed && { opacity: .85 }]}>
-              <Photo name={x.name} url={x.image_url} recipe style={a.photo} />
-              <Text style={a.nom} numberOfLines={2}>{x.name}</Text>
-              {!!detail && <Text style={a.detail}>{detail}</Text>}
-            </Pressable>; })}
-        </ScrollView>
-      </>}
-
-      </View></View>
       {budget && <Pressable accessibilityRole="button" onPress={() => router.push('/commandes')}
         accessibilityLabel={`${budget.moyenne} euros par commande en moyenne sur tes ${budget.sur} dernières${budget.evolution != null ? `, ${budget.evolution > 0 ? 'plus' : 'moins'} ${Math.abs(Math.round(budget.evolution * 100))} % que les précédentes` : ''}. Voir mes commandes`}
         style={({ pressed }) => [a.budget, pressed && { opacity: .85 }]}>
@@ -168,6 +136,40 @@ export default function Maison() {
         <Text style={[a.ligne, { flex: 1, color: colors.text }]}><Text style={a.fort}>{pistes.length} piste{pistes.length > 1 ? 's' : ''}</Text> {gainAn >= 1 ? `pour environ ${gainAn} € par an` : 'pour tes prochaines courses'}</Text>
         <Feather name="chevron-right" size={18} color={colors.textMuted} />
       </Pressable>}
+      </View>
+      <View style={{flex:wide?1:undefined,paddingTop:wide?12:0}}>
+      {repas&&<View style={{marginHorizontal:16,marginBottom:14}}>
+        <Repere icon="book-open" title={repas.name} detail={`Repas prévu · ${w.selectedRecipes[repas.id]} pers.`}
+          onPress={()=>router.push({pathname:'/recettes/[id]',params:{id:repas.id,depuis:'accueil'}})}/>
+      </View>}
+      {wide&&acheter.length>0&&<View style={a.carte}>
+        <View style={ui.sectionRow}>
+          <Text style={a.titre}>À prendre</Text>
+          <Pressable accessibilityRole="button" style={ui.iconButton} onPress={()=>router.navigate('/ma-liste')}>
+            <Text style={ui.link}>Tout voir</Text>
+          </Pressable>
+        </View>
+        {preview}
+      </View>}
+      {recettes.length > 0 && <>
+        <View style={[a.entete,wide&&!acheter.length&&{paddingTop:0}]}>
+          <Text style={a.titre} accessibilityRole="header">Idées repas</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel="Voir toutes les recettes" onPress={() => router.navigate('/recettes')} style={{minHeight:44,justifyContent:"center"}}><Text style={ui.link}>Recettes</Text></Pressable>
+        </View>
+        <ScrollView horizontal={!wide} scrollEnabled={!wide} showsHorizontalScrollIndicator={false}
+          contentContainerStyle={[a.carrousel,wide&&{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between',columnGap:0,rowGap:18}]}>
+          {recettes.map(x => { const temps = (x.prep_minutes ?? 0) + (x.cook_minutes ?? 0);
+            const detail = [temps ? `${temps} min` : '', x.servings_default ? `${x.servings_default} pers.` : ''].filter(Boolean).join(' · ');
+            return <Pressable key={x.id} accessibilityRole="button" accessibilityLabel={`Voir la recette ${x.name}${detail ? `, ${detail}` : ''}`} onPress={() => router.push({ pathname: '/recettes/[id]', params: { id: x.id, depuis: 'accueil' } }, { withAnchor: true })}
+              style={({ pressed }) => [a.recette,wide&&{width:"48%"}, pressed && { opacity: .85 }]}>
+              <Photo name={x.name} url={x.image_url} recipe style={[a.photo,wide&&{width:'100%',height:Math.round(((panes?.second??360)-32)*.36)}]} />
+              <Text style={a.nom} numberOfLines={2}>{x.name}</Text>
+              {!!detail && <Text style={a.detail}>{detail}</Text>}
+            </Pressable>; })}
+        </ScrollView>
+      </>}
+
+      </View></View>
     </ScrollView>
     {annulation.toastPied}
   </View>;

@@ -1,6 +1,6 @@
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BottomTabBar, type BottomTabBarProps } from 'expo-router/js-tabs';
-import { portraitMenu } from '../../lib/duo';
+import { bookMenu, portraitMenu } from '../../lib/duo';
 import { Pressable, Text, View, useWindowDimensions } from 'react-native';
 import { Tabs, usePathname } from 'expo-router';
 import { Feather } from '@expo/vector-icons';
@@ -16,7 +16,7 @@ export default function TabsLayout() {
   const path = usePathname();
   const insets = useSafeAreaInsets();
   const {width,height,fontScale} = useWindowDimensions();
-  const menu = portraitMenu(width,height,fontScale,insets);
+  const menu = bookMenu(width,height,fontScale,insets) ?? portraitMenu(width,height,fontScale,insets);
   const editing = path.endsWith('/modifier');
   const compact = height - insets.top - insets.bottom < 440;
   return <View style={{flex:1,backgroundColor:colors.bg}}>
@@ -59,7 +59,7 @@ function PortraitTabs({state,descriptors,navigation,menu}:BottomTabBarProps & {
 }) {
   return <View role="tablist" style={{
     position:'absolute', [menu.side]:menu.offset, bottom:menu.bottom,
-    zIndex:2, width:menu.width, height:menu.height, paddingVertical:4, paddingHorizontal:4,
+    justifyContent:"space-around", zIndex:2, width:menu.width, height:menu.height, paddingVertical:4, paddingHorizontal:4,
     borderRadius:32, backgroundColor:colors.surface, boxShadow:'0 4px 16px rgba(38,51,32,0.12)',
   }}>
     {state.routes.map((route,index)=>{
@@ -74,7 +74,7 @@ function PortraitTabs({state,descriptors,navigation,menu}:BottomTabBarProps & {
           const event=navigation.emit({type:'tabPress',target:route.key,canPreventDefault:true});
           if(!focused&&!event.defaultPrevented)navigation.navigate(route.name,route.params);
         }}
-        style={{height:64,alignItems:'center',justifyContent:'center',gap:4,borderRadius:28,
+        style={{height:Math.min(84,(menu.height-8)/4),alignItems:'center',justifyContent:'center',gap:4,borderRadius:28,
           backgroundColor:focused?colors.accentSoft:'transparent'}}>
         {options.tabBarIcon?.({focused,color,size:23})}
         <Text style={{color,fontSize:11,fontWeight:'600'}}>{options.title}</Text>

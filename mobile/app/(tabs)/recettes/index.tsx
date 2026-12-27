@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Choice } from '../../../components/Repere';
 import { FicheRecette } from './[id]/index';
-import { mealGrid, twoPanes } from '../../../lib/duo';
+import { mealGrid, bookPanes } from '../../../lib/duo';
 import { useState, useCallback, useEffect } from 'react';
 import { ActivityIndicator, BackHandler, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -99,12 +99,13 @@ function Bibliotheque({compte}:{compte:string|null}){
  const r=useRecipes(),{width,height,fontScale}=useWindowDimensions();
  const w=useWizard(), [mode,setMode]=useState<'all'|'planned'|'favorites'>('all');
  const {left,right}=useSafeAreaInsets();
- const wide=twoPanes(width-left-right,height,fontScale);
+ const panes=bookPanes(width,height,fontScale,left,right);
+ const wide=!!panes;
  const [selected,select]=useState<string|null>(null);
  const [query,setQuery]=useState(''),[rapides,setRapides]=useState(false),[ajout,setAjout]=useState(false);
  useFocusEffect(useCallback(()=>{r.recharger();},[r.recharger]));
  const recettes=r.recettes.filter(rec=>{const temps=(rec.prep_minutes??0)+(rec.cook_minutes??0);return (mode==='all'||(mode==='planned'?!!w.selectedRecipes[rec.id]:favorites?.includes(rec.id)))&&rec.name.toLowerCase().includes(query.toLowerCase())&&(!rapides||(temps>0&&temps<=30));});
- const colonnes=width-left-right>=360&&fontScale<1.4&&recettes.length>1?2:1;
+ const colonnes=(panes?.first??(width-left-right))>=360&&fontScale<1.4&&recettes.length>1?2:1;
  const vide=!r.chargement&&!r.erreur&&r.recettes.length===0;
  const plus=<Pressable accessibilityRole="button" accessibilityLabel="Ajouter une recette" onPress={()=>setAjout(true)} style={ui.avatar}><Feather name="plus" size={24} color="white"/></Pressable>;
  const current=recettes.find(x=>x.id===selected)??(wide?recettes[0]:undefined);
@@ -115,7 +116,7 @@ function Bibliotheque({compte}:{compte:string|null}){
    return ()=>sub.remove();
  },[wide,current]));
  return <SafeAreaView edges={['top','left','right']} style={[ui.screen,{flexDirection:'row'}]}>
- <ScrollView style={{flex:1,display:!wide&&current?'none':'flex'}} keyboardShouldPersistTaps="handled" contentContainerStyle={ui.content}>
+ <ScrollView style={{...(wide?{width:panes?.first,flexGrow:0,flexShrink:0}:{flex:1}),display:!wide&&current?'none':'flex'}} keyboardShouldPersistTaps="handled" contentContainerStyle={ui.content}>
   <Head title="Mes recettes" action={plus}/>
   {!vide&&<View style={c.recherche}>
    <View style={c.champ}><Feather name="search" size={17} color={colors.textMuted}/><TextInput value={query} onChangeText={setQuery} style={c.saisie} placeholder="Une recette, une envie…" placeholderTextColor={colors.textMuted} accessibilityLabel="Chercher une recette" returnKeyType="search"/></View>

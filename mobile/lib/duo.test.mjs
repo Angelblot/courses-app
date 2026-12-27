@@ -78,3 +78,19 @@ test('retour bas sur écran extérieur, des deux côtés et sans dépendre du me
   }
   assert.equal(exteriorScreen(390,844,{left:0,right:0}),false);
 });
+
+import {bookPanes,bookMenu} from './duo.ts';
+test('pliure physique et navigation sous la zone système du Duo',()=>{
+  for(const [left,right] of [[0,84],[84,0]]) {
+    const {first,second}=bookPanes(948,666,1,left,right);
+    assert.equal(first+left,474);
+    assert.equal(second+right,474);
+    const menu=bookMenu(948,666,1,{left,right,top:0,bottom:24});
+    assert.equal(menu.side,right?'right':'left');
+    assert.ok(menu.offset+menu.width<=84);
+    assert.ok(666-menu.bottom-menu.height>=166);
+  }
+  assert.equal(bookMenu(948,666,1,{left:0,right:0,top:0,bottom:24}),null);
+  assert.equal(bookPanes(466,678,1,0,84),null);
+  assert.equal(bookPanes(948,666,1.5,0,84),null);
+});

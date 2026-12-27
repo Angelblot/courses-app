@@ -17,7 +17,7 @@ import { ouvrirFiche } from '../components/FicheAppuiLong';
 import { MenuProduit } from '../components/MenuProduit';
 import { Action, Head, Photo, ui, useAnnulation, EspaceBas } from '../components/MaisonUI';
 import { RAYONS, rayonDepuisLibelle, type CleRayon } from '../lib/rayons';
-import { catalogueWidth } from '../lib/duo';
+import { bookPanes, catalogueWidth } from '../lib/duo';
 import { colors } from '../lib/theme';
 
 const sansCadreWeb = Platform.OS === 'web' ? ({ outlineStyle: 'none' } as unknown as TextStyle) : null;
@@ -35,7 +35,7 @@ const euros = (v: number) => `${v.toFixed(2).replace('.', ',')} €`;
  * le menu contextuel natif d'iOS : liste, modifier, actualiser, supprimer.
  */
 export default function Favoris({tab=false}:{tab?:boolean}) {
-  const { p, w, acheter } = useMaison(), { width, fontScale } = useWindowDimensions(), derniers = useDerniersPrix();
+  const { p, w, acheter } = useMaison(), { width, height, fontScale } = useWindowDimensions(), derniers = useDerniersPrix();
   const [query, setQuery] = useState(''), [actif, setActif] = useState<CleRayon | null>(null);
   const annulation = useAnnulation();
   useFocusEffect(useCallback(() => { void derniers.recharger(); }, [derniers.recharger]));
@@ -50,10 +50,12 @@ export default function Favoris({tab=false}:{tab?:boolean}) {
       : a.name.localeCompare(b.name,'fr')) })).filter(r=>r.produits.length);
   const {left,right} = useSafeAreaInsets();
   // SwiftUI et la ligne tactile doivent avoir exactement la largeur de la carte.
-  const largeurLigne = catalogueWidth(width,left,right);
+  const panes=bookPanes(width,height,fontScale,left,right);
+  const largeurLigne = panes?panes.second-32:catalogueWidth(width,left,right);
+  const selected=sections.find(r=>r.cle===actif)??sections[0];
   // Toutes les tuiles ont la même hauteur : nom sur deux lignes, détail, marges,
   // à la taille de texte choisie dans iOS. Le menu natif l'exige (MenuProduit).
-  const hauteurLigne = Math.max(72, Math.ceil(56 * fontScale) + 20);
+  const hauteurLigne = Math.ceil((panes?76:56)*Math.max(1,fontScale))+20;
   const retour = () => { if (router.canGoBack()) router.back(); else router.dismissTo('/compte'); };
 
   // Les puces sautent au rayon ; au défilement, celle du rayon visible s'allume.
@@ -77,8 +79,8 @@ export default function Favoris({tab=false}:{tab?:boolean}) {
   };
 
   const voisin = (sens: 1 | -1) => {
-    const i = sections.findIndex(r => r.cle === (actif ?? sections[0]?.cle)), j = i + sens;
-    if (i >= 0 && j >= 0 && j < sections.length) allerA(sections[j].cle);
+    const i = sections.findIndex(r => r.cle === selected?.cle), j = i + sens;
+    if (i >= 0 && j >= 0 && j < sections.length) { if(panes){ setActif(sections[j].cle);defilement.current?.scrollTo({y:0,animated:false}); }else allerA(sections[j].cle); }
   };
   const voisinRef = useRef(voisin), finBalayage = useRef(0); voisinRef.current = voisin;
   const balayage = useMemo(() => Gesture.Pan().runOnJS(true).activeOffsetX([-24, 24]).failOffsetY([-14, 14])
@@ -100,37 +102,59 @@ export default function Favoris({tab=false}:{tab?:boolean}) {
       <View style={s.milieu}>
         <Text style={s.nom} numberOfLines={2}>{x.name}</Text>
         {(!!poids || choix > 1) && <Text style={s.detail} numberOfLines={1}>{poids}{poids && choix > 1 ? ' · ' : ''}{choix > 1 && <Text style={s.choix}>{choix} choix</Text>}</Text>}
+        {panes&&<Text numberOfLines={1} style={s.detail}>{prix?<><Text style={s.montant}>{euros(prix.prix)}</Text> · {ENSEIGNES[prix.drive] ?? prix.drive} · {quandAchete(prix.jour)}</>:'Jamais acheté'}</Text>}
       </View>
-      <View style={s.prix}>
+      {!panes&&<View style={s.prix}>
         {prix ? <><Text style={s.montant}>{euros(prix.prix)}</Text><Text style={s.ou} numberOfLines={1}>{ENSEIGNES[prix.drive] ?? prix.drive} · {quandAchete(prix.jour)}</Text></>
           : <Text style={s.jamais} numberOfLines={2}>Jamais acheté</Text>}
-      </View>
+      </View>}
     </Pressable>;
   };
 
-  return <SafeAreaView edges={['top','left','right']} style={ui.screen}>
-    <ScrollView ref={defilement} keyboardShouldPersistTaps="handled" contentContainerStyle={s.corps} stickyHeaderIndices={[1]}
-      onScroll={e => suivre(e.nativeEvent.contentOffset.y)} scrollEventThrottle={64}>
+  const heading=(
       <View style={s.entete}><Head title="Mes produits" back={!tab} onBack={retour} avatar={tab} /><View style={{flexDirection:'row',gap:6,flexWrap:'wrap',marginBottom:10}}>
           {(['Tous','Favoris','Récents'] as const).map(m=><Choice key={m} title={m} selected={mode===m}
             press={()=>{setMode(m);setActif(null);defilement.current?.scrollTo({y:0,animated:false});}}/>)}
         </View></View>
+  );
+  const search=(
       <View style={s.barre} onLayout={e => { hautBarre.current = e.nativeEvent.layout.height; }}>
         <View style={ui.row}>
-          <View style={s.recherche}><Feather name="search" size={18} color={colors.textMuted} /><TextInput accessibilityLabel="Chercher un produit" style={[s.saisie, sansCadreWeb]} placeholder="Chercher un produit…" placeholderTextColor={colors.textMuted} value={query} onChangeText={setQuery} returnKeyType="search" /></View>
+          <View style={s.recherche}><Feather name="search" size={18} color={colors.textMuted} /><TextInput accessibilityLabel="Chercher un produit" style={[s.saisie, sansCadreWeb]} placeholder="Chercher un produit…" placeholderTextColor={colors.textMuted} value={query} onChangeText={v=>{setQuery(v);setActif(null);defilement.current?.scrollTo({y:0,animated:false});}} returnKeyType="search" /></View>
           <Pressable accessibilityRole="button" accessibilityLabel="Scanner un produit" onPress={() => router.push('/scan')} style={[s.scan,largeurLigne>=520&&s.scanLarge]}>
             <Feather name="maximize" size={20} color={colors.accent} />
             {largeurLigne>=520&&<Text style={ui.link}>Scanner</Text>}
           </Pressable>
         </View>
-        {sections.length > 1 && <ScrollView ref={rangee} horizontal showsHorizontalScrollIndicator={false} style={s.rangeePuces} contentContainerStyle={s.puces}>
+        {!panes&&sections.length > 1 && <ScrollView ref={rangee} horizontal showsHorizontalScrollIndicator={false} style={s.rangeePuces} contentContainerStyle={s.puces}>
           {sections.map(r => { const on = (actif ?? sections[0].cle) === r.cle; return <Pressable key={r.cle} onLayout={e => { posPuces.current[r.cle] = e.nativeEvent.layout.x; }} accessibilityRole="button" accessibilityLabel={`Aller au rayon ${r.label}, ${r.produits.length} produits`} accessibilityState={{ selected: on }} aria-selected={on} onPress={() => allerA(r.cle)} style={[s.puce, on && s.puceActive]}><Text style={[s.puceTexte, on && { color: colors.accentContrast }]}>{r.label}<Text style={[s.puceCompte, on && { color: colors.accentSoft }]}>  {r.produits.length}</Text></Text></Pressable>; })}
         </ScrollView>}
       </View>
+  );
+  return <SafeAreaView edges={['top','left','right']} style={ui.screen}>
+    <View style={{flex:1,flexDirection:'row'}}>
+    {panes&&<ScrollView keyboardShouldPersistTaps="handled" style={{width:panes.first,flexGrow:0}} contentContainerStyle={{paddingBottom:30}}>
+      {heading}
+      {search}
+      <View style={{margin:16,gap:8}}>
+        <Text style={ui.section}>Rayons</Text>
+        {sections.map(r=><Pressable key={r.cle} accessibilityRole="button" accessibilityState={{selected:r===selected}}
+          onPress={()=>{setActif(r.cle);defilement.current?.scrollTo({y:0,animated:false});}}
+          style={[ui.row,{minHeight:50,paddingHorizontal:16,borderRadius:16,backgroundColor:r===selected?colors.accentSoft:colors.surface}]}>
+          <Text style={[ui.productName,{flex:1}]}>{r.label}</Text>
+          <Text style={ui.link}>{r.produits.length}</Text>
+          <Feather name="chevron-right" size={19} color={colors.accent}/>
+        </Pressable>)}
+      </View>
+    </ScrollView>}
+    <ScrollView ref={defilement} keyboardShouldPersistTaps="handled" style={{flex:1}} contentContainerStyle={s.corps} stickyHeaderIndices={panes?[]:[1]}
+      onScroll={panes?undefined:e=>suivre(e.nativeEvent.contentOffset.y)} scrollEventThrottle={64}>
+      {!panes&&heading}
+      {!panes&&search}
       <GestureDetector gesture={balayage}><View onLayout={e => { debutListe.current = e.nativeEvent.layout.y; }}>
         {p.chargement && !p.produits.length && <ActivityIndicator color={colors.accent} />}
         {!!p.erreur && <View style={{ paddingHorizontal: 16, gap: 8 }}><Text style={ui.error}>{p.erreur}</Text><Action secondary onPress={p.recharger}>Réessayer</Action></View>}
-        {sections.map(r => <View key={r.cle} onLayout={e => { posSections.current[r.cle] = e.nativeEvent.layout.y; }}>
+        {(panes?(selected?[selected]:[]):sections).map(r => <View key={r.cle} onLayout={e=>{posSections.current[r.cle]=e.nativeEvent.layout.y;}}>
           <Text style={s.rayon} accessibilityRole="header">{r.label.toUpperCase()} · {r.produits.length}</Text>
           <View style={s.carte}>{r.produits.map((x, i) =>
             <View key={x.id} style={{flexDirection:'row',alignItems:'center'}}>
@@ -147,6 +171,7 @@ export default function Favoris({tab=false}:{tab?:boolean}) {
         {!p.chargement && !p.erreur && !sections.length && <View style={[ui.notice, { marginHorizontal: 16 }]}><Text style={ui.productName}>{mode!=='Tous'?'Aucun produit dans ce filtre.':query ? 'Aucun produit ne correspond.' : 'Pas encore de produit.'}</Text><Text style={ui.subtitle}>Scanne un produit pour l’ajouter : il rejoindra tes habitudes.</Text></View>}
       </View></GestureDetector>
     <EspaceBas /></ScrollView>
+    </View>
     {annulation.toast}
   {!tab&&<RetourDuo onBack={retour}/>}
   </SafeAreaView>;

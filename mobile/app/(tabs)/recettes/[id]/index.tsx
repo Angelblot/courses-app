@@ -60,18 +60,19 @@ export function FicheRecette({id,close,split,recipes}:{id:string;recipes:Recipe[
   const included=keys.filter(key=>!(stock[key]??w.lignePossedees[key])).length;
   const minutes=(recette?.prep_minutes??0)+(recette?.cook_minutes??0);
   return <SafeAreaView edges={close?[]:['top','left','right']} style={rs.page}>
-    <View style={[rs.bar,split&&{paddingVertical:0}]}>
+    {(!split||!recette)&&<View style={[rs.bar,split&&{paddingVertical:0}]}>
       {split?<Text style={ui.section}>Recette</Text>:<Pressable accessibilityRole="button" accessibilityLabel={depuis==='accueil'?'Revenir à l’accueil':'Revenir aux recettes'} onPress={retour} style={rs.back}><Feather name="chevron-left" size={21} color={colors.accent}/><Text style={ui.link}>{depuis==='accueil'?'Accueil':'Recettes'}</Text></Pressable>}
       {recette&&<Pressable accessibilityRole="button" style={rs.back} onPress={()=>router.push(`/recettes/${recette.id}/modifier`)}><Feather name="edit-2" size={16} color={colors.accent}/><Text style={ui.link}>Modifier</Text></Pressable>}
-    </View>
+    </View>}
     {!recette?<View style={rs.body}>{chargement?<ActivityIndicator color={colors.accent}/>:<><Text style={rs.title}>{erreur?'Impossible de charger la recette':'Recette introuvable'}</Text><Text style={rs.text}>{erreur??'Elle a peut-être été supprimée.'}</Text><Action secondary onPress={recharger}>Réessayer</Action></>}</View>:<>
-      <ScrollView contentContainerStyle={[rs.body,{paddingTop:0,gap:12}]}>
+      <ScrollView contentContainerStyle={[rs.body,{paddingTop:split?14:0,gap:split?6:12}]}>
         <View style={{flexDirection:split?'row':'column',alignItems:split?'center':'stretch',gap:12}}>
-          {(!split||recette.image_url)&&<Photo recipe name={recette.name} url={recette.image_url} style={split?{width:80,height:80,borderRadius:16}:{width:'100%',height:156,borderRadius:18}}/>}
+          {!split&&<Photo recipe name={recette.name} url={recette.image_url} style={{width:'100%',height:156,borderRadius:18}}/>}
           <View style={[{gap:4},split&&{flex:1}]}>
             <Text accessibilityRole="header" style={split?rs.section:rs.title}>{recette.name}</Text>
             {minutes>0&&<View style={ui.row}><Feather name="clock" size={15} color={colors.accent}/><Text style={ui.detail}>{minutes} min au total</Text></View>}
           </View>
+          {split&&<Pressable accessibilityRole="button" accessibilityLabel="Modifier la recette" style={ui.iconButton} onPress={()=>router.push(`/recettes/${recette.id}/modifier`)}><Feather name="edit-2" size={20} color={colors.accent}/></Pressable>}
         </View>
         <View style={[rs.row,{paddingHorizontal:14,paddingVertical:8,backgroundColor:colors.surface,borderRadius:18}]}>
           <Text style={ui.productName}>{n} personne{n>1?'s':''}</Text>
@@ -84,7 +85,7 @@ export function FicheRecette({id,close,split,recipes}:{id:string;recipes:Recipe[
             setAvis('');
           }}><Text style={ui.link}>{included===keys.length?'Tout décocher':'Tout cocher'}</Text></Pressable>}
         </View>
-        <Text style={ui.detail}>Décoche ce que tu as déjà. Touche un nom pour choisir le produit.</Text>
+        {!split&&<Text style={ui.detail}>Décoche ce que tu as déjà. Touche un nom pour choisir le produit.</Text>}
         <View style={{backgroundColor:colors.surface,borderRadius:18,paddingRight:12}}>{recette.ingredients.map(ing=>{
           const produit=produits.find(p=>p.id===ing.product_id);
           const key=pantryKey(recette.id,ing.id);
@@ -95,6 +96,9 @@ export function FicheRecette({id,close,split,recipes}:{id:string;recipes:Recipe[
               <Feather name={skip?'circle':'check-circle'} size={23} color={colors.accent}/>
             </Pressable>
             <Pressable accessibilityRole="button" accessibilityLabel={`${ing.name}, ${formatIngredientQty(quantitePourParts(ing.quantity_per_serving,n),ing.unit)}. Choisir le produit`} onPress={()=>setCible({id:ing.id,nom:ing.name})} {...appuiLongFiche(produit)} style={[rs.ingredient,{flex:1},split&&{paddingVertical:6}]}>
+            {split?<><Text style={[ui.productName,{flex:1},skip&&{color:colors.textMuted}]}>{ing.name}</Text>
+              <Text style={[ui.link,{maxWidth:'40%'}]}>{skip?'Déjà là':formatIngredientQty(quantitePourParts(ing.quantity_per_serving,n),ing.unit)}</Text>
+            </>:<>
             {produit?.image_url&&<Photo name={ing.name} url={produit.image_url} style={{width:36,height:36}}/>}
             <View style={{flex:1,gap:3}}>
               <Text style={[ui.productName,skip&&{color:colors.textMuted}]}>{ing.name}</Text>
@@ -103,9 +107,11 @@ export function FicheRecette({id,close,split,recipes}:{id:string;recipes:Recipe[
                 {!!produit&&produit.name!==ing.name&&<Text style={ui.detail}>{produit.name}</Text>}
               </>}
             </View>
+            </>}
             <Feather name="chevron-right" size={18} color={colors.accent}/>
           </Pressable></View>;
         })}{!recette.ingredients.length&&<Text style={rs.text}>Ajoute les ingrédients en modifiant cette recette pour préparer ta liste.</Text>}</View>
+        {split&&<Text style={ui.detail}>Décoche ce que tu as déjà. Touche un ingrédient pour choisir le produit.</Text>}
         {!aJour&&!!recette.ingredients.length&&<View style={ui.notice}>
           <Text style={ui.productName}>{delta.length?'À ajouter ou compléter':'Aucun produit supplémentaire'}</Text>
           {(toutVoir?delta:delta.slice(0,3)).map((item,i)=><Text key={i} style={ui.subtitle}>• {item.name}</Text>)}
@@ -121,8 +127,8 @@ export function FicheRecette({id,close,split,recipes}:{id:string;recipes:Recipe[
         <Pressable accessibilityRole="button" onPress={()=>setSuppression(true)} style={rs.back}><Feather name="trash-2" size={16} color={colors.textMuted}/><Text style={rs.text}>Supprimer la recette…</Text></Pressable>
       </ScrollView>
       <View style={rs.footer}><View style={[rs.footInner,split&&{paddingVertical:8}]}>
-        {!aJour&&delta.length>0&&<Text accessibilityLiveRegion="polite" style={ui.detail}>{delta.length} produit{delta.length>1?'s':''} à ajouter ou compléter</Text>}
-        <Action disabled={!recette.ingredients.length} onPress={()=>{if(aJour)router.navigate('/ma-liste');else{w.setParts(recette.id,n,stock);setStock({});setAvis('Repas enregistré. Ta liste est à jour.');}}}>{aJour?'Voir ma liste de courses':choisi?`Mettre à jour pour ${n} personne${n>1?'s':''}` :delta.length?'Ajouter à ma liste':'Enregistrer le repas'}</Action>
+        {!split&&!aJour&&delta.length>0&&<Text accessibilityLiveRegion="polite" style={ui.detail}>{delta.length} produit{delta.length>1?'s':''} à ajouter ou compléter</Text>}
+        <Action disabled={!recette.ingredients.length} onPress={()=>{if(aJour)router.navigate('/ma-liste');else{w.setParts(recette.id,n,stock);setStock({});setAvis('Repas enregistré. Ta liste est à jour.');}}}>{aJour?'Voir ma liste de courses':choisi?`Mettre à jour pour ${n} personne${n>1?'s':''}` :delta.length?(split?'Ajouter à ma liste · '+delta.length:'Ajouter à ma liste'):'Enregistrer le repas'}</Action>
       </View></View>
     </>}
     <Modal visible={!!cible} animationType="slide" presentationStyle="pageSheet" onRequestClose={()=>setCible(null)}><SelecteurIngredient onChoisir={rattacher} onFermer={()=>setCible(null)}/></Modal>
