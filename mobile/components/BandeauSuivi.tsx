@@ -17,7 +17,7 @@ const LARGEUR_BALAYAGE = 120;
  * Il n'anime que l'attente : en cours, la progression *est* l'information, et
  * un mouvement par-dessus la brouillerait.
  */
-export function BandeauSuivi() {
+export function BandeauSuivi({masquerSucces=false}:{masquerSucces?:boolean}) {
   const { travail, ecarter } = useTravailActif();
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -48,13 +48,13 @@ export function BandeauSuivi() {
     };
   }, [enAttente, balayage]);
 
-  if (!travail) return null;
+  if (!travail || (masquerSucces && statut === 'done')) return null;
 
   const alerte = statut === 'needs_action' || statut === 'failed';
   const largeurBandeau = width - insets.left - insets.right - spacing.lg * 2;
 
   const texte = statut === 'done'
-    ? 'Panier rempli'
+    ? 'Panier du drive rempli'
     : statut === 'failed'
       ? 'Le remplissage a échoué'
       : enAttente
@@ -91,7 +91,7 @@ export function BandeauSuivi() {
 
       <View style={s.contenu}>
         <Text style={[s.texte, alerte && s.texteAlerte]} numberOfLines={1}>{texte}</Text>
-        <Text style={[s.action, alerte && s.texteAlerte]}>Voir</Text>
+        <Text style={[s.action, alerte && s.texteAlerte]}>Suivi</Text>
         {/* Écarter le bandeau doit toujours être possible : c'est
             l'utilisateur qui sait si un remplissage l'intéresse encore. */}
         <Pressable accessibilityRole="button" onPress={ecarter} style={{width:44,minHeight:44,alignItems:'center',justifyContent:'center'}} accessibilityLabel="Masquer le suivi">

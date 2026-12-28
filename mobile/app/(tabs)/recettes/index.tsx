@@ -1,3 +1,4 @@
+import { Coche } from '../../../components/Coche';
 import { collectionsRepas, minutesRecette } from '../../../lib/recettes-affichage';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Choice } from '../../../components/Repere';
@@ -159,7 +160,10 @@ function Bibliotheque({compte}:{compte:string|null}){
           </View>:<Photo recipe name={rec.name} url={rec.image_url} style={{width:76,height:76,borderRadius:14}}/>}
           <View style={hero?{padding:16,paddingTop:64,gap:6}:{flex:1,gap:6}}>
             <Text numberOfLines={2} style={hero?{color:'white',fontWeight:'700',fontSize:23}:ui.productName}>{rec.name}</Text>
-            <Text style={hero?{color:'white',fontSize:14,fontWeight:'600'}:ui.detail}>{info}</Text>
+            <View style={{flexDirection:'row',gap:6,alignItems:'center'}}>
+              {!!parts&&<Coche checked/>}
+              <Text style={[hero?{color:'white',fontSize:14,fontWeight:'600'}:ui.detail,{flex:1}]}>{info}</Text>
+            </View>
           </View>
         </Pressable>
         {active&&<View pointerEvents="none" style={[StyleSheet.absoluteFill,{borderRadius:18,borderWidth:3,borderColor:colors.accent}]}/>}

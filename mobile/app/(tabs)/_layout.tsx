@@ -25,7 +25,7 @@ export default function TabsLayout() {
         <>
           <View style={{backgroundColor:colors.bg,paddingLeft:insets.left,paddingRight:insets.right,
             paddingBottom:menu?insets.bottom:0}}>
-            <BandeauSuivi/>
+            <BandeauSuivi masquerSucces={path==='/recettes'||path.startsWith('/recettes/')}/>
             {!menu&&<BottomTabBar {...props} insets={{...props.insets,left:0,right:0}}/>}
           </View>
           {/* Anchor to the navigator, independently of the tracking banner. */}

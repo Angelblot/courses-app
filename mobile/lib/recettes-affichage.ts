@@ -104,3 +104,13 @@ export function collectionsRepas<R extends CarteRecette>(rows:R[],query:string,r
     (!az&&minutesRecette(a)-minutesRecette(b))||a.name.localeCompare(b.name,'fr'));
   return groups.filter(g=>g.items.length);
 }
+
+export function reperesRecette(prep?:number|null, cuisson?:number|null, kcal?:number|null) {
+  const reperes: {icone:'clock'|'thermometer'|'zap'; texte:string}[] = [];
+  const preparation = formatDuree(prep), duree = formatDuree(cuisson);
+  if (preparation) reperes.push({icone:'clock',texte:'Prépa '+preparation});
+  if (cuisson === 0) reperes.push({icone:'thermometer',texte:'Sans cuisson'});
+  else if (duree) reperes.push({icone:'thermometer',texte:'Cuisson '+duree});
+  if (kcal && kcal > 0) reperes.push({icone:'zap',texte:kcal+' kcal / pers.'});
+  return reperes;
+}

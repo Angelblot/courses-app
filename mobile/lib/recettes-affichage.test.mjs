@@ -4,7 +4,7 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { quantitePourParts, initiale, indiceAplat, filtrerCatalogue, formatDuree } from './recettes-affichage.ts';
+import { quantitePourParts, initiale, indiceAplat, filtrerCatalogue, formatDuree, reperesRecette } from './recettes-affichage.ts';
 
 test('la quantité suit le nombre de parts', () => {
   assert.equal(quantitePourParts(50, 4), 200);
@@ -97,4 +97,11 @@ test('classement par durée, recherche par ingrédient et tri alphabétique',()=
  assert.equal(collectionsRepas(rows,'',false,false).length,4);
  assert.deepEqual(collectionsRepas(rows,'creme',true,true)[0].items.map(r=>r.name),['Pâtes','Toast']);
  assert.deepEqual(collectionsRepas(rows,'pates creme',false,true)[0].items.map(r=>r.name),['Pâtes']);
+});
+
+test('repères en tête de fiche, par personne et sans inventer une cuisson inconnue',()=>{
+  const textes=(...args)=>reperesRecette(...args).map(r=>r.texte);
+  assert.deepEqual(textes(9,0,754),['Prépa 9 min','Sans cuisson','754 kcal / pers.']);
+  assert.deepEqual(textes(15,65,null),['Prépa 15 min','Cuisson 1 h 05']);
+  assert.deepEqual(textes(null,null,null),[]);
 });
