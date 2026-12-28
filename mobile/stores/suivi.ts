@@ -1,3 +1,4 @@
+import {AppState} from 'react-native';
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { cleEcart, doitAfficher, ETATS_ACTIFS } from '../lib/suivi-bandeau.ts';
@@ -30,35 +31,45 @@ export function useSuiviTravail(jobId: string | null) {
   const [chargement, setChargement] = useState(true);
 
   useEffect(() => {
+    setTravail(null);
+    setChargement(!!jobId);
     if (!jobId) {
       setChargement(false);
       return;
     }
     let vivant = true;
 
-    (async () => {
+    let revision=0,reading=false;
+    const refresh=async()=>{
+      if(reading||!vivant||AppState.currentState!=='active')return;
+      reading=true;
+      const start=revision;
       const { data, error } = await supabase
         .from('cart_jobs')
         .select('id, status, progress, results, error, created_at, items')
         .eq('id', jobId)
         .maybeSingle();
-      if (!vivant) return;
+      reading=false;
+      if (!vivant||start!==revision) return;
       if (error) console.error('[suivi]', error);
-      setTravail((data as Travail) ?? null);
+      if(!error)setTravail((data as Travail) ?? null);
       setChargement(false);
-    })();
+    };
+    void refresh();
+    const timer=setInterval(refresh,15000);
+    const sub=AppState.addEventListener('change',state=>{if(state==='active')void refresh();});
 
     const canal = supabase
       .channel(nomCanal(`travail-${jobId}`))
       .on(
         'postgres_changes',
         { event: 'UPDATE', schema: 'public', table: 'cart_jobs', filter: `id=eq.${jobId}` },
-        (message) => { if (vivant) setTravail(message.new as Travail); },
+        (message) => { if (vivant){revision++;setChargement(false);setTravail(message.new as Travail);} },
       )
       .subscribe();
 
     return () => {
-      vivant = false;
+      vivant = false;clearInterval(timer);sub.remove();
       supabase.removeChannel(canal);
     };
   }, [jobId]);

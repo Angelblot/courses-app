@@ -57,7 +57,8 @@ export function FicheRecette({id,close,split,recipes}:{id:string;recipes:Recipe[
     Object.entries(stock).every(([key,v])=>!!w.lignePossedees[key]===v);
   const delta=recette&&!aJour?mealDelta(w,recipes,produits,recette,n,stock):[];
   const {height,fontScale}=useWindowDimensions();
-  const pin=!!split&&height>=560&&fontScale<=1.2;
+  const [about,setAbout]=useState(false);
+  const pin=!!split&&height>=680&&fontScale<=1.2;
   const keys=recette?.ingredients.map(i=>pantryKey(recette.id,i.id))??[];
   const included=keys.filter(key=>!(stock[key]??w.lignePossedees[key])).length;
   return <SafeAreaView edges={close?[]:['top','left','right']} style={rs.page}>
@@ -66,9 +67,10 @@ export function FicheRecette({id,close,split,recipes}:{id:string;recipes:Recipe[
       {recette&&<Pressable accessibilityRole="button" style={rs.back} onPress={()=>router.push(`/recettes/${recette.id}/modifier`)}><Feather name="edit-2" size={16} color={colors.accent}/><Text style={ui.link}>Modifier</Text></Pressable>}
     </View>}
     {!recette?<View style={rs.body}>{chargement?<ActivityIndicator color={colors.accent}/>:<><Text style={rs.title}>{erreur?'Impossible de charger la recette':'Recette introuvable'}</Text><Text style={rs.text}>{erreur??'Elle a peut-être été supprimée.'}</Text><Action secondary onPress={recharger}>Réessayer</Action></>}</View>:<>
-      <ScrollView stickyHeaderIndices={pin?[0]:[]} contentContainerStyle={[rs.body,{paddingTop:0,gap:split?6:12}]}>
-        <View style={{gap:split?6:12,paddingTop:split?10:0,backgroundColor:colors.bg}}>
+      <ScrollView stickyHeaderIndices={pin?[0]:[]} contentContainerStyle={[rs.body,{paddingTop:0,gap:14}]}>
+        <View style={{gap:14,paddingTop:split?10:0,backgroundColor:colors.bg}}>
         <View style={{flexDirection:split?'row':'column',alignItems:split?'center':'stretch',gap:12}}>
+          {split&&<Photo recipe name={recette.name} url={recette.image_url} style={{width:76,height:76,borderRadius:16}}/>}
           {!split&&<Photo recipe name={recette.name} url={recette.image_url} style={{width:'100%',height:156,borderRadius:18}}/>}
           <View style={[{gap:4},split&&{flex:1}]}>
             <Text accessibilityRole="header" style={split?rs.section:rs.title}>{recette.name}</Text>
@@ -115,7 +117,7 @@ export function FicheRecette({id,close,split,recipes}:{id:string;recipes:Recipe[
           </Pressable></View>;
         })}{!recette.ingredients.length&&<Text style={rs.text}>Ajoute les ingrédients en modifiant cette recette pour préparer ta liste.</Text>}</View>
         {split&&<Text style={ui.detail}>Décoche ce que tu as déjà. Touche un ingrédient pour choisir le produit.</Text>}
-        {!!recette.description&&<View style={{gap:10}}><Text style={rs.section}>À propos de cette recette</Text><Text style={[rs.text,{color:colors.text,lineHeight:26}]}>{recette.description}</Text></View>}
+        {!!recette.description&&<View style={{gap:10}}><Pressable accessibilityRole="button" accessibilityState={{expanded:about}} style={ui.sectionRow} onPress={()=>setAbout(!about)}><Text style={rs.section}>À propos de cette recette</Text><Feather name={about?'chevron-up':'chevron-down'} size={22} color={colors.accent}/></Pressable>{about&&<Text style={[rs.text,{color:colors.text,lineHeight:26}]}>{recette.description}</Text>}</View>}
         {!!avis&&<Text accessibilityLiveRegion="polite" style={ui.link}>{avis}</Text>}
         {!!erreurAction&&<Text accessibilityLiveRegion="polite" style={ui.error}>{erreurAction}</Text>}
         {choisi&&<Pressable accessibilityRole="button" style={rs.back} onPress={()=>{w.toggleRecette(recette.id,recette.servings_default);setStock({});setAvis('Ce repas a été retiré de ton menu.');}}><Feather name="minus-circle" size={17} color={colors.accent}/><Text style={ui.link}>Retirer de mes repas</Text></Pressable>}
@@ -125,7 +127,7 @@ export function FicheRecette({id,close,split,recipes}:{id:string;recipes:Recipe[
           <Text style={[ui.buttonText,{color:colors.danger,flexShrink:1}]}>Supprimer la recette</Text>
         </Pressable>
       </ScrollView>
-      <View style={rs.footer}><View style={[rs.footInner,split&&{paddingVertical:8}]}>
+      <View style={[rs.footer,{backgroundColor:colors.bg,borderTopWidth:0}]}><View style={[rs.footInner,split&&{paddingVertical:8}]}>
         <Action disabled={!recette.ingredients.length} onPress={()=>{if(aJour)router.navigate('/ma-liste');else{w.setParts(recette.id,n,stock);setStock({});setAvis('Repas enregistré. Ta liste est à jour.');}}}>{aJour?'Voir ma liste de courses':choisi?`Mettre à jour pour ${n} personne${n>1?'s':''}` :delta.length?'Ajouter à ma liste':'Enregistrer le repas'}</Action>
       </View></View>
     </>}

@@ -159,3 +159,41 @@ test('première fusion symétrique sans perdre un café actif face à un ancien 
  }
  assert.deepEqual(merge(active,old,active),old);
 });
+
+import {switchList} from './liste-partagee.ts';
+import {compare,received} from './drive-v4.ts';
+
+test('Listes du foyer indépendantes, changement en cours de synchronisation',()=>{
+ const first={...add(empty,'Pain'),sharing:{household:'f'}};
+ const a=add(switchList(first,'weekend','Week-end'),'Sel');
+ const sent=project(a);
+ const b=accept({...empty,sharing:first.sharing},project(empty),sent,'1');
+ assert.equal(b.activeList,'main');
+ assert.deepEqual(b.extras.map(x=>x.name),['Pain']);
+ const edit=project(add(switchList(b,'weekend'),'Lait'));
+ const local=add(switchList(add(a,'Poivre'),'main'),'Riz');
+ const merged=accept(local,sent,edit,'2');
+ assert.deepEqual(merged.extras.map(x=>x.name).sort(),['Pain','Riz']);
+ assert.deepEqual(switchList(merged,'weekend').extras.map(x=>x.name).sort(),['Lait','Poivre','Sel']);
+ assert.ok(!('order' in project({...local,order:{id:'local'}})));
+});
+
+test('Drive, comparaison limitée aux références communes et au centime',()=>{
+ const [a,b]=compare([{product_id:'a',totalQuantity:2},{product_id:'b',totalQuantity:1}],{
+  carrefour:new Map([['a',{prix:2.33}],['b',{prix:10}]]),leclerc:new Map([['a',{prix:2.07}]])});
+ assert.equal(a.known.amount,'14,66 €');
+ assert.equal(a.common.amount,'4,66 €');
+ assert.equal(b.common.amount,'4,14 €');
+ assert.equal(a.common.count,1);
+});
+
+test('Paiement, préserver les ruptures, nouveaux achats et quantités modifiées',()=>{
+ const keys=['A','B','C','D'];
+ const items=keys.map(name=>({product_id:name,name,quantity:1}));
+ const order={items,keys,listId:'main'};
+ const rows=[...keys,'E'].map(key=>({key,product_id:key,totalQuantity:key==='C'?2:1}));
+ const result=keys.map(item=>({item,ok:item!=='B',quantity:item==='D'?0:1}));
+ assert.deepEqual(received(order,'main',rows,result),['A']);
+ assert.deepEqual(received(order,'weekend',rows,result),[]);
+ assert.deepEqual(received(order,'main',rows,[]),[]);
+});

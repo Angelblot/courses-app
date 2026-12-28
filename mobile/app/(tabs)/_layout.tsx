@@ -20,12 +20,12 @@ export default function TabsLayout() {
   const editing = path.endsWith('/modifier');
   const compact = height - insets.top - insets.bottom < 440;
   return <View style={{flex:1,backgroundColor:colors.bg}}>
-    <Tabs backBehavior="history"
+    <Tabs initialRouteName="ma-liste" backBehavior="history"
       tabBar={props=>(
         <>
           <View style={{backgroundColor:colors.bg,paddingLeft:insets.left,paddingRight:insets.right,
             paddingBottom:menu?insets.bottom:0}}>
-            <BandeauSuivi masquerSucces={path==='/recettes'||path.startsWith('/recettes/')}/>
+            {path!=='/drive'&&<BandeauSuivi masquerSucces/>}
             {!menu&&<BottomTabBar {...props} insets={{...props.insets,left:0,right:0}}/>}
           </View>
           {/* Anchor to the navigator, independently of the tracking banner. */}
@@ -45,11 +45,14 @@ export default function TabsLayout() {
         boxShadow: '0 4px 16px rgba(38,51,32,0.12)',
       },
     }}>
-    <Tabs.Screen name="index" options={{ title: 'Accueil', tabBarAccessibilityLabel: 'Accueil', tabBarIcon: ({ color, size }) => <Feather name="home" color={color} size={size} /> }} />
-    <Tabs.Screen name="recettes" options={{ title: 'Repas', tabBarAccessibilityLabel: 'Repas', tabBarIcon: ({ color, size }) => <Feather name="book-open" color={color} size={size} /> }} />
-    <Tabs.Screen name="ma-liste" options={{ title: 'Ma liste', tabBarIcon: ({ color, size }) => <Feather name="check-square" color={color} size={size} /> }} />
-    <Tabs.Screen name="produits" options={{title:'Produits',tabBarIcon:({color,size})=><Feather name="package" color={color} size={size}/>}}/>
+    <Tabs.Screen name="ma-liste" options={{title:"Liste",tabBarIcon:({color,size})=><Feather name="check-square" color={color} size={size}/>}}/>
+    <Tabs.Screen name="recettes" options={{title:"Recettes",tabBarIcon:({color,size})=><Feather name="book-open" color={color} size={size}/>}}/>
+    <Tabs.Screen name="drive" options={{title:"Drive",tabBarIcon:({color,size})=><Feather name="shopping-cart" color={color} size={size}/>}}/>
+    <Tabs.Screen name="cuisine" options={{title:"Cuisine",tabBarIcon:({color,size})=><Feather name="home" color={color} size={size}/>}}/>
+    <Tabs.Screen name="index" options={{href:null}}/>
+    <Tabs.Screen name="accueil" options={{href:null}}/>
     <Tabs.Screen name="compte" options={{href:null}}/>
+    <Tabs.Screen name="produits" options={{href:null}}/>
   </Tabs>
   </View>;
 }
@@ -63,7 +66,7 @@ function PortraitTabs({state,descriptors,navigation,menu}:BottomTabBarProps & {
     borderRadius:32, backgroundColor:colors.surface, boxShadow:'0 4px 16px rgba(38,51,32,0.12)',
   }}>
     {state.routes.map((route,index)=>{
-      if(route.name==='compte')return null;
+      if(!['ma-liste','recettes','drive','cuisine'].includes(route.name))return null;
       const {options}=descriptors[route.key];
       const focused=state.index===index;
       const color=focused?colors.accent:colors.textMuted;

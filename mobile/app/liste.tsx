@@ -52,11 +52,12 @@ export default function Liste({session=false}:{session?:boolean}){
  // Tout ce qui est noté à la main (manque ou extra) part par son nom.
  const libres=acheter.filter(l=>l.key.startsWith('extra:')&&!l.product_id).length,sources=resumeBilan(w);
  // Les sources se recoupent (un repas et un manque pour le même produit) : on ne les additionne pas.
- const sousTitre=libres?`dont ${libres} cherché${libres>1?'s':''} par ${libres>1?'leur':'son'} nom`:sources.length?`depuis ${sources.length>1?`${sources.slice(0,-1).join(', ')} et ${sources[sources.length-1]}`:sources[0]}`:'';
+ const sousTitre=libres?`dont ${libres} à associer avant le drive`:sources.length?`depuis ${sources.length>1?`${sources.slice(0,-1).join(', ')} et ${sources[sources.length-1]}`:sources[0]}`:'';
  const bouton=<Action disabled={vide||loading||!!erreur} onPress={()=>{
    if(points){setDepart('manques');setRegler(true);}
-   else setEnvoi(true);
- }}>{points?'Vérifier les choix':'Envoyer au drive'}</Action>;
+   else if(w.envoiEnDoute)setEnvoi(true);
+   else {w.allerEtape();router.dismissTo('/drive');}
+ }}>{points?'Vérifier les choix':'Préparer le drive'}</Action>;
  const pied=<>{session?<PiedAvecRetour vers="recettes">{bouton}</PiedAvecRetour>:bouton}{erreur?<Raison>L’envoi sera possible une fois ta liste chargée.</Raison>:loading&&!vide?<Raison>Mise à jour de ta liste…</Raison>:vide&&!loading&&<Raison>Ta liste est vide.</Raison>}</>;
  const entete=session?loading&&vide?<View style={[b.hero,{minHeight:68}]} accessible accessibilityLabel="Préparation de ta liste"><ActivityIndicator color={colors.accent}/><Text style={ui.detail}>Préparation de ta liste…</Text></View>:<>
   <View style={b.hero} accessible accessibilityRole="header" accessibilityLabel={`${pluriel(acheter.length,'produit')} dans ta liste. ${sousTitre}`}><Text style={b.nombre}>{acheter.length}</Text><View style={{flex:1}}><Text style={b.pret}>{acheter.length>1?'produits':'produit'} dans ta liste</Text><Text style={ui.detail}>{sousTitre}</Text></View></View>

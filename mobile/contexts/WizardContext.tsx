@@ -1,3 +1,5 @@
+import {switchList,type Shelf} from '../lib/liste-partagee';
+import type {Order} from '../lib/drive-v4';
 import { ajouterGroupe, type Groupe } from '../lib/ajout-groupe';
 import type { Sharing } from '../lib/liste-partagee';
 import { useListePartagee } from '../hooks/useListePartagee';
@@ -25,6 +27,9 @@ export type LigneExtra = {
 };
 
 export type Etat = {
+  activeList?:string;
+  shelves?:Shelf;
+  order?:Order;
   sharing?: Sharing;
   partageRefuse?: boolean;
   sessionEtape?: SessionStep;
@@ -66,13 +71,15 @@ const INITIAL: Etat = {
 };
 
 type Contexte = Etat & {
+  chooseList:(key:string,name?:string)=>void;
+  saveOrder:(order?:Order)=>void;
   share: (household?:string)=>void;
   problem: boolean;
   syncNow: ()=>void;
   syncing: boolean;
   lastSync?: number;
   demarrerSession: () => void;
-  allerEtape: (etape: SessionStep) => void;
+  allerEtape: (etape?: SessionStep) => void;
   validerManque: (key: string, quantity: number, productId?: string) => void;
   /** Défait le règlement d'un manque, depuis l'état d'avant (« Changer » dans Préciser). */
   rouvrirManque: (key: string, avant: Etat, productId?: string) => void;
@@ -311,13 +318,13 @@ export function WizardProvider({ children, userId }: { children: ReactNode; user
     }));
   }, []);
 
-  const reinitialiser = useCallback(() => setEtat(e => ({ ...INITIAL, sharing:e.sharing, partageRefuse:e.partageRefuse, importsExternes: e.importsExternes, extrasFrequents: e.extrasFrequents })), []);
+  const reinitialiser = useCallback(() => setEtat(e => ({ ...INITIAL, activeList:e.activeList,shelves:e.shelves,order:e.order,sharing:e.sharing, partageRefuse:e.partageRefuse, importsExternes: e.importsExternes, extrasFrequents: e.extrasFrequents })), []);
 
   const demarrerSession = useCallback(() => setEtat(e => e.sessionEtape ? e : { ...e,
     manques: manquesDuBrouillon(e), sessionEtape: 'recettes', habitudesVues: {}, doublonsValides: [],
   }), []);
   const retenirEnvoi = useCallback((id?: string) => setEtat(e => ({ ...e, envoiEnDoute: id })), []);
-  const allerEtape = useCallback((sessionEtape: SessionStep) => setEtat(e => ({ ...e, sessionEtape })), []);
+  const allerEtape = useCallback((sessionEtape?: SessionStep) => setEtat(e => ({ ...e, sessionEtape })), []);
   const declarerDistinct = useCallback((a: string, b: string) => setEtat(e => ({ ...e, distincts: [...(e.distincts ?? []), cleDistinct(a, b)] })), []);
   const rouvrirManque = useCallback((key: string, avant: Etat, productId?: string) => setEtat(e => rouvrir(e, avant, key, productId)), []);
   const oublierDistinct = useCallback((a: string, b: string) => setEtat(e => ({ ...e, distincts: (e.distincts ?? []).filter(d => d !== cleDistinct(a, b)) })), []);
@@ -341,7 +348,7 @@ export function WizardProvider({ children, userId }: { children: ReactNode; user
   }),[]);
 
   const [avantAbandon, setAvantAbandon] = useState<Etat | null>(null);
-  const abandonnerSession = useCallback(() => { setAvantAbandon(etat); setEtat({...abandonner(etat),sharing:etat.sharing,partageRefuse:etat.partageRefuse}); }, [etat]);
+  const abandonnerSession = useCallback(() => { setAvantAbandon(etat); setEtat({...abandonner(etat),activeList:etat.activeList,shelves:etat.shelves,order:etat.order,sharing:etat.sharing,partageRefuse:etat.partageRefuse}); }, [etat]);
   const annulerAbandon = useCallback(() => { if (avantAbandon) setEtat(s=>({...avantAbandon,sharing:s.sharing,partageRefuse:s.partageRefuse})); setAvantAbandon(null); }, [avantAbandon]);
   const oublierAbandon = useCallback(() => setAvantAbandon(null), []);
   const actualiserAjouts = useCallback(() => relancer.current(), []);
@@ -352,13 +359,15 @@ export function WizardProvider({ children, userId }: { children: ReactNode; user
     if (nativeRappels && ids.length) void nativeRappels.cocher(ids, false).catch(() => {});
   }, []);
 
+  const chooseList=useCallback((key:string,name?:string)=>setEtat(e=>switchList(e,key,name)),[]);
+  const saveOrder=useCallback((order?:Order)=>setEtat(e=>({...e,order})),[]);
   const valeur = useMemo<Contexte>(() => ({
-    ...etat, share, problem, syncNow, syncing, lastSync, demarrerSession, allerEtape, validerManque, rouvrirManque, oublierDistinct, accepterDoublon, declarerDistinct, pret, sauvegardeErreur, modifierLigne, restaurerLigne, possederLigne, ajouterSelection, ajouterProduitListe, deciderHabituel, annulerHabituel, retenirExtra, revoirHabitudes,
+    ...etat, chooseList, saveOrder, share, problem, syncNow, syncing, lastSync, demarrerSession, allerEtape, validerManque, rouvrirManque, oublierDistinct, accepterDoublon, declarerDistinct, pret, sauvegardeErreur, modifierLigne, restaurerLigne, possederLigne, ajouterSelection, ajouterProduitListe, deciderHabituel, annulerHabituel, retenirExtra, revoirHabitudes,
     toggleRecette, setParts, marquerProduit, setQuantite,
     ajouterExtra, retirerExtra, choisirProduit, oublierChoixProduit, marquerVues, ajouterEnPlus, garderIngredient, basculerDrive, reinitialiser, retenirEnvoi,
     abandonnerSession, abandonEnAttente: avantAbandon !== null, annulerAbandon, oublierAbandon, voirReprise, annulerRepriseRappels, actualiserAjouts, compte: userId,
   }), [
-    etat, share, problem, syncNow, syncing, lastSync, demarrerSession, allerEtape, validerManque, rouvrirManque, oublierDistinct, accepterDoublon, declarerDistinct, pret, sauvegardeErreur, modifierLigne, restaurerLigne, possederLigne, ajouterSelection, ajouterProduitListe, deciderHabituel, annulerHabituel, retenirExtra, revoirHabitudes, toggleRecette, setParts, marquerProduit, setQuantite,
+    etat, chooseList, saveOrder, share, problem, syncNow, syncing, lastSync, demarrerSession, allerEtape, validerManque, rouvrirManque, oublierDistinct, accepterDoublon, declarerDistinct, pret, sauvegardeErreur, modifierLigne, restaurerLigne, possederLigne, ajouterSelection, ajouterProduitListe, deciderHabituel, annulerHabituel, retenirExtra, revoirHabitudes, toggleRecette, setParts, marquerProduit, setQuantite,
     ajouterExtra, retirerExtra, choisirProduit, oublierChoixProduit, marquerVues, ajouterEnPlus, garderIngredient, basculerDrive, reinitialiser, retenirEnvoi,
     abandonnerSession, avantAbandon, annulerAbandon, oublierAbandon, voirReprise, annulerRepriseRappels, actualiserAjouts, userId,
   ]);
