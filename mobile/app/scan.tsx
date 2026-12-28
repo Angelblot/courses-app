@@ -1,11 +1,11 @@
-import { RetourDuo } from '../components/RetourDuo';
+import { bookPanes, exteriorScreen } from '../lib/duo';
 import { useWizard } from '../contexts/WizardContext';
 import { useCallback, useRef, useState } from 'react';
-import { Keyboard, TextInput, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useWindowDimensions, Keyboard, TextInput, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import * as Haptics from 'expo-haptics';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FicheScannee } from '../components/FicheScannee';
 import { type FicheProduit, type ResultatRecherche } from '../lib/openfoodfacts.ts';
 import { chercherCodeBarres } from '../stores/code-barres';
@@ -25,6 +25,10 @@ export default function Scan() {
   const { destination, quantite, manque } = useLocalSearchParams<{ destination?: string; quantite?: string; manque?: string }>();
   const scanQty = Math.min(99, Math.max(1, Math.round(Number(quantite)) || 1));
   const w = useWizard();
+  const edges=useSafeAreaInsets();
+  const {width,height,fontScale}=useWindowDimensions();
+  const side=!!bookPanes(width,height,fontScale,edges.left,edges.right)||exteriorScreen(width,height,edges);
+  const dock=side&&height-edges.top-edges.bottom>350&&fontScale<1.5;
   const pourListe = destination === 'liste';
   const quitter=()=>router.canGoBack()?router.back():router.replace(pourListe?(manque==='0'?'/wizard/exceptions':'/ajout'):'/favoris');
   const retour = <Pressable accessibilityRole="button" style={s.bouton} onPress={quitter}><Text style={s.boutonTexte}>Retour</Text></Pressable>;
@@ -336,10 +340,10 @@ export default function Scan() {
         barcodeScannerSettings={{ barcodeTypes: ['ean13', 'ean8'] }}
         onBarcodeScanned={ean ? undefined : surLecture}
       />}
-      <SafeAreaView style={s.consigne} pointerEvents="box-none">
-        {retour}
-        <Text style={s.consigneTexte}>Vise le code-barres du produit</Text>
-        {!ean&&entry}
+      {!ean&&<SafeAreaView style={StyleSheet.absoluteFill} pointerEvents="box-none">
+        <View style={{flex:1,padding:16,justifyContent:'space-between',alignItems:dock?'flex-end':'center'}} pointerEvents="box-none">
+          <View pointerEvents="none" style={{alignSelf:'center',alignItems:'center',gap:8}}>
+            <Text style={s.consigneTexte}>Vise le code-barres du produit</Text>
         {(enAttenteCount > 0 || avisFile) && (
           <Text style={[s.fileTexte, avisFile?.erreur && s.fileTexteAlerte]}>
             {avisFile
@@ -347,10 +351,17 @@ export default function Scan() {
               : `${enAttenteCount} scan${enAttenteCount > 1 ? 's' : ''} en attente`}
           </Text>
         )}
-      </SafeAreaView>
-
-      {!ean&&<SafeAreaView edges={['left','right']} style={{position:'absolute',bottom:0,left:0,right:0}}>
-        <RetourDuo onBack={quitter} label="Fermer le scanner"/>
+          </View>
+          <View style={{flexDirection:dock?'column':'row',alignSelf:dock?'flex-end':'center',flexWrap:'wrap',
+            justifyContent:'center',padding:8,gap:8,borderRadius:25,backgroundColor:colors.surface}}>
+            <Pressable onPress={quitter} accessibilityRole="button" style={s.control}>
+              <Text style={{fontWeight:'700',color:colors.accent}}>Retour</Text>
+            </Pressable>
+            <Pressable onPress={()=>setManual(true)} accessibilityRole="button" style={[s.control,{backgroundColor:colors.accent}]}>
+              <Text style={s.boutonTexte}>Saisir le code</Text>
+            </Pressable>
+          </View>
+        </View>
       </SafeAreaView>}
       {ean && (
         <FicheScannee
@@ -382,7 +393,7 @@ const s = StyleSheet.create({
     paddingHorizontal: spacing.xl, paddingVertical: spacing.md, marginTop: spacing.sm,
   },
   boutonTexte: { color: colors.accentContrast, fontWeight: '700' },
-  consigne: { alignItems: 'center', paddingTop: spacing.xl, gap: spacing.sm },
+  control:{minHeight:50,paddingHorizontal:16,borderRadius:18,justifyContent:'center',alignItems:'center',backgroundColor:colors.accentSoft},
   consigneTexte: {
     color: colors.accentContrast, fontSize: 15, fontWeight: '600',
     backgroundColor: colors.voileCamera, paddingHorizontal: spacing.lg,

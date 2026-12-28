@@ -26,7 +26,7 @@ export function AjoutDirect({maison,undo,increment,onAdded,rows=false}:{
   }
   function add(raw:string,id?:string){
     const name=raw.trim(), key=normaliserNom(name);
-    if(!name||maison.loading)return;
+    if(!name)return;
     const matches=lignes.filter(l=>id?l.product_id===id:!!key&&normaliserNom(l.name)===key);
     const products=p.produits.filter(x=>id?x.id===id:!!key&&normaliserNom(x.name)===key);
     setText('');
@@ -35,11 +35,11 @@ export function AjoutDirect({maison,undo,increment,onAdded,rows=false}:{
       increment(matches[0]);
       return;
     }
-    if(matches.length||products.length>1){
+    if(matches.length){
       router.push({pathname:'/ajout',params:{name}});
       return;
     }
-    const productId=products[0]?.id;
+    const productId=products.length===1?products[0].id:undefined;
     if(productId){
       const before=instantaneHabitude(w,productId);
       w.ajouterProduitListe(productId,1,true);
@@ -55,7 +55,7 @@ export function AjoutDirect({maison,undo,increment,onAdded,rows=false}:{
     <View style={{flexDirection:'row',gap:6,alignItems:'center'}}>
       <TextInput value={text} onChangeText={setText} maxLength={100} style={[ui.input,{flex:1,minWidth:0}]}
         placeholder="Ajouter un produit…" accessibilityLabel="Nom du produit" returnKeyType="done" onSubmitEditing={()=>add(text)}/>
-      <Pressable accessibilityRole="button" accessibilityLabel="Ajouter à ma liste" disabled={!text.trim()||maison.loading}
+      <Pressable accessibilityRole="button" accessibilityLabel="Ajouter à ma liste" disabled={!text.trim()}
         onPress={()=>add(text)} style={[ui.avatar,{width:46,height:46,opacity:text.trim()?1:0.48}]}>
         <Feather name="plus" color="white" size={22}/>
       </Pressable>

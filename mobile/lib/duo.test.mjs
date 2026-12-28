@@ -94,3 +94,17 @@ test('pliure physique et navigation sous la zone système du Duo',()=>{
   assert.equal(bookPanes(466,678,1,0,84),null);
   assert.equal(bookPanes(948,666,1.5,0,84),null);
 });
+
+test('deux appareils fusionnent leurs listes, le produit libre Siri et une coche',()=>{
+ const ipad=add(empty,'Sopalin'), phone=add(empty,'Café');
+ const remote=project(ipad),sent=project(phone);
+ const union=merge(undefined,sent,remote);
+ const phoneNext=accept({...phone,sharing:{household:'maison'}},sent,union,'rev2');
+ const tabletNext=accept({...ipad,sharing:{household:'maison'}},remote,union,'rev2');
+ assert.deepEqual(project(phoneNext),project(tabletNext));
+ assert.equal(tabletNext.extras.length,2);
+ const checked={...tabletNext,lignePossedees:{'extra:siri-Sopalin':true}};
+ const merged=merge(union,project(add(phoneNext,'Pain')),project(checked));
+ assert.equal(merged.lignePossedees['extra:siri-Sopalin'],true);
+ assert.equal(Object.keys(merged.extras).length,3);
+});

@@ -1,3 +1,4 @@
+import { Coche } from './Coche';
 import { useEffect, useRef, useState } from 'react';
 import { Feuille } from './Feuille';
 import { AccessibilityInfo, ActivityIndicator, Platform, Pressable, StyleSheet, Text, View, findNodeHandle } from 'react-native';
@@ -80,7 +81,7 @@ export function EnvoiSheet({ visible, onFermer }: { visible: boolean; onFermer: 
      {DRIVES.map(d => { const coche = w.drives.includes(d.cle); return <Pressable key={d.cle} accessibilityRole="checkbox" accessibilityState={{ checked: coche, disabled: envoi }} aria-checked={coche} accessibilityLabel={d.nom} disabled={envoi} onPress={() => w.basculerDrive(d.cle)} style={({ pressed }) => [s.drive, coche && s.driveCoche, pressed && { opacity: .85 }]}>
       <View style={s.icone}><Feather name="shopping-bag" size={18} color={colors.accent} /></View>
       <View style={{ flex: 1 }}><Text style={ui.productName}>{d.nom}</Text><Text style={[ui.detail, { marginTop: 1 }]}>{d.site}</Text></View>
-      <View style={[s.case, coche && s.caseCochee]}>{coche && <Feather name="check" size={16} color={colors.accentContrast} />}</View>
+      <Coche checked={coche}/>
      </Pressable>; })}
      <Pressable accessibilityRole="button" accessibilityState={{ expanded: aide }} accessibilityLabel="Comment ? Voir comment l’extension remplit le panier" onPress={() => setAide(!aide)} style={s.info}>
       <Feather name="monitor" size={18} color={colors.textMuted} />

@@ -1,3 +1,4 @@
+import { Coche } from '../components/Coche';
 import { Choice } from '../components/Repere';
 import { instantaneHabitude } from '../lib/session-courses';
 import { RetourDuo } from '../components/RetourDuo';
@@ -164,7 +165,7 @@ export default function Favoris({tab=false}:{tab?:boolean}) {
             </MenuProduit>
             <Pressable accessibilityRole="button" accessibilityLabel={dansListe.has(x.id)?'Voir ma liste':'Ajouter '+x.name}
               onPress={()=>dansListe.has(x.id)?router.navigate('/ma-liste'):ajouterListe(x)} style={ui.iconButton}>
-              <Feather name={dansListe.has(x.id)?'check-circle':'plus-circle'} size={23} color={colors.accent}/>
+              {dansListe.has(x.id)?<Coche checked/>:<Feather name="plus-circle" size={23} color={colors.accent}/>}
             </Pressable>
             </View>)}</View>
         </View>)}

@@ -15,6 +15,20 @@ export type LigneMaison = LigneConsolidee & { owned: boolean; quantityKey?: stri
 // choice belongs to one recipe ingredient, never to the entire product.
 export const pantryKey = (recipe:string, ingredient:string) => `stock:${recipe}:${ingredient}`;
 
+// La fiche montre la même référence que la liste, même avant le choix manuel.
+function candidatsIngredient(ing:Recipe['ingredients'][number],produits:Product[],type:ReturnType<typeof normalizeProductType>){
+  return produits.filter(p=>p.id===ing.product_id || (type && p.product_type===type) ||
+    p.name.toLowerCase()===ing.name.toLowerCase())
+    .sort((a,b)=>Number(b.id===ing.product_id)-Number(a.id===ing.product_id));
+}
+
+export function produitIngredient(ing:Recipe['ingredients'][number],produits:Product[],choix:Etat['choixProduits']){
+  const type=normalizeProductType(ing.name);
+  const unit=quantiteNormalisee(ing.quantity_per_serving,ing.unit)?.famille??ing.unit;
+  const id=choix[`${type??ing.name.trim().toLowerCase()}::${unit}`];
+  return id?produits.find(p=>p.id===id):candidatsIngredient(ing,produits,type)[0];
+}
+
 export function listeMaison(e: Etat, recettes: Recipe[], produits: Product[]): LigneMaison[] {
   const lignes = new Map<string, LigneMaison>();
   const groupes = new Map<string, { nom: string; qty: number; unit: string; candidats: Product[]; sources: LigneConsolidee['sources']; rayon: string; ids: string[];
@@ -30,9 +44,7 @@ export function listeMaison(e: Etat, recettes: Recipe[], produits: Product[]): L
       const type = normalizeProductType(ing.name);
       const unit = normal?.famille ?? ing.unit;
       const key = `${type ?? ing.name.trim().toLowerCase()}::${unit}`;
-      const candidats = produits.filter(p => p.id === ing.product_id || (type && p.product_type === type) || p.name.toLowerCase() === ing.name.toLowerCase());
-      // Une liaison explicite est prioritaire sur une simple ressemblance de nom.
-      candidats.sort((a,b) => Number(b.id === ing.product_id) - Number(a.id === ing.product_id));
+      const candidats = candidatsIngredient(ing,produits,type);
       let g = groupes.get(key);
       const petite = estPetiteMesure(ing.unit);
       if (!g) { g = { nom: ing.name, qty: 0, unit, candidats, sources: [], rayon: ing.rayon, ids: [], petites: petite ? { qty: 0, unit: ing.unit.trim() } : null }; groupes.set(key,g); }

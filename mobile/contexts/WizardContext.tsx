@@ -65,6 +65,9 @@ const INITIAL: Etat = {
 type Contexte = Etat & {
   share: (household?:string)=>void;
   problem: boolean;
+  syncNow: ()=>void;
+  syncing: boolean;
+  lastSync?: number;
   demarrerSession: () => void;
   allerEtape: (etape: SessionStep) => void;
   validerManque: (key: string, quantity: number, productId?: string) => void;
@@ -122,7 +125,7 @@ export function WizardProvider({ children, userId }: { children: ReactNode; user
   const [etat, setEtat] = useState<Etat>(INITIAL);
   const [pret, setPret] = useState(!userId);
   const [stockagePret, setStockagePret] = useState(false);
-  const {share, problem}=useListePartagee(etat,setEtat,stockagePret);
+  const {share, problem, syncNow, syncing, lastSync}=useListePartagee(etat,setEtat,stockagePret);
   const [sauvegardeErreur, setSauvegardeErreur] = useState<string | null>(null);
   const ecritures = useRef(Promise.resolve());
   // Articles lus dans Rappels, cochés là-bas une fois enregistrés ici.
@@ -203,7 +206,7 @@ export function WizardProvider({ children, userId }: { children: ReactNode; user
     // Siri can run over the iPad kitchen view without a foreground transition.
     const timer = setInterval(() => {
       if (AppState.currentState === 'active') void readInbox().catch(() => {});
-    }, 10000);
+    }, 4000);
     return () => { actif = false; clearInterval(timer); listener.remove(); };
   }, [userId, stockagePret]);
   const modifierLigne = useCallback((key: string, n: number) => setEtat(e => ({ ...e, ligneQuantites: { ...e.ligneQuantites, [key]: Math.max(0, Math.ceil(n)) } })), []);
@@ -344,12 +347,12 @@ export function WizardProvider({ children, userId }: { children: ReactNode; user
   }, []);
 
   const valeur = useMemo<Contexte>(() => ({
-    ...etat, share, problem, demarrerSession, allerEtape, validerManque, rouvrirManque, oublierDistinct, accepterDoublon, declarerDistinct, pret, sauvegardeErreur, modifierLigne, restaurerLigne, possederLigne, ajouterProduitListe, deciderHabituel, annulerHabituel, retenirExtra, revoirHabitudes,
+    ...etat, share, problem, syncNow, syncing, lastSync, demarrerSession, allerEtape, validerManque, rouvrirManque, oublierDistinct, accepterDoublon, declarerDistinct, pret, sauvegardeErreur, modifierLigne, restaurerLigne, possederLigne, ajouterProduitListe, deciderHabituel, annulerHabituel, retenirExtra, revoirHabitudes,
     toggleRecette, setParts, marquerProduit, setQuantite,
     ajouterExtra, retirerExtra, choisirProduit, oublierChoixProduit, marquerVues, ajouterEnPlus, garderIngredient, basculerDrive, reinitialiser, retenirEnvoi,
     abandonnerSession, abandonEnAttente: avantAbandon !== null, annulerAbandon, oublierAbandon, voirReprise, annulerRepriseRappels, actualiserAjouts, compte: userId,
   }), [
-    etat, share, problem, demarrerSession, allerEtape, validerManque, rouvrirManque, oublierDistinct, accepterDoublon, declarerDistinct, pret, sauvegardeErreur, modifierLigne, restaurerLigne, possederLigne, ajouterProduitListe, deciderHabituel, annulerHabituel, retenirExtra, revoirHabitudes, toggleRecette, setParts, marquerProduit, setQuantite,
+    etat, share, problem, syncNow, syncing, lastSync, demarrerSession, allerEtape, validerManque, rouvrirManque, oublierDistinct, accepterDoublon, declarerDistinct, pret, sauvegardeErreur, modifierLigne, restaurerLigne, possederLigne, ajouterProduitListe, deciderHabituel, annulerHabituel, retenirExtra, revoirHabitudes, toggleRecette, setParts, marquerProduit, setQuantite,
     ajouterExtra, retirerExtra, choisirProduit, oublierChoixProduit, marquerVues, ajouterEnPlus, garderIngredient, basculerDrive, reinitialiser, retenirEnvoi,
     abandonnerSession, avantAbandon, annulerAbandon, oublierAbandon, voirReprise, annulerRepriseRappels, actualiserAjouts, userId,
   ]);

@@ -38,6 +38,12 @@ struct ProduitEntity: AppEntity {
     if #available(iOS 17.0, *) { return DisplayRepresentation(title: "\(nom)", synonyms: synonymes.map { "\($0)" }) }
     return DisplayRepresentation(title: "\(nom)")
   }
+  // A typed or dictated label can exist without a catalogue UUID.
+  static func free(_ text: String) -> ProduitEntity? {
+    let name = text.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !name.isEmpty, name.count <= 120 else { return nil }
+    return ProduitEntity(VoiceEntry(id: "libre:" + name, name: name, members: [], synonyms: []))
+  }
   let memberIDs: [String]
   init(_ p: VoiceEntry) {
     id = p.id
@@ -52,7 +58,11 @@ struct ProduitQuery: EntityStringQuery {
     try TableeStore.access(readOnly: true) { data in data.voiceEntries.map(ProduitEntity.init) }
   }
   func entities(for identifiers: [String]) async throws -> [ProduitEntity] {
-    try tous().filter { identifiers.contains($0.id) }
+    let entries = try tous()
+    return identifiers.compactMap { id in
+      if id.hasPrefix("libre:") { return ProduitEntity.free(String(id.dropFirst(6))) }
+      return entries.first { $0.id == id }
+    }
   }
   func suggestedEntities() async throws -> [ProduitEntity] { try tous() }
 
@@ -67,19 +77,19 @@ struct ProduitQuery: EntityStringQuery {
 
   func entities(matching texte: String) async throws -> [ProduitEntity] {
     let query = key(texte)
-    guard !query.isEmpty else { return [] }
+    guard let free = ProduitEntity.free(texte) else { return [] }
+    if query.isEmpty { return [free] }
     let entries = try tous()
     let named = entries.filter { key($0.nom) == query }
-    if !named.isEmpty { return named }
+    if !named.isEmpty { return named.count == 1 ? named : [free] }
     let types = entries.filter { $0.synonymes.map(key).contains(query) }
-    if !types.isEmpty { return types }
-    return entries.filter { p in ([p.nom] + p.synonymes).contains { key($0).contains(query) } }
+    return types.count == 1 ? types : [free]
   }
 }
 
 struct AjouterProduitIntent: AppIntent {
   static var title: LocalizedStringResource = "Ajouter un de mes produits"
-  static var description = IntentDescription("Ajoute un produit de « Mes produits » à ta liste de courses.")
+  static var description = IntentDescription("Ajoute un article, même sans fiche produit.")
   static var openAppWhenRun = false
   static var authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
   @Parameter(title: "Produit", requestValueDialog: "Quel produit te manque ?") var produit: ProduitEntity
@@ -92,6 +102,12 @@ struct AjouterProduitIntent: AppIntent {
     let selection = produit
     let n = quantite
     let count = try TableeStore.access { data -> Int in
+      if data.account == account, selection.id == "libre:" + selection.nom,
+         let free = ProduitEntity.free(selection.nom) {
+        data.pending.append(TableeMissing(id: UUID().uuidString, name: free.nom, quantity: n,
+          source: "siri", createdAt: ISO8601DateFormatter().string(from: Date())))
+        return 1
+      }
       guard data.account == account,
             let entry = data.voiceEntries.first(where: { $0.id == selection.id }),
             !entry.members.isEmpty,

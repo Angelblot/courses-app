@@ -5,7 +5,7 @@ import type { Product } from '../stores/products';
 import type { Recipe } from '../stores/recipes';
 import { nouveauxAjouts } from './ajouts-quotidiens.ts';
 import { listeMaison } from './liste-maison.ts';
-import { referencePourNom, references, type ProduitClasse } from './references.ts';
+import { phraseSiri, referencePourNom, references, type ProduitClasse } from './references.ts';
 
 export function widgetProducts(state: Etat, products: Product[], recipes: Recipe[]) {
   const inList = new Set(listeMaison(state, recipes, products).filter(l => !l.owned).map(l => l.product_id));
@@ -55,7 +55,14 @@ export function rattacherSiri(state: Etat, produits: ProduitClasse[]): Etat {
   for (const [key, m] of Object.entries(state.manques ?? {})) {
     if (!(key.startsWith('extra:siri-') || key.startsWith('extra:rappel-')) || m.valide) continue;
     const explicit=key.startsWith('extra:siri-') ? phrases.get(cleSiri(m.name)) : undefined;
-    const fallback=referencePourNom(m.name,produits);
+    // Ne jamais remplacer une dictée libre par une marque sur un simple
+    // rapprochement de catégorie, surtout si plusieurs articles correspondent.
+    const normalize=(text:string)=>cleSiri(text).replace(/s$/,'');
+    const exact=references(produits).filter(p=>
+      phraseSiri(p.name)===phraseSiri(m.name) ||
+      (!p.siri_sans_type && p.product_type && normalize(p.product_type)===normalize(m.name)));
+    const fallback=key.startsWith('extra:rappel-') ? referencePourNom(m.name,produits)
+      : exact.length===1 ? exact[0] : undefined;
     const targets=explicit?.items ?? (fallback?[fallback]:[]);
     if(!targets.length)continue;
     const extra = state.extras.find(x => `extra:${x.id}` === key);

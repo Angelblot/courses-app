@@ -15,11 +15,26 @@ import { LiaisonRappels } from '../components/LiaisonRappels';
 /** Mode d'emploi de Siri et du widget, ouvert depuis Réglages. */
 export default function Siri() {
   const w = useWizard();
-  const {foyer} = useFoyer();
+  const {foyer,erreur,recharger} = useFoyer();
   const retour = () => { if (router.canGoBack()) router.back(); else router.dismissTo('/compte'); };
   return <SafeAreaView edges={['top','left','right']} style={ui.screen}>
     <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.corps}>
       <Head title="Siri et widget" back onBack={retour} avatar={false} />
+      <View style={s.carte}>
+        <Text style={ui.productName}>Liste du foyer</Text>
+        <Text style={s.texte}>Sur ton iPad, ajoute le widget Courses « Ma liste · Cuisine » en très grand format. Touche-le pour retrouver tous les rayons et cocher tes achats.</Text>
+        <Text style={s.texte}>Active le partage sur l’iPad et l’iPhone avec le même foyer. Les deux listes seront fusionnées. Après une dictée Siri, ouvre Courses sur l’appareil qui a reçu la demande pour la transmettre.</Text>
+        {!!erreur&&<><Text style={ui.error}>{erreur}</Text><Action secondary onPress={recharger}>Recharger le foyer</Action></>}
+        {w.sharing ? <>
+          <Text style={w.problem?ui.error:ui.detail}>{w.problem?'Synchronisation en attente. Tes changements restent sur cet appareil.':w.sharing.revision?'Partage du foyer activé.':'Connexion au foyer…'}</Text>
+          <Action disabled={w.syncing} onPress={w.syncNow}>{w.syncing?'Synchronisation…':'Synchroniser maintenant'}</Action>
+          <Action secondary onPress={()=>w.share()}>Désactiver sur cet appareil</Action>
+        </> : <Action secondary disabled={!foyer} onPress={()=>{
+          if(foyer)Alert.alert('Partager avec '+foyer.name+' ?',
+            'La liste de cet appareil, les repas, les quantités et les ajouts Siri ou Rappels seront fusionnés avec la liste du foyer. Ses membres pourront les lire, les modifier et les vider. Active le partage sur chaque appareil.',
+            [{text:'Annuler',style:'cancel'},{text:'Partager',onPress:()=>w.share(foyer.id)}]);
+        }}>Partager la liste avec le foyer</Action>}
+      </View>
       <Repere icon="mic" title="« Siri, ajoute du café dans Courses »" detail="Dis directement le nom enregistré. Pour plusieurs cafés, choisis les produits ci-dessous."/>
       <PhrasesSiri/>
       <Action secondary onPress={()=>router.navigate('/cuisine')}>Ouvrir l’écran Cuisine</Action>
@@ -27,21 +42,8 @@ export default function Siri() {
         <View style={s.tete}><View style={[s.pastille, { backgroundColor: '#6E4F9A' }]}><Feather name="mic" size={17} color="#FFFFFF" /></View><Text style={ui.productName}>1 · Essayer une phrase</Text></View>
         {nativeInbox ? <>
           <Text style={s.texte}>Dis « Ajoute crème fraîche dans Courses » : ça marche en une phrase pour tes produits et les phrases retenues dans leur fiche.</Text>
-          <Text style={[s.texte, s.discret]}>Pour un produit nouveau : « Ajoute un produit dans Courses », Siri te demande lequel.</Text>
+          <Text style={[s.texte, s.discret]}>Un produit inconnu peut rester en texte libre. Si Siri affiche le catalogue, dis « Note un manque dans Courses », puis dicte le nom et confirme. Tu pourras choisir une référence plus tard.</Text>
         </> : <Text style={s.texte}>Siri est disponible dans la version iPhone et iPad, avec les raccourcis natifs. Il ne fonctionne pas dans cet aperçu web ni dans Expo Go.</Text>}
-      </View>
-      <View style={s.carte}>
-        <Text style={ui.productName}>2 · Widget et partage</Text>
-        <Text style={s.texte}>Sur ton iPad, ajoute le widget Courses « Ma liste · Cuisine » en très grand format. Touche-le pour retrouver tous les rayons et cocher tes achats.</Text>
-        <Text style={s.texte}>Siri peut ajouter un produit au widget local. Ouvre Courses sur chaque appareil pour synchroniser la liste du foyer.</Text>
-        {w.sharing ? <>
-          <Text style={w.problem?ui.error:ui.detail}>{w.problem?'Synchronisation en attente. Tes changements restent sur cet appareil.':w.sharing.revision?'Partage du foyer activé.':'Connexion au foyer…'}</Text>
-          <Action secondary onPress={()=>w.share()}>Désactiver sur cet appareil</Action>
-        </> : <Action secondary disabled={!foyer} onPress={()=>{
-          if(foyer)Alert.alert('Partager avec '+foyer.name+' ?',
-            'La liste de cet appareil, les repas, les quantités et les ajouts Siri ou Rappels seront fusionnés avec la liste du foyer. Ses membres pourront les lire, les modifier et les vider. Active le partage sur chaque appareil.',
-            [{text:'Annuler',style:'cancel'},{text:'Partager',onPress:()=>w.share(foyer.id)}]);
-        }}>Partager la liste avec le foyer</Action>}
       </View>
       <LiaisonRappels />
       <View style={s.carte}>

@@ -90,3 +90,11 @@ test("une durée absente ou nulle ne s'affiche pas", () => {
   assert.equal(formatDuree(0), null);
   assert.equal(formatDuree(-5), null);
 });
+
+import {collectionsRepas} from './recettes-affichage.ts';
+test('classement par durée, recherche par ingrédient et tri alphabétique',()=>{
+ const rows=['Toast','Pâtes','Curry','Bol'].map((name,i)=>({name,ingredients:[{name:'Crème'}],prep_minutes:[15,30,40,null][i]}));
+ assert.equal(collectionsRepas(rows,'',false,false).length,4);
+ assert.deepEqual(collectionsRepas(rows,'creme',true,true)[0].items.map(r=>r.name),['Pâtes','Toast']);
+ assert.deepEqual(collectionsRepas(rows,'pates creme',false,true)[0].items.map(r=>r.name),['Pâtes']);
+});

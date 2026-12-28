@@ -1,3 +1,4 @@
+import { Coche } from './Coche';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -83,7 +84,7 @@ export function ActualiserSheet({ produit, visible, onFermer, onApplique }: {
             return <Pressable key={d.champ} accessibilityRole="checkbox" accessibilityState={{ checked: coche }}
               accessibilityLabel={`${d.libelle} : ${d.avant ?? 'vide'}, devient ${d.apres}${d.raison ? `. ${d.raison}` : ''}`}
               onPress={() => basculer(d.champ)} style={[s.ligne, i > 0 && s.separe]}>
-              <View style={[s.case, coche && s.caseCochee]}>{coche && <Feather name="check" size={14} color={colors.accentContrast} />}</View>
+              <Coche checked={coche}/>
               <View style={{ flex: 1 }}>
                 <Text style={s.cle}>{d.libelle}</Text>
                 {d.champ === 'image_url'

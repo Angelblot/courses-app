@@ -1,8 +1,9 @@
+import { collectionsRepas, minutesRecette } from '../../../lib/recettes-affichage';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Choice } from '../../../components/Repere';
 import { FicheRecette } from './[id]/index';
 import { mealGrid, bookPanes } from '../../../lib/duo';
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 import { ActivityIndicator, BackHandler, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router, useFocusEffect } from 'expo-router';
@@ -38,7 +39,7 @@ function ChoixRepas({session=false}:{session?:boolean}){
  return <SafeAreaView edges={session?['left','right']:['top','left','right']} style={ui.screen}><ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={ui.content}>
  <Head title="Choisir les repas" avatar={false}/>
  {seuls&&<View style={ui.sectionRow}><Text style={ui.productName}>{choisis.length} repas choisi{choisis.length>1?'s':''}</Text><Pressable accessibilityRole="button" onPress={()=>setSeuls(false)} style={ui.iconButton}><Text style={ui.link}>Tout voir</Text></Pressable></View>}
- <TextInput value={query} onChangeText={setQuery} style={ui.input} placeholder="Une recette, une envie…" accessibilityLabel="Chercher une recette"/>
+ <TextInput value={query} onChangeText={setQuery} style={ui.input} placeholder="Recette ou ingrédient…" accessibilityLabel="Chercher une recette"/>
  {!seuls&&<View style={ui.sectionRow}><Pressable accessibilityRole="checkbox" accessibilityState={{checked:rapides}} aria-checked={rapides} onPress={()=>setRapides(!rapides)} style={{minHeight:44,padding:12,borderRadius:22,backgroundColor:rapides?colors.accent:colors.accentSoft,borderWidth:1,borderColor:rapides?colors.accent:colors.traitControle}}><Text style={{color:rapides?'white':'#48613A'}}>30 min ou moins</Text></Pressable><Text style={ui.detail}>{recettes.length} recette{recettes.length>1?'s':''}</Text></View>}
  {r.chargement&&<ActivityIndicator/>}{r.erreur&&<><Text style={ui.error}>{r.erreur}</Text><Action secondary onPress={r.recharger}>Réessayer</Action></>}
  <View style={{flexDirection:'row',flexWrap:'wrap',gap:10}}>{recettes.map(rec=>{const parts=w.selectedRecipes[rec.id],temps=(rec.prep_minutes??0)+(rec.cook_minutes??0);return <View key={rec.id} style={[t.tuile,tuile]}>
@@ -104,8 +105,13 @@ function Bibliotheque({compte}:{compte:string|null}){
  const [selected,select]=useState<string|null>(null);
  const [query,setQuery]=useState(''),[rapides,setRapides]=useState(false),[ajout,setAjout]=useState(false);
  useFocusEffect(useCallback(()=>{r.recharger();},[r.recharger]));
- const recettes=r.recettes.filter(rec=>{const temps=(rec.prep_minutes??0)+(rec.cook_minutes??0);return (mode==='all'||(mode==='planned'?!!w.selectedRecipes[rec.id]:favorites?.includes(rec.id)))&&rec.name.toLowerCase().includes(query.toLowerCase())&&(!rapides||(temps>0&&temps<=30));});
- const colonnes=(panes?.first??(width-left-right))>=360&&fontScale<1.4&&recettes.length>1?2:1;
+ const [az,setAz]=useState(false);
+ const groups=collectionsRepas(r.recettes.filter(rec=>mode==='all'||(mode==='planned'?
+   !!w.selectedRecipes[rec.id]:favorites?.includes(rec.id))),query,rapides,az);
+ const recettes=groups.flatMap(g=>g.items);
+ const pin=height>=560&&fontScale<=1.2;
+ const scroll=useRef<ScrollView>(null);
+ useEffect(()=>{scroll.current?.scrollTo({y:0,animated:false});},[mode,query,rapides,az]);
  const vide=!r.chargement&&!r.erreur&&r.recettes.length===0;
  const plus=<Pressable accessibilityRole="button" accessibilityLabel="Ajouter une recette" onPress={()=>setAjout(true)} style={ui.avatar}><Feather name="plus" size={24} color="white"/></Pressable>;
  const current=recettes.find(x=>x.id===selected)??(wide?recettes[0]:undefined);
@@ -116,34 +122,56 @@ function Bibliotheque({compte}:{compte:string|null}){
    return ()=>sub.remove();
  },[wide,current]));
  return <SafeAreaView edges={['top','left','right']} style={[ui.screen,{flexDirection:'row'}]}>
- <ScrollView style={{...(wide?{width:panes?.first,flexGrow:0,flexShrink:0}:{flex:1}),display:!wide&&current?'none':'flex'}} keyboardShouldPersistTaps="handled" contentContainerStyle={ui.content}>
-  <Head title="Mes recettes" action={plus}/>
+ <ScrollView ref={scroll} stickyHeaderIndices={pin?[0]:[]} style={{...(wide?{width:panes?.first,flexGrow:0,flexShrink:0}:{flex:1}),display:!wide&&current?'none':'flex'}} keyboardShouldPersistTaps="handled" contentContainerStyle={[ui.content,{paddingTop:0,paddingHorizontal:16}]}>
+  <View style={{backgroundColor:colors.bg,gap:10,paddingTop:12,paddingBottom:6}}>
+  <View style={ui.sectionRow}><Text style={[ui.title,{flex:1}]} accessibilityRole="header">Mes recettes</Text>{plus}</View>
   {!vide&&<View style={c.recherche}>
-   <View style={c.champ}><Feather name="search" size={17} color={colors.textMuted}/><TextInput value={query} onChangeText={setQuery} style={c.saisie} placeholder="Une recette, une envie…" placeholderTextColor={colors.textMuted} accessibilityLabel="Chercher une recette" returnKeyType="search"/></View>
+   <View style={c.champ}><Feather name="search" size={17} color={colors.textMuted}/><TextInput value={query} onChangeText={setQuery} style={c.saisie} placeholder="Recette ou ingrédient…" placeholderTextColor={colors.textMuted} accessibilityLabel="Chercher une recette" returnKeyType="search"/></View>
    <Pressable accessibilityRole="checkbox" accessibilityState={{checked:rapides}} aria-checked={rapides} accessibilityLabel="30 minutes ou moins" onPress={()=>setRapides(!rapides)} style={[c.filtre,rapides&&c.filtreActif]}><Feather name="clock" size={15} color={rapides?'white':colors.accent}/><Text style={[c.filtreTexte,rapides&&{color:'white'}]}>30 min</Text></Pressable>
   </View>}
-  {!vide&&<View style={{flexDirection:'row',gap:8,flexWrap:'wrap'}}>
+  {!vide&&<ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{gap:6}}>
     <Choice title="Toutes" selected={mode==='all'} press={()=>setMode('all')}/>
     {favorites&&<Choice title="Favoris" selected={mode==='favorites'} press={()=>setMode('favorites')}/>}
     <Choice title={`Mes repas · ${r.recettes.filter(rec=>w.selectedRecipes[rec.id]).length}`} selected={mode==='planned'} press={()=>setMode('planned')}/>
-  </View>}
+    <Choice title="A → Z" selected={az} press={()=>setAz(v=>!v)}/>
+  </ScrollView>}
+  </View>
   {!!failure&&<Text accessibilityLiveRegion="polite" style={ui.error}>{failure}</Text>}
   {r.chargement&&!r.recettes.length&&<ActivityIndicator/>}
   {r.erreur&&<><Text style={ui.error}>{r.erreur}</Text><Action secondary onPress={r.recharger}>Réessayer</Action></>}
   {vide&&<View style={[ui.notice,{gap:10}]}><Text style={ui.productName}>Ta collection commence ici</Text><Text style={ui.subtitle}>Photographie une fiche, colle le lien d'une recette ou écris-la à la main.</Text><Action onPress={()=>setAjout(true)}>Ajouter une recette</Action></View>}
-  <View style={c.grille}>{recettes.map(rec=>{const temps=(rec.prep_minutes??0)+(rec.cook_minutes??0);const favorite=!!favorites?.includes(rec.id);
-   return <View key={rec.id} style={[c.carte,{width:colonnes===2?'48%':'100%'}]}>
-   <Pressable accessibilityRole="button" accessibilityLabel={`Voir la recette ${rec.name}`} onPress={()=>select(rec.id)} style={({pressed})=>[{flexGrow:1},current?.id===rec.id&&{borderWidth:2,borderColor:colors.accent,borderRadius:14},pressed&&{opacity:.85}]}>
-   <Photo recipe name={rec.name} url={rec.image_url} style={{width:'100%',height:colonnes===2?135:175,borderRadius:0}}/>
-   <View style={[c.corps,{flex:1,justifyContent:"space-between"}]}><Text style={ui.productName} numberOfLines={2}>{rec.name}</Text>{!!w.selectedRecipes[rec.id]&&<Text style={ui.link}>Prévu · {w.selectedRecipes[rec.id]} pers.</Text>}{temps>0&&<View style={ui.row}><Feather name="clock" size={13} color={colors.textMuted}/><Text style={ui.detail}>{temps} min</Text></View>}</View>
-  </Pressable>
-  {favorites&&<Pressable accessibilityRole="button" accessibilityState={{selected:favorite,disabled:saving}}
-    accessibilityLabel={(favorite?'Retirer des favoris, ':'Ajouter aux favoris, ')+rec.name}
-    disabled={saving} onPress={()=>void toggle(rec.id)}
-    style={[ui.iconButton,{position:'absolute',top:6,right:6,borderRadius:22,backgroundColor:favorite?colors.accent:colors.surface}]}>
-    <Feather name="heart" size={21} color={favorite?'white':colors.accent}/>
-  </Pressable>}
-  </View>})}</View>
+  {groups.map(group=><View key={group.title} style={{gap:10}}>
+    <View style={ui.sectionRow}>
+      <Text accessibilityRole="header" style={[ui.section,{flex:1}]}>{group.title}</Text>
+      <Text style={ui.detail}>{group.items.length}</Text>
+    </View>
+    {group.items.map((rec,index)=>{
+      const favorite=!!favorites?.includes(rec.id), active=current?.id===rec.id;
+      const hero=index===0&&!!rec.image_url&&fontScale<=1.2;
+      const minutes=minutesRecette(rec),parts=w.selectedRecipes[rec.id];
+      const info=[minutes?minutes+' min':'',rec.ingredients.length+' ingr.',parts?'Prévu · '+parts+' pers.':''].filter(Boolean).join('  ·  ');
+      return <View key={rec.id} style={[c.carte,active&&{backgroundColor:colors.accentSoft}]}>
+        <Pressable accessibilityRole="button" accessibilityState={{selected:active}} accessibilityLabel={'Voir la recette '+rec.name+', '+info}
+          onPress={()=>select(rec.id)} style={({pressed})=>[hero?{minHeight:184,justifyContent:'flex-end'}:{flexDirection:'row',alignItems:'center',padding:8,gap:12,paddingRight:favorites?54:10},pressed&&{opacity:.83}]}>
+          {hero?<View style={StyleSheet.absoluteFill} pointerEvents="none">
+            <Photo recipe name={rec.name} url={rec.image_url} style={t.photo}/>
+            <View style={[t.voile,{height:'90%'}]}>{VOILE.map((o,k)=><View key={k} style={{flex:1,backgroundColor:`rgba(12,26,10,${Math.min(.94,o*1.6)})`}}/>)}</View>
+          </View>:<Photo recipe name={rec.name} url={rec.image_url} style={{width:76,height:76,borderRadius:14}}/>}
+          <View style={hero?{padding:16,paddingTop:64,gap:6}:{flex:1,gap:6}}>
+            <Text numberOfLines={2} style={hero?{color:'white',fontWeight:'700',fontSize:23}:ui.productName}>{rec.name}</Text>
+            <Text style={hero?{color:'white',fontSize:14,fontWeight:'600'}:ui.detail}>{info}</Text>
+          </View>
+        </Pressable>
+        {active&&<View pointerEvents="none" style={[StyleSheet.absoluteFill,{borderRadius:18,borderWidth:3,borderColor:colors.accent}]}/>}
+        {favorites&&<Pressable accessibilityRole="button" accessibilityState={{selected:favorite,disabled:saving}}
+          accessibilityLabel={(favorite?'Retirer des favoris, ':'Ajouter aux favoris, ')+rec.name}
+          disabled={saving} onPress={()=>void toggle(rec.id)}
+          style={[ui.iconButton,{position:'absolute',top:hero?10:24,right:8,borderRadius:22,backgroundColor:favorite?colors.accent:colors.surface}]}>
+          <Feather name="heart" size={20} color={favorite?'white':colors.accent}/>
+        </Pressable>}
+      </View>;
+    })}
+  </View>)}
   {!r.chargement&&!r.erreur&&!vide&&!recettes.length&&<View style={ui.notice}><Text style={ui.productName}>Aucune recette trouvée</Text><Text style={ui.subtitle}>{mode==='favorites'?'Touche le cœur d’une recette pour la retrouver ici.':'Essaie un autre nom ou enlève les filtres.'}</Text><Action secondary onPress={()=>{setQuery('');setRapides(false);setMode('all');}}>Voir toutes les recettes</Action></View>}
  </ScrollView>
  {current&&<View style={{flex:1,borderLeftWidth:wide?1:0,borderColor:colors.border}}>
@@ -190,6 +218,6 @@ const c=StyleSheet.create({
  filtreActif:{backgroundColor:colors.accent,borderColor:colors.accent},
  filtreTexte:{fontSize:14,fontWeight:'600',color:colors.accent},
  grille:{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between',rowGap:12},
- carte:{backgroundColor:colors.surface,borderRadius:14,overflow:'hidden'},
+ carte:{backgroundColor:colors.surface,borderRadius:18,overflow:'hidden'},
  corps:{padding:12,gap:6},
 });

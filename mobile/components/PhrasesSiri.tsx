@@ -1,3 +1,4 @@
+import { Coche } from './Coche';
 import { useState } from 'react';
 import { Alert, Pressable, Text, TextInput, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
@@ -58,7 +59,7 @@ export function PhrasesSiri() {
             if(checked)next.delete(p.id);else next.add(p.id);
             setDraft(next);setMessage('');
           }} style={[ui.row,{minHeight:52}]}>
-          <Feather name={checked?'check-circle':'circle'} size={22} color={colors.accent}/>
+          <Coche checked={checked}/>
           <Photo name={p.name} url={p.image_url} style={{width:40,height:40}}/>
           <View style={{flex:1}}><Text style={ui.productName}>{p.name}</Text>
             {!!p.brand&&<Text style={ui.detail}>{p.brand}</Text>}</View>

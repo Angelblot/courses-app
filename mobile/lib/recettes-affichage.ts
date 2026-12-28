@@ -80,3 +80,27 @@ export function formatDuree(minutes: number | null | undefined): string | null {
   const reste = m % 60;
   return reste === 0 ? `${heures} h` : `${heures} h ${String(reste).padStart(2, '0')}`;
 }
+
+type CarteRecette = {
+  name:string; ingredients:{name:string}[]; prep_minutes?:number|null; cook_minutes?:number|null;
+};
+export function minutesRecette(r:CarteRecette){
+  return (r.prep_minutes??0)+(r.cook_minutes??0);
+}
+
+export function collectionsRepas<R extends CarteRecette>(rows:R[],query:string,rapides:boolean,az:boolean) {
+  const clean=(s:string)=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/œ/g,'oe');
+  const words=clean(query).trim().split(/\s+/);
+  const titles=az?['De A à Z']:['En 15 min ou moins','De 16 à 30 min','Plus de 30 min','Sans durée indiquée'];
+  const groups=titles.map(title=>({title,items:[] as R[]}));
+  for(const rec of rows){
+    const t=minutesRecette(rec);
+    if(rapides&&(!t||t>30))continue;
+    const haystack=clean([rec.name,...rec.ingredients.map(i=>i.name)].join(' '));
+    if(!words.every(word=>haystack.includes(word)))continue;
+    groups[az?0:!t?3:t<=15?0:t<=30?1:2].items.push(rec);
+  }
+  for(const group of groups)group.items.sort((a,b)=>
+    (!az&&minutesRecette(a)-minutesRecette(b))||a.name.localeCompare(b.name,'fr'));
+  return groups.filter(g=>g.items.length);
+}

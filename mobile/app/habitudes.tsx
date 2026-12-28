@@ -1,3 +1,4 @@
+import { Coche } from '../components/Coche';
 import { Repere } from '../components/Repere';
 import { RetourDuo } from '../components/RetourDuo';
 import { instantaneHabitude, manqueActif, type InstantaneHabitude } from '../lib/session-courses';
@@ -87,9 +88,9 @@ export default function Habitudes({session=false}:{session?:boolean}){
   <Pressable accessibilityRole="checkbox" accessibilityState={{checked:pris}} aria-checked={pris} accessibilityLabel={x.name} onPress={()=>basculer(x.id)} {...appuiLongFiche(x)} style={[ui.row,{flex:1,minHeight:52}]}>
    <Photo name={x.name} url={x.image_url} style={h.photo}/>
    <View style={{flex:1}}><Text style={ui.productName}>{x.name}</Text>{!!detail&&<Text style={[ui.detail,{marginTop:1}]}>{detail}</Text>}</View>
-   {!pris&&<View style={h.case}/>}
+   {!pris&&<Coche checked={false}/>}
   </Pressable>
-  {pris&&<View style={[ui.row,{gap:4}]}><View style={ui.counter}><Pressable accessibilityRole="button" accessibilityLabel={`Diminuer ${x.name}`} style={ui.iconButton} onPress={()=>q>1?quantite(x.id,q-1):basculer(x.id)}><Text style={ui.title}>−</Text></Pressable><Text style={ui.num}>{q}</Text><Pressable accessibilityRole="button" accessibilityLabel={`Augmenter ${x.name}`} style={ui.iconButton} onPress={()=>quantite(x.id,q+1)}><Text style={ui.title}>+</Text></Pressable></View><Pressable accessibilityRole="button" accessibilityLabel={`Ne plus acheter ${x.name}`} onPress={()=>basculer(x.id)} style={h.cible}><View style={[h.case,h.caseOn]}><Feather name="check" size={16} color={colors.accentContrast}/></View></Pressable></View>}
+  {pris&&<View style={[ui.row,{gap:4}]}><View style={ui.counter}><Pressable accessibilityRole="button" accessibilityLabel={`Diminuer ${x.name}`} style={ui.iconButton} onPress={()=>q>1?quantite(x.id,q-1):basculer(x.id)}><Text style={ui.title}>−</Text></Pressable><Text style={ui.num}>{q}</Text><Pressable accessibilityRole="button" accessibilityLabel={`Augmenter ${x.name}`} style={ui.iconButton} onPress={()=>quantite(x.id,q+1)}><Text style={ui.title}>+</Text></Pressable></View><Pressable accessibilityRole="button" accessibilityLabel={`Ne plus acheter ${x.name}`} onPress={()=>basculer(x.id)} style={h.cible}><Coche checked/></Pressable></View>}
  </View>;
  };
 
@@ -152,14 +153,14 @@ function LigneRepas({ligne,nom,image,appui,onVue,dansCarte=false,recette}:{ligne
    <View style={{flex:1}}><Text style={ui.productName} numberOfLines={2}>{nom}</Text>{pris&&plus>0&&<Text style={h.enPlus}>+{plus} en plus des repas</Text>}</View>
   </Pressable>
   {pris&&compteur}
-  <Pressable accessibilityElementsHidden importantForAccessibility="no-hide-descendants" onPress={basculer} style={h.cible}><View style={[h.case,pris&&h.caseOn]}>{pris&&<Feather name="check" size={16} color={colors.accentContrast}/>}</View></Pressable>
+  <Pressable accessibilityElementsHidden importantForAccessibility="no-hide-descendants" onPress={basculer} style={h.cible}><Coche checked={pris}/></Pressable>
  </View>;
  // Deux étages : le nom en entier en haut, la part des repas et le compteur dessous.
  return <View style={dansCarte?h.ligneCarte:[h.ligneRepas,pris&&h.ligneOn]}>
   <Pressable accessibilityRole="checkbox" accessibilityState={{checked:pris}} aria-checked={pris} accessibilityLabel={`${nom}. ${origine}`} onPress={basculer} {...appui} style={[ui.row,{minHeight:52}]}>
    <Photo name={nom} url={image} style={h.photo}/>
    <View style={{flex:1}}><Text style={ui.productName} numberOfLines={2}>{nom}</Text>{!pris&&!!origine&&<Text style={[ui.detail,{marginTop:1},repas>0&&!dansCarte&&h.repas]} numberOfLines={2}>{origine}</Text>}</View>
-   <View style={[h.case,pris&&h.caseOn]}>{pris&&<Feather name="check" size={16} color={colors.accentContrast}/>}</View>
+   <Coche checked={pris}/>
   </Pressable>
   {pris&&<View style={h.dessous}>
    <Text style={[ui.detail,{flex:1,marginTop:0},repas>0&&!dansCarte&&h.repas]} numberOfLines={2}>{origine}</Text>

@@ -1,3 +1,5 @@
+import { AssocierSiri } from './AssocierSiri';
+import { Coche } from './Coche';
 import { RetourDuo } from './RetourDuo';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
@@ -28,6 +30,8 @@ export default function ListeCuisine({kitchen=false}:{kitchen?:boolean}){
   const meals=maison.r.recettes.filter(x=>w.selectedRecipes[x.id]>0);
   const [taken,setTaken]=useState(false);
   const undo=useAnnulation();
+  const [linkKey,setLinkKey]=useState<string|null>(null);
+  const target=lignes.find(l=>l.key===linkKey);
   const {width,height,fontScale}=useWindowDimensions();
   const {left,right,top,bottom}=useSafeAreaInsets();
   const pinHeader=height-top-bottom>=480 && fontScale<1.4;
@@ -64,7 +68,15 @@ export default function ListeCuisine({kitchen=false}:{kitchen?:boolean}){
         </Pressable>
       </View>
       {!empty&&!kitchen&&<Progression total={lignes.length} remaining={acheter.length}/>}
-      {w.sharing&&w.problem&&<Text style={ui.error}>Partage en attente · Liste locale</Text>}
+      <Pressable accessibilityRole="button" onPress={()=>w.sharing?w.syncNow():router.push('/siri')}
+        style={[ui.row,{minHeight:44}]}>
+        <Feather name={w.sharing?'refresh-cw':'smartphone'} size={17} color={colors.accent}/>
+        <Text style={[w.problem?ui.error:ui.link,{flex:1}]}>{!w.sharing?'Sur cet appareil · Partager avec le foyer':
+          w.problem?'Synchronisation en attente · Réessayer':
+          w.lastSync?'Foyer · Dernière synchro à '+new Date(w.lastSync).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}):
+          w.syncing?'Connexion au foyer…':'Synchroniser le foyer'}</Text>
+        <Feather name="chevron-right" size={16} color={colors.accent}/>
+      </Pressable>
       {!empty&&!kitchen&&<View style={ui.row}>
         {['À prendre','Déjà pris'].map((title,i)=><Pressable key={title} accessibilityRole="tab"
           accessibilityState={{selected:taken===!!i}} onPress={()=>setTaken(!!i)}
@@ -105,13 +117,13 @@ export default function ListeCuisine({kitchen=false}:{kitchen?:boolean}){
         {groups.map(group=><View key={group.cle} style={{width:columns===3?'32%':columns===2?'49%':'100%',gap:8}}>
           <Text accessibilityRole="header" style={ui.section}>{group.label}  <Text style={ui.detail}>{group.items.length}</Text></Text>
           <View style={styles.card}>
-            {group.items.map((l,i)=><View key={l.key} style={[styles.line,i>0&&styles.border]}>
+            {group.items.map((l,i)=><View key={l.key} style={i>0&&styles.border}><View style={styles.line}>
               <Pressable accessibilityRole="checkbox" accessibilityState={{checked:l.owned}}
               onPress={()=>{
                 w.possederLigne(l.key,!l.owned);
                 undo.proposer(l.owned?'Remis à prendre':'Produit coché',()=>w.possederLigne(l.key,l.owned));
               }} style={{flex:1,flexDirection:'row',alignItems:'center',gap:8,minHeight:kitchen?64:48}}>
-              <Feather name={taken?'check-circle':'circle'} size={24} color={colors.accent}/>
+              <Coche checked={taken}/>
               {(kitchen||width-left-right>410)&&<Photo name={l.name} url={p.produits.find(x=>x.id===l.product_id)?.image_url} style={{width:40,height:40}}/>}
               <View style={{flex:1}}>
                 <Text style={[ui.productName,kitchen&&{fontSize:20},taken&&{textDecorationLine:'line-through'}]}>{l.name}</Text>
@@ -130,6 +142,12 @@ export default function ListeCuisine({kitchen=false}:{kitchen?:boolean}){
                     </Pressable>
                   </View>)}
                 </View>}
+            </View>
+            {!taken&&l.key.startsWith('extra:')&&w.manques?.[l.key]&&
+              <Pressable accessibilityRole="button" accessibilityLabel={'Associer '+l.name+' à un produit'}
+                style={{minHeight:44,justifyContent:'center',paddingLeft:32}} onPress={()=>setLinkKey(l.key)}>
+                <Text style={ui.link}>Associer à un produit</Text>
+              </Pressable>}
             </View>)}
           </View>
         </View>)}
@@ -143,6 +161,14 @@ export default function ListeCuisine({kitchen=false}:{kitchen?:boolean}){
       {!empty&&<Action secondary onPress={()=>router.navigate('/recettes')}>Ajouter un repas</Action>}
     </ScrollView>}
     </View>
+    {target&&<AssocierSiri visible nom={target.name} produits={p.produits} onFermer={()=>setLinkKey(null)}
+      onNote={()=>{w.validerManque(target.key,target.totalQuantity);setLinkKey(null);}}
+      onAssocie={id=>{
+        const already=acheter.find(l=>l.product_id===id);
+        w.validerManque(target.key,Math.max(target.totalQuantity,already?.totalQuantity??0),id);
+        setLinkKey(null);
+        void p.recharger();
+      }}/>}
     {undo.toastPied}
   {kitchen&&<RetourDuo inset={false} onBack={()=>router.canGoBack()?router.back():router.replace('/')}/>}
   </SafeAreaView>;

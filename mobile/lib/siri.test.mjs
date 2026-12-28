@@ -36,3 +36,22 @@ test('modifier ou supprimer une association conserve les autres expressions',()=
     {id:id(0),phrases_siri:['arabica']},{id:id(2),phrases_siri:['café']}]);
   assert.equal(ecrirePhrase('cafe',new Set(),products).length,2);
 });
+
+test('Sopalin reste dans la liste sans fiche ni achat et peut être associé plus tard',()=>{
+ const pending={...receipt,name:'Sopalin'};
+ const imported=importerAjouts(state,[pending]);
+ const list=listeMaison(rattacherSiri(imported,products),[],products);
+ assert.equal(list.length,1);
+ assert.equal(list[0].name,'Sopalin');
+ assert.equal(list[0].product_id,null);
+ const linked=[{...products[2],name:'Essuie-tout',phrases_siri:['Sopalin']}];
+ const next=listeMaison(rattacherSiri(imported,linked),[],linked);
+ assert.equal(next.length,1);
+ assert.equal(next[0].product_id,id(2));
+});
+
+test('plusieurs articles du même type sans association ne choisissent pas arbitrairement une marque',()=>{
+ const catalogue=products.map(p=>({...p,phrases_siri:[]}));
+ const free=importerAjouts(state,[receipt]);
+ assert.equal(rattacherSiri(free,catalogue),free);
+});

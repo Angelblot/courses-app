@@ -8,25 +8,30 @@ export function useListePartagee(state:Etat, set:Dispatch<SetStateAction<Etat>>,
   const [problem,setProblem]=useState(false);
   const latest=useRef(state);
   const run=useRef<()=>void>(()=>{});
+  const [syncing,setSyncing]=useState(false);
+  const [lastSync,setLastSync]=useState<number>();
+  const syncNow=useCallback(()=>run.current(),[]);
   const household=state.sharing?.household;
   const share=useCallback((id?:string)=>{
-    setProblem(false);
+    setProblem(false);setSyncing(false);setLastSync(undefined);
     set(prev=>({...prev,sharing:id?{household:id}:undefined}));
   },[set]);
 
   useEffect(()=>{
     latest.current=state;
     if(!household||!ready)return;
-    const timer=setTimeout(()=>run.current(),750);
+    const timer=setTimeout(()=>run.current(),350);
     return ()=>clearTimeout(timer);
   },[state,household,ready]);
 
   useEffect(()=>{
     if(!household||!ready)return;
-    let active=true, busy=false;
+    let active=true, busy=false, queued=false;
     const controller=new AbortController();
     async function sync(){
-      if(!active||busy||AppState.currentState!=='active')return;
+      if(!active||AppState.currentState!=='active')return;
+      if(busy){queued=true;return;}
+      setSyncing(true);
       busy=true;
       try {
         const start=latest.current;
@@ -52,16 +57,20 @@ export function useListePartagee(state:Etat, set:Dispatch<SetStateAction<Etat>>,
           version=result.data.revision;
         }
         if(!active)return;
-        setProblem(false);
+        setProblem(false);setLastSync(Date.now());
         if(version!==revision)set(s=>s.sharing?.household===household?accept(s,sent,merged,version):s);
       } catch {
         if(active)setProblem(true);
-      } finally {busy=false;}
+      } finally {
+        busy=false;
+        if(active)setSyncing(false);
+        if(queued&&active){queued=false;void sync();}
+      }
     }
     run.current=sync;
-    const timer=setInterval(sync,15000);
+    const timer=setInterval(sync,6000);
     const sub=AppState.addEventListener('change',status=>{if(status==='active')void sync();});
-    return ()=>{active=false;controller.abort();clearInterval(timer);sub.remove();};
+    return ()=>{active=false;run.current=()=>{};controller.abort();clearInterval(timer);sub.remove();};
   },[household,ready,set]);
-  return {share,problem};
+  return {share,problem,syncNow,syncing,lastSync};
 }
