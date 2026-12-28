@@ -30,7 +30,9 @@ export function importerAjouts(state: Etat, pending: unknown): Etat {
   for (const item of items) {
     if (item.productID) {
       const id = item.productID;
-      next.manques[`produit:${id}`] = {name:item.name,source:item.source === 'siri' ? 'siri' : 'widget',valide:false};
+      const groupLabel = item.source === 'siri' && typeof item.groupLabel === 'string' ? item.groupLabel.trim() : '';
+      next.manques[`produit:${id}`] = {name:item.name,source:item.source === 'siri' ? 'siri' : 'widget',valide:false,
+        ...(groupLabel && groupLabel.length <= 120 ? {groupLabel} : {})};
       // An add from a stale widget must not double an item added in the app meanwhile.
       next.quotidien[id] = 'needed';
       next.quotidienQty[id] = Math.max(next.quotidienQty[id] ?? 0, item.quantity);
@@ -54,7 +56,8 @@ export function rattacherSiri(state: Etat, produits: ProduitClasse[]): Etat {
   const phrases=phrasesCatalogue(produits);
   for (const [key, m] of Object.entries(state.manques ?? {})) {
     if (!(key.startsWith('extra:siri-') || key.startsWith('extra:rappel-')) || m.valide) continue;
-    const explicit=key.startsWith('extra:siri-') ? phrases.get(cleSiri(m.name)) : undefined;
+    if (state.lignePossedees[key] || state.ligneQuantites[key] === 0) continue;
+    const explicit=phrases.get(cleSiri(m.name));
     // Ne jamais remplacer une dictée libre par une marque sur un simple
     // rapprochement de catégorie, surtout si plusieurs articles correspondent.
     const normalize=(text:string)=>cleSiri(text).replace(/s$/,'');
@@ -72,10 +75,11 @@ export function rattacherSiri(state: Etat, produits: ProduitClasse[]): Etat {
     delete manques[key];
     next.extras = next.extras.filter(x => `extra:${x.id}` !== key);
     if (next.derniereReprise?.cles.includes(key)) next.derniereReprise = { ...next.derniereReprise,
-      cles: next.derniereReprise.cles.flatMap(c => c===key?targets.map(p=>'produit:'+p.id):[c]) };
+      cles: next.derniereReprise.cles.flatMap(c => c===key?targets.filter(p=>!state.quotidien[p.id]).map(p=>'produit:'+p.id):[c]) };
     for(const ref of targets) {
       const id=ref.id, cleProduit='produit:'+id;
-      manques[cleProduit]={name:ref.name,source:m.source,valide:false};
+      manques[cleProduit]={name:ref.name,source:m.source,valide:false,
+        ...(explicit && targets.length > 1 ? {groupLabel:explicit.phrase.trim().slice(0,120)} : {})};
       next.quotidien[id]='needed';
       next.quotidienQty[id]=Math.max(next.quotidienQty[id]??0,extra?.quantity??1);
       next.lignePossedees[cleProduit]=false;

@@ -10,6 +10,7 @@ export function twoPanes(width: number, height: number, fontScale: number) {
 export function kitchenRows(lines: LigneMaison[], state: Pick<Etat,'manques'>) {
   return lines.filter(l => !l.owned).map(l => ({
     id: l.key, name: l.name,
+    ...(state.manques?.[l.key]?.groupLabel ? {groupLabel:state.manques[l.key].groupLabel} : {}),
     detail: l.unit && l.unit !== 'unité' ? `${l.totalQuantity} ${l.unit}` : `× ${l.totalQuantity}`,
     siri: state.manques?.[l.key]?.source === 'siri' || l.sources.some(x=>x.label==='Siri'),
   }));

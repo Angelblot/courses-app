@@ -31,3 +31,28 @@ state.account = nil
 state.kitchen = [milk]
 assert(state.kitchenRows.isEmpty)
 print("PASS: kitchen receipt through acknowledgement, snapshot and logout")
+
+var coffee = TableeData(account: "a")
+let entry = VoiceEntry(id: "phrase:cafe", name: "café", members: [
+  .init(id: "a", name: "Moulu"), .init(id: "b", name: "Capsules"), .init(id: "c", name: "Grains")
+], synonyms: [])
+coffee.addVoiceEntry(entry, quantity: 2)
+let ids = Set(coffee.pending.map { $0.id })
+assert(ids.count == 3 && coffee.pending.allSatisfy { $0.quantity == 2 })
+assert(coffee.kitchenRows.count == 1 && coffee.kitchenRows.first?.name == "Café")
+assert(coffee.kitchenRows.first?.detail == "3 références")
+coffee.acknowledge(ids)
+coffee = try JSONDecoder().decode(TableeData.self, from: JSONEncoder().encode(coffee))
+assert(coffee.kitchenRows.first?.referenceCount == 3)
+let rows = entry.members.map { KitchenItem(id: "produit:" + $0.id, name: $0.name, detail: "× 2", siri: true, groupLabel: entry.name) }
+let other = KitchenItem(id: "produit:d", name: "Café soluble", detail: "× 1", siri: false)
+coffee.publishKitchen(rows + [other], imported: [])
+assert(coffee.kitchenRows.count == 2 && coffee.kitchenRows.first?.referenceCount == 3)
+for n in (0...3).reversed() {
+  coffee.publishKitchen(Array(rows.prefix(n)) + [other], imported: ids)
+  assert(coffee.kitchenRows.last?.id == other.id)
+  assert(coffee.kitchenRows.count == (n == 0 ? 1 : 2))
+  if n > 0 { assert(coffee.kitchenRows.first?.referenceCount == n) }
+  if n == 1 { assert(coffee.kitchenRows.first?.detail == "1 référence") }
+}
+print("PASS: grouped coffee before and after sync, partial purchases, unrelated coffee")

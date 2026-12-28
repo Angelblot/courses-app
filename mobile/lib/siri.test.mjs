@@ -55,3 +55,29 @@ test('plusieurs articles du même type sans association ne choisissent pas arbit
  const free=importerAjouts(state,[receipt]);
  assert.equal(rattacherSiri(free,catalogue),free);
 });
+
+import {kitchenRows} from './duo.ts';
+import {project,accept} from './liste-partagee.ts';
+import {importerRappels,annulerReprise} from './rappels.ts';
+
+test('café conserve trois références distinctes sur les deux appareils et leur groupe pour le widget',()=>{
+  const catalogue=products.map(p=>({...p,phrases_siri:['café']}));
+  const receipts=catalogue.map(p=>({...receipt,id:p.id,productID:p.id,name:p.name,groupLabel:'café'}));
+  const native=importerAjouts(state,receipts);
+  const free=rattacherSiri(importerAjouts(state,[receipt]),catalogue);
+  const reminders=rattacherSiri(importerRappels(state,'Courses',[{id:'one',titre:'Du café'}]),catalogue);
+  for(const s of [native,free,reminders]){
+    const phone=accept({...state,sharing:{household:'home'}},project(state),project(s),'1');
+    for(const available of [catalogue,[]]){
+      const lines=listeMaison(phone,[],available);
+      assert.deepEqual(lines.map(l=>l.name).sort(),catalogue.map(p=>p.name).sort());
+      assert.deepEqual(kitchenRows(lines,phone).map(r=>r.groupLabel),['café','café','café']);
+    }
+    const partial={...phone,lignePossedees:{['produit:'+id(0)]:true}};
+    assert.equal(kitchenRows(listeMaison(partial,[],catalogue),partial).length,2);
+  }
+  assert.equal(importerAjouts(native,receipts),native);
+  const start={...state,quotidien:{[id(1)]:'needed'}};
+  const undo=annulerReprise(rattacherSiri(importerRappels(start,'Courses',[{id:'two',titre:'café'}]),catalogue));
+  assert.deepEqual(undo.quotidien,start.quotidien);
+});

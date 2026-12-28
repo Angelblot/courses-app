@@ -8,6 +8,7 @@ struct TableeMissing: Codable {
   let source: String
   let createdAt: String
   var productID: String? = nil
+  var groupLabel: String? = nil
 }
 struct TableeProduct: Codable, Identifiable {
   let id: String
@@ -24,6 +25,8 @@ struct KitchenItem: Codable, Identifiable {
   let name: String
   let detail: String
   let siri: Bool
+  var groupLabel: String? = nil
+  var referenceCount: Int? = nil
 }
 
 struct VoiceEntry: Codable {
@@ -60,6 +63,15 @@ struct TableeData: Codable {
     awaitingSnapshot = awaitingSnapshot?.filter { !imported.contains($0.id) }
   }
 
+  mutating func addVoiceEntry(_ entry: VoiceEntry, quantity: Int) {
+    let date = ISO8601DateFormatter().string(from: Date())
+    let label = entry.members.count > 1 ? entry.name : nil
+    for member in entry.members {
+      pending.append(TableeMissing(id: UUID().uuidString, name: String(member.name.prefix(120)), quantity: quantity,
+        source: "siri", createdAt: date, productID: member.id, groupLabel: label))
+    }
+  }
+
   var kitchenRows: [KitchenItem] {
     guard account != nil else { return [] }
     var seen = Set<String>()
@@ -68,9 +80,21 @@ struct TableeData: Codable {
       let key = item.productID.map { "produit:" + $0 } ?? "extra:siri-" + item.id
       guard seen.insert(key).inserted else { continue }
       let existing = kitchen?.first { $0.id == key }
-      rows.append(KitchenItem(id: key, name: item.name, detail: existing?.detail ?? "× " + String(item.quantity), siri: item.source == "siri"))
+      rows.append(KitchenItem(id: key, name: item.name, detail: existing?.detail ?? "× " + String(item.quantity), siri: item.source == "siri", groupLabel: item.groupLabel))
     }
-    return rows + (kitchen ?? []).filter { !seen.contains($0.id) }
+    rows += (kitchen ?? []).filter { !seen.contains($0.id) }
+
+    // Only collapse after matching pending receipts to individual product IDs.
+    // The app still needs each ID to mark purchases independently.
+    let groups = Dictionary(grouping: rows, by: { $0.groupLabel })
+    var shown = Set<String>()
+    return rows.compactMap { row -> KitchenItem? in
+      guard let label = row.groupLabel, !label.isEmpty, let members = groups[label] else { return row }
+      guard shown.insert(label).inserted else { return nil }
+      return KitchenItem(id: "group:" + label, name: label.prefix(1).uppercased() + label.dropFirst(),
+        detail: members.count == 1 ? "1 référence" : "\(members.count) références",
+        siri: members.contains { $0.siri }, groupLabel: label, referenceCount: members.count)
+    }
   }
 
   var account: String? = nil

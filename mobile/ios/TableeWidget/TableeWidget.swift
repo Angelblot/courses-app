@@ -233,7 +233,7 @@ private struct KitchenView: View {
       HStack {
         Label("Ma liste", systemImage: "basket").font(.headline)
         Spacer()
-        Text("\(entry.items.count) à prendre").font(.subheadline.bold())
+        Text("\(entry.items.reduce(0) { $0 + ($1.referenceCount ?? 1) }) à prendre").font(.subheadline.bold())
         Image(systemName: "chevron.right").font(.caption)
       }.foregroundStyle(tint).lineLimit(1)
       if entry.items.isEmpty {

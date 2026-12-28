@@ -79,8 +79,12 @@ export function listeMaison(e: Etat, recettes: Recipe[], produits: Product[]): L
     else lignes.set(key,ligne);
   }
   for (const [id,statut] of Object.entries(e.quotidien)) {
-    const p = produits.find(p=>p.id===id); if (!p) continue;
     const key = `produit:${id}`, qty = e.quotidienQty[id] ?? 1;
+    const note = e.manques?.[key];
+    // A shared voice receipt can arrive before this device loads its catalogue.
+    const p = produits.find(p=>p.id===id) ?? (note?.name && (note.source==='siri' || note.groupLabel)
+      ? {name:note.name,unit:'unité',ean13:null,category:null} : undefined);
+    if (!p) continue;
     const existante = lignes.get(key);
     if (existante) { if (statut === 'have') existante.owned = true;
       else existante.totalQuantity = Math.max(existante.totalQuantity,qty);

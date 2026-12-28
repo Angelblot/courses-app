@@ -114,11 +114,7 @@ struct AjouterProduitIntent: AppIntent {
             Set(entry.members.map { $0.id }) == Set(selection.memberIDs) else {
         throw NSError(domain: "Tablee", code: 2, userInfo: [NSLocalizedDescriptionKey: "La sélection a changé. Ouvre Courses et réessaie."])
       }
-      let date = ISO8601DateFormatter().string(from: Date())
-      for member in entry.members {
-        data.pending.append(TableeMissing(id: UUID().uuidString, name: String(member.name.prefix(120)), quantity: n,
-          source: "siri", createdAt: date, productID: member.id))
-      }
+      data.addVoiceEntry(entry, quantity: n)
       return entry.members.count
     }
     WidgetCenter.shared.reloadAllTimelines()

@@ -1,4 +1,4 @@
-export type AjoutExterne = { id: string; name: string; quantity: number; source: string; createdAt: string; productID?: string };
+export type AjoutExterne = { id: string; name: string; quantity: number; source: string; createdAt: string; productID?: string; groupLabel?: string };
 /** Validation commune aux ajouts natifs ; les identifiants rendent l’import rejouable. */
 export function lireAjouts(brut: unknown): AjoutExterne[] {
  if (!Array.isArray(brut)) return [];

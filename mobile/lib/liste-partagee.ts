@@ -10,6 +10,7 @@ const extra = z.object({
   rayon:z.custom<CleRayon>(r=>RAYONS.some(g=>g.cle===r)),
 });
 const manque = z.object({
+  groupLabel:z.string().min(1).max(120).optional(),
   name:z.string(), source:z.enum(['widget','siri','rappels','manuel','precedent']), valide:z.boolean().optional(),
 });
 

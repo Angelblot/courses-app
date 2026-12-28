@@ -127,7 +127,9 @@ export default function ListeCuisine({kitchen=false}:{kitchen?:boolean}){
               {(kitchen||width-left-right>410)&&<Photo name={l.name} url={p.produits.find(x=>x.id===l.product_id)?.image_url} style={{width:40,height:40}}/>}
               <View style={{flex:1}}>
                 <Text style={[ui.productName,kitchen&&{fontSize:20},taken&&{textDecorationLine:'line-through'}]}>{l.name}</Text>
-                {(w.manques?.[l.key]?.source==='siri'||l.sources.some(x=>x.label==='Siri'))&&<Text style={ui.detail}>Ajouté via Siri</Text>}
+                {w.manques?.[l.key]?.groupLabel
+                  ? <Text style={ui.detail}>Groupe « {w.manques[l.key].groupLabel} »</Text>
+                  : (w.manques?.[l.key]?.source==='siri'||l.sources.some(x=>x.label==='Siri'))&&<Text style={ui.detail}>Ajouté via Siri</Text>}
                 {l.aPreciser&&<Text style={ui.detail}>À préciser dans Modifier</Text>}
                 {l.unit!=='unité'&&!l.aPreciser&&<Text style={ui.detail}>{l.unit}</Text>}
               </View>
