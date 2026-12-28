@@ -113,7 +113,18 @@ struct AjouterProduitIntent: AppIntent {
 
 struct TableeShortcuts: AppShortcutsProvider {
   static var appShortcuts: [AppShortcut] {
-    AppShortcut(intent: AjouterProduitIntent(), phrases: ["Ajoute du \(\.$produit) dans \(.applicationName)", "Ajoute de la \(\.$produit) dans \(.applicationName)", "Ajoute des \(\.$produit) dans \(.applicationName)", "Ajoute \(\.$produit) dans \(.applicationName)", "Note \(\.$produit) dans \(.applicationName)", "Il manque \(\.$produit) dans \(.applicationName)"], shortTitle: "Ajouter un produit", systemImageName: "cart.badge.plus")
+    AppShortcut(intent: AjouterProduitIntent(), phrases: [
+      "Ajoute \(\.$produit) à la liste de \(.applicationName)",
+      "Ajoute du \(\.$produit) à la liste de \(.applicationName)",
+      "Ajoute de la \(\.$produit) à la liste de \(.applicationName)",
+      "Ajoute des \(\.$produit) à la liste de \(.applicationName)",
+      "Ajoute du \(\.$produit) dans \(.applicationName)",
+      "Ajoute de la \(\.$produit) dans \(.applicationName)",
+      "Ajoute des \(\.$produit) dans \(.applicationName)",
+      "Ajoute \(\.$produit) dans \(.applicationName)",
+      "Note \(\.$produit) dans \(.applicationName)",
+      "Il manque \(\.$produit) dans \(.applicationName)"
+    ], shortTitle: "Ajouter un produit", systemImageName: "cart.badge.plus")
     AppShortcut(intent: AjouterManquantIntent(), phrases: ["Complète ma liste dans \(.applicationName)", "Note un manque dans \(.applicationName)", "Ajoute un produit dans \(.applicationName)"], shortTitle: "Noter un manque", systemImageName: "square.and.pencil")
   }
 }
