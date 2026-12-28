@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { cleSiri, phrasesCatalogue } from '../lib/siri';
+import { useMemo, useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { router } from 'expo-router';
@@ -17,8 +18,14 @@ export function AjoutDirect({maison,undo,increment,onAdded,rows=false}:{
 }) {
   const {w,p,lignes}=maison;
   const [text,setText]=useState('');
+  const [notice,setNotice]=useState('');
+  const groups=useMemo(()=>phrasesCatalogue(p.produits),[p.produits]);
   const existing=lignes.map(l=>normaliserNom(l.name));
-  const options=suggestionsFrequentes(w.extrasFrequents??{},existing);
+  const frequent=suggestionsFrequentes(w.extrasFrequents??{},existing);
+  const groupsToShow=[...groups.values()].filter(g=>g.items.length>1)
+    .map(g=>({name:g.phrase,productId:undefined,count:0}));
+  const options=[...groupsToShow,...frequent.filter(f=>(groups.get(cleSiri(f.name))?.items.length??0)<2)]
+    .filter(f=>!groups.get(cleSiri(f.name))?.items.every(x=>lignes.some(l=>l.product_id===x.id&&!l.owned))).slice(0,6);
   for(const product of p.produits){
     if(options.length>=6)break;
     if(product.favorite&&!existing.includes(normaliserNom(product.name))&&!options.some(x=>x.productId===product.id))
@@ -27,6 +34,20 @@ export function AjoutDirect({maison,undo,increment,onAdded,rows=false}:{
   function add(raw:string,id?:string){
     const name=raw.trim(), key=normaliserNom(name);
     if(!name)return;
+    setNotice('');
+    const group=groups.get(cleSiri(name));
+    if(group){
+      const before=group.items.map(x=>({id:x.id,value:instantaneHabitude(w,x.id)}));
+      const count=group.items.filter(x=>!lignes.some(l=>l.product_id===x.id&&!l.owned)).length;
+      setText('');
+      onAdded();
+      if(!count){setNotice('Déjà dans la liste');return;}
+      w.ajouterSelection(group,1);
+      w.retenirExtra({name:group.phrase});
+      undo.proposer(count===1?'1 référence ajoutée':count+' références ajoutées',
+        ()=>before.forEach(x=>w.annulerHabituel(x.id,x.value)));
+      return;
+    }
     const matches=lignes.filter(l=>id?l.product_id===id:!!key&&normaliserNom(l.name)===key);
     const products=p.produits.filter(x=>id?x.id===id:!!key&&normaliserNom(x.name)===key);
     setText('');
@@ -42,7 +63,7 @@ export function AjoutDirect({maison,undo,increment,onAdded,rows=false}:{
     const productId=products.length===1?products[0].id:undefined;
     if(productId){
       const before=instantaneHabitude(w,productId);
-      w.ajouterProduitListe(productId,1,true);
+      w.ajouterProduitListe(productId,1,true,products[0].name);
       undo.proposer(name+' ajouté',()=>w.annulerHabituel(productId,before));
     }else{
       const extra=w.ajouterExtra({name,quantity:1,unit:'unité',rayon:'autre'},true);
@@ -53,7 +74,7 @@ export function AjoutDirect({maison,undo,increment,onAdded,rows=false}:{
   return <View style={{gap:12,backgroundColor:'white',padding:14,borderRadius:20}}>
     <Text style={ui.section}>Ajout rapide</Text>
     <View style={{flexDirection:'row',gap:6,alignItems:'center'}}>
-      <TextInput value={text} onChangeText={setText} maxLength={100} style={[ui.input,{flex:1,minWidth:0}]}
+      <TextInput value={text} onChangeText={v=>{setNotice('');setText(v);}} maxLength={100} style={[ui.input,{flex:1,minWidth:0}]}
         placeholder="Ajouter un produit…" accessibilityLabel="Nom du produit" returnKeyType="done" onSubmitEditing={()=>add(text)}/>
       <Pressable accessibilityRole="button" accessibilityLabel="Ajouter à ma liste" disabled={!text.trim()}
         onPress={()=>add(text)} style={[ui.avatar,{width:46,height:46,opacity:text.trim()?1:0.48}]}>
@@ -64,16 +85,23 @@ export function AjoutDirect({maison,undo,increment,onAdded,rows=false}:{
         <Feather name="maximize" color={colors.accent} size={22}/>
       </Pressable>
     </View>
+    {!!notice&&<Text accessibilityLiveRegion="polite" style={ui.detail}>{notice}</Text>}
     {rows&&options.length>0&&<Text style={ui.detail}>Tes achats habituels</Text>}
     {!!options.length&&<View style={{flexDirection:'row',flexWrap:'wrap',gap:6}}>
-      {options.map(o=><Pressable key={o.name+o.productId} accessibilityRole="button" accessibilityLabel={'Ajouter '+o.name}
+      {options.map(o=>{
+        const group=groups.get(cleSiri(o.name));
+        const product=!group&&p.produits.find(x=>x.id===o.productId);
+
+        const label=group&&group.items.length>1?o.name+' · '+group.items.length+' références':o.name;
+        return <Pressable key={o.name+o.productId} accessibilityRole="button" accessibilityLabel={'Ajouter '+label}
         onPress={()=>add(o.name,o.productId)} style={{maxWidth:'100%',width:rows?'100%':undefined,flexDirection:'row',alignItems:'center',gap:5,paddingHorizontal:12,minHeight:44,borderRadius:16,backgroundColor:rows?colors.bg:colors.accentSoft}}>
-        {rows?<><Photo name={o.name} url={p.produits.find(x=>x.id===o.productId)?.image_url} style={{width:36,height:36}}/>
-          <Text numberOfLines={2} style={[ui.productName,{flex:1,paddingVertical:8}]}>{o.name}</Text>
+        {rows?<>{product&&product.image_url?<Photo name={product.name} url={product.image_url} style={{width:36,height:36}}/>:
+            <Feather name={group?'layers':'package'} size={22} color={colors.accent}/>}
+          <Text numberOfLines={2} style={[ui.productName,{flex:1,paddingVertical:8}]}>{label}</Text>
           <Feather name="plus-circle" size={22} color={colors.accent}/></>:<>
-        <Feather name="plus" size={16} color={colors.accent}/><Text numberOfLines={2} style={[ui.link,{flexShrink:1}]}>{o.name}</Text>
+        <Feather name="plus" size={16} color={colors.accent}/><Text numberOfLines={2} style={[ui.link,{flexShrink:1}]}>{label}</Text>
         </>}
-      </Pressable>)}
+      </Pressable>})}
     </View>}
   </View>;
 }

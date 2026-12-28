@@ -89,7 +89,7 @@ export default function Favoris({tab=false}:{tab?:boolean}) {
     .onEnd(e => { finBalayage.current = Date.now(); if (Math.abs(e.translationX) > 60 || Math.abs(e.velocityX) > 600) voisinRef.current(e.translationX < 0 ? 1 : -1); }), []);
 
   const ouvrir = ouvrirFiche;
-  const ajouterListe = (x: Product) => { const avant = instantaneHabitude(w,x.id); w.ajouterProduitListe(x.id); annulation.proposer(`${x.name} ajouté à ta liste`, () => w.annulerHabituel(x.id, avant)); };
+  const ajouterListe = (x: Product) => { const avant = instantaneHabitude(w,x.id); w.ajouterProduitListe(x.id,1,undefined,x.name); annulation.proposer(`${x.name} ajouté à ta liste`, () => w.annulerHabituel(x.id, avant)); };
   const ligne = (x: Product, derniere: boolean) => {
     const choix = classement(x, p.produits).length, prix = derniers.prix.get(x.id), liste = dansListe.has(x.id), poids = contenance(x);
     const detail = [poids, choix > 1 ? `${choix} choix` : ''].filter(Boolean).join(', ');

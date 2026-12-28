@@ -6,7 +6,7 @@ import { manquesDuBrouillon } from './session-courses.ts';
 const id = z.string().min(1).max(1024).refine(k=>!Object.hasOwn(Object.prototype,k) && k!=='prototype');
 const number = z.number().finite().nonnegative();
 const extra = z.object({
-  id, name:z.string().min(1), unit:z.string(), quantity:number,
+  distinct:z.boolean().optional(), id, name:z.string().min(1), unit:z.string(), quantity:number,
   rayon:z.custom<CleRayon>(r=>RAYONS.some(g=>g.cle===r)),
 });
 const manque = z.object({
@@ -48,7 +48,25 @@ export function merge(base:Draft|undefined, local:Draft, remote:Draft):Draft {
     }
     result[field]=next;
   }
-  return sharedSchema.parse(result);
+  const combined=sharedSchema.parse(result);
+  if(!base){
+    // Lors du premier rattachement, une ancienne suppression sur un appareil
+    // ne doit pas masquer un achat encore demandé sur l'autre.
+    for(const id of Object.keys(combined.quotidien)){
+      const key='produit:'+id;
+      const active=[remote,local].filter(d=>d.quotidien[id]==='needed' &&
+        !d.lignePossedees[key] && d.ligneQuantites[key]!==0);
+      if(!active.length)continue;
+      combined.quotidien[id]='needed';
+      if(combined.lignePossedees[key])delete combined.lignePossedees[key];
+      const qty=Math.max(...active.map(d=>d.ligneQuantites[key]??d.quotidienQty[id]??1));
+      if(combined.ligneQuantites[key]!==undefined)combined.ligneQuantites[key]=qty;
+      if(combined.quotidienQty[id]!==undefined)combined.quotidienQty[id]=qty;
+      const group=active.find(d=>d.manques[key]?.groupLabel);
+      if(group)combined.manques[key]=group.manques[key];
+    }
+  }
+  return combined;
 }
 
 export function accept(s:Etat, sent:Draft, saved:Draft, revision:string):Etat {
@@ -57,4 +75,13 @@ export function accept(s:Etat, sent:Draft, saved:Draft, revision:string):Etat {
   const merged=merge(sent,project(s),saved);
   return {...s,...merged,extras:Object.values(merged.extras),
     sharing:{household:s.sharing.household,base:saved,revision}};
+}
+
+// Une liste privée existante ne doit pas être publiée silencieusement
+// à d'autres membres lors de la mise à jour.
+export function rattachement(s:Etat,userId:string,members:{household_id:string;user_id:string|null}[]){
+  const household=members.find(m=>m.user_id===userId)?.household_id;
+  if(!household || s.sharing || s.partageRefuse || members.some(m=>m.household_id!==household))return null;
+  const existing=Object.values(project(s)).some(map=>Object.keys(map).length>0);
+  return {household,confirm:existing&&members.some(m=>m.user_id!==userId)};
 }

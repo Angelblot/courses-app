@@ -1,3 +1,4 @@
+import { ajouterGroupe } from './ajout-groupe.ts';
 import { cleSiri, phrasesCatalogue } from './siri.ts';
 import { manquesDuBrouillon } from './session-courses.ts';
 import type { Etat } from '../contexts/WizardContext';
@@ -55,9 +56,12 @@ export function rattacherSiri(state: Etat, produits: ProduitClasse[]): Etat {
   let next: Etat | null = null;
   const phrases=phrasesCatalogue(produits);
   for (const [key, m] of Object.entries(state.manques ?? {})) {
-    if (!(key.startsWith('extra:siri-') || key.startsWith('extra:rappel-')) || m.valide) continue;
+    if(!key.startsWith('extra:') || m.valide)continue;
+    const manual=m.source==='manuel';
+    if(!manual&&!key.startsWith('extra:siri-')&&!key.startsWith('extra:rappel-'))continue;
     if (state.lignePossedees[key] || state.ligneQuantites[key] === 0) continue;
     const explicit=phrases.get(cleSiri(m.name));
+    if(manual && !explicit)continue;
     // Ne jamais remplacer une dictée libre par une marque sur un simple
     // rapprochement de catégorie, surtout si plusieurs articles correspondent.
     const normalize=(text:string)=>cleSiri(text).replace(/s$/,'');
@@ -69,6 +73,7 @@ export function rattacherSiri(state: Etat, produits: ProduitClasse[]): Etat {
     const targets=explicit?.items ?? (fallback?[fallback]:[]);
     if(!targets.length)continue;
     const extra = state.extras.find(x => `extra:${x.id}` === key);
+    if(!extra || extra.distinct)continue;
     next ??= { ...state, manques: { ...state.manques }, extras: [...state.extras], quotidien: { ...state.quotidien },
       quotidienQty: { ...state.quotidienQty }, lignePossedees: { ...state.lignePossedees }, ligneQuantites: { ...state.ligneQuantites } };
     const manques = next.manques!;
@@ -76,15 +81,8 @@ export function rattacherSiri(state: Etat, produits: ProduitClasse[]): Etat {
     next.extras = next.extras.filter(x => `extra:${x.id}` !== key);
     if (next.derniereReprise?.cles.includes(key)) next.derniereReprise = { ...next.derniereReprise,
       cles: next.derniereReprise.cles.flatMap(c => c===key?targets.filter(p=>!state.quotidien[p.id]).map(p=>'produit:'+p.id):[c]) };
-    for(const ref of targets) {
-      const id=ref.id, cleProduit='produit:'+id;
-      manques[cleProduit]={name:ref.name,source:m.source,valide:false,
-        ...(explicit && targets.length > 1 ? {groupLabel:explicit.phrase.trim().slice(0,120)} : {})};
-      next.quotidien[id]='needed';
-      next.quotidienQty[id]=Math.max(next.quotidienQty[id]??0,extra?.quantity??1);
-      next.lignePossedees[cleProduit]=false;
-      if(next.ligneQuantites[cleProduit]===0)delete next.ligneQuantites[cleProduit];
-    }
+    next=ajouterGroupe(next,explicit??{phrase:m.name,items:targets},state.ligneQuantites[key]??extra.quantity,
+      manual?'manuel':key.startsWith('extra:rappel-')?'rappels':'siri');
   }
   return next ?? state;
 }

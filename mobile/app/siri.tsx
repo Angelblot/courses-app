@@ -23,7 +23,7 @@ export default function Siri() {
       <View style={s.carte}>
         <Text style={ui.productName}>Liste du foyer</Text>
         <Text style={s.texte}>Sur ton iPad, ajoute le widget Courses « Ma liste · Cuisine » en très grand format. Touche-le pour retrouver tous les rayons et cocher tes achats.</Text>
-        <Text style={s.texte}>Active le partage sur l’iPad et l’iPhone avec le même foyer. Les deux listes seront fusionnées. Après une dictée Siri, ouvre Courses sur l’appareil qui a reçu la demande pour la transmettre.</Text>
+        <Text style={s.texte}>Les appareils connectés au même foyer partagent la liste par défaut. Après une dictée Siri, ouvre Courses sur l’appareil qui a reçu la demande pour la transmettre.</Text>
         {!!erreur&&<><Text style={ui.error}>{erreur}</Text><Action secondary onPress={recharger}>Recharger le foyer</Action></>}
         {w.sharing ? <>
           <Text style={w.problem?ui.error:ui.detail}>{w.problem?'Synchronisation en attente. Tes changements restent sur cet appareil.':w.sharing.revision?'Partage du foyer activé.':'Connexion au foyer…'}</Text>
@@ -31,7 +31,7 @@ export default function Siri() {
           <Action secondary onPress={()=>w.share()}>Désactiver sur cet appareil</Action>
         </> : <Action secondary disabled={!foyer} onPress={()=>{
           if(foyer)Alert.alert('Partager avec '+foyer.name+' ?',
-            'La liste de cet appareil, les repas, les quantités et les ajouts Siri ou Rappels seront fusionnés avec la liste du foyer. Ses membres pourront les lire, les modifier et les vider. Active le partage sur chaque appareil.',
+            'La liste de cet appareil, les repas, les quantités et les ajouts Siri ou Rappels seront fusionnés avec la liste du foyer. Ses membres pourront les lire, les modifier et les vider. Tu peux désactiver le partage sur cet appareil.',
             [{text:'Annuler',style:'cancel'},{text:'Partager',onPress:()=>w.share(foyer.id)}]);
         }}>Partager la liste avec le foyer</Action>}
       </View>

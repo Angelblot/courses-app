@@ -1,3 +1,4 @@
+import { groupePourNom } from '../lib/ajout-groupe';
 import { Repere } from '../components/Repere';
 import { RetourDuo } from '../components/RetourDuo';
 import { ProductSuggestions, productSuggestion } from '../components/ProductSuggestions';
@@ -32,18 +33,27 @@ export default function Ajout({session=false}:{session?:boolean}){
  const {p,w,lignes}=useMaison(),lock=useRef(false),annulation=useAnnulation(),insets=useSafeAreaInsets();
  const off=useRechercheOff(),resultats=off.resultats,saisie=nom.trim();
  function confirme(key:string,name:string,q:number,productId?:string){w.retenirExtra({name,productId});setAjoutes(a=>[{key,name,qty:q},...a.filter(x=>x.key!==key)]);setNom('');setFiche(null);off.reinitialiser();setQty(1);setHabituel(false);setErreur('');}
- function noterLibre(name:string,q=qty){const id=w.ajouterExtra({name,quantity:q,unit:'unité',rayon:'autre'},!session);confirme(`extra:${id}`,name,q);}
+ function noterLibre(name:string,q=qty,distinct=false){
+  const group=!distinct&&groupePourNom(name,p.produits);
+  if(group){
+    w.ajouterSelection(group,q);
+    group.items.forEach(x=>confirme('produit:'+x.id,x.name,q,x.id));
+    w.retenirExtra({name:group.phrase});
+    return;
+  }
+  const id=w.ajouterExtra({name,distinct,quantity:q,unit:'unité',rayon:'autre'},!session);confirme(`extra:${id}`,name,q);}
  // Une ligne proche existe : on lui ajoute la quantité plutôt que de créer un doublon.
  function ajouterALigne(l:{key:string;quantityKey?:string;name:string;totalQuantity:number}){const key=l.quantityKey??l.key;const avant=w.ligneQuantites[key];w.modifierLigne(key,l.totalQuantity+qty);annulation.proposer(`${l.name} : ${l.totalQuantity} → ${l.totalQuantity+qty}`,()=>w.restaurerLigne(key,avant));setNom('');off.reinitialiser();setQty(1);}
  // Noter à part vaut réponse : le bilan ne demandera pas si c'est un doublon.
- function noterAPart(name:string){similaires.forEach(l=>w.declarerDistinct(name,l.name));noterLibre(name);}
- function ajouterCatalogue(id:string,name:string,q=qty){w.ajouterProduitListe(id,q,!session);confirme(`produit:${id}`,name,q,id);}
- function choisirFrequent(f:Frequent){const produit=f.productId?p.produits.find(x=>x.id===f.productId):undefined;if(produit)ajouterCatalogue(produit.id,produit.name,1);else noterLibre(f.name,1);}
+ function noterAPart(name:string){similaires.forEach(l=>w.declarerDistinct(name,l.name));noterLibre(name,qty,true);}
+ function ajouterCatalogue(id:string,name:string,q=qty){w.ajouterProduitListe(id,q,!session,name);confirme(`produit:${id}`,name,q,id);}
+ function choisirFrequent(f:Frequent){if(groupePourNom(f.name,p.produits))return noterLibre(f.name,1);const produit=f.productId?p.produits.find(x=>x.id===f.productId):undefined;if(produit)ajouterCatalogue(produit.id,produit.name,1);else noterLibre(f.name,1);}
  function retirer(x:Ajoute){const avant=w.ligneQuantites[x.key];w.modifierLigne(x.key,0);setAjoutes(a=>a.filter(y=>y.key!==x.key));annulation.proposer(`${x.name} retiré de ta liste`,()=>{w.restaurerLigne(x.key,avant);setAjoutes(a=>[x,...a]);});}
  function search(){if(busy)return;setErreur('');setFiche(null);void off.chercher(nom);}
  async function importer(){if(!fiche||lock.current)return;lock.current=true;setBusy(true);setErreur('');try{const res=await ajouterProduit(fiche,habituel);const produit=res.produit??res.doublon;if(produit){if(habituel&&!produit.favorite){const fav=await basculerFavori(produit.id,true);if(!fav.ok){setErreur('Impossible d’enregistrer ce produit habituel. Réessaie.');return;}}ajouterCatalogue(produit.id,produit.name);p.recharger();}else setErreur(res.reseau?'Connexion indisponible. La fiche est conservée à l’écran pour réessayer.':res.erreur??'Impossible d’enregistrer ce produit.');}catch{setErreur('Enregistrement impossible. Réessaie.');}finally{lock.current=false;setBusy(false);}}
  // Déjà dans la liste : on ajuste la ligne existante plutôt que de créer un doublon.
- const similaires=saisie?lignesSimilaires(saisie,lignes).slice(0,3):[];
+ const groupe=groupePourNom(saisie,p.produits);
+ const similaires=saisie&&!groupe?lignesSimilaires(saisie,lignes).slice(0,3):[];
  const locaux=p.produits.filter(p=>saisie.length>0&&p.name.toLowerCase().includes(saisie.toLowerCase())&&!similaires.some(l=>l.product_id===p.id)).slice(0,5);
  const dejaListes=[...w.extras.map(x=>x.name),...p.produits.filter(x=>w.quotidien[x.id]==='needed').map(x=>x.name)];
  const frequents=suggestionsFrequentes(w.extrasFrequents??{},dejaListes);
@@ -63,7 +73,7 @@ export default function Ajout({session=false}:{session?:boolean}){
    <View style={a.choix}>{choix(`${l.totalQuantity} → ${l.totalQuantity+qty} articles`,`${qty} de plus : ${l.name}, passer à ${l.totalQuantity+qty}`,()=>ajouterALigne(l))}{similaires.length===1&&choix('Noter à part',`Noter à part : ${saisie}`,()=>noterAPart(saisie))}</View></View>)}
    {similaires.length>1&&choix(`Noter « ${saisie} » à part`,`Noter à part : ${saisie}`,()=>noterAPart(saisie))}</>}
   {!similaires.length&&<View style={ui.sectionRow}><Text style={ui.productName}>Nombre d’articles</Text><View style={ui.counter}><Pressable accessibilityRole="button" accessibilityLabel={`Diminuer la quantité de ${saisie}`} style={ui.iconButton} onPress={()=>setQty(nombreArticles(qty-1))}><Text style={ui.title}>−</Text></Pressable><Text style={ui.num}>{qty}</Text><Pressable accessibilityRole="button" accessibilityLabel={`Augmenter la quantité de ${saisie}`} style={ui.iconButton} onPress={()=>setQty(nombreArticles(qty+1))}><Text style={ui.title}>+</Text></Pressable></View></View>}
-  {!similaires.length&&<Action secondary={session} disabled={busy} onPress={()=>noterLibre(saisie)}>{session?'Noter et en ajouter un autre':`Ajouter « ${saisie} » sans fiche`}</Action>}
+  {!similaires.length&&<Action secondary={session} disabled={busy} onPress={()=>noterLibre(saisie)}>{groupe?'Ajouter '+groupe.items.length+' référence'+(groupe.items.length>1?'s':''):session?'Noter et en ajouter un autre':`Ajouter « ${saisie} » sans fiche`}</Action>}
   {locaux.length>0&&<><Text style={ui.section}>Dans tes produits</Text><ProductSuggestions items={locaux.map(productSuggestion)} actionLabel={`Ajouter × ${qty}`} onSelect={id=>{const produit=locaux.find(p=>p.id===id);if(produit)ajouterCatalogue(produit.id,produit.name);}}/></>}
   {saisie.length>=3&&!resultats&&(similaires.length||session?<Pressable accessibilityRole="button" disabled={busy||off.enRecherche} onPress={search} style={a.lien}><Text style={ui.link}>{off.enRecherche?'Recherche en cours…':`Chercher « ${saisie} » sur Open Food Facts`}</Text></Pressable>:<Action secondary disabled={busy||off.enRecherche} onPress={search}>{off.enRecherche?'Recherche en cours…':`Chercher « ${saisie} » sur Open Food Facts`}</Action>)}
   {busy&&<ActivityIndicator/>}{off.enRecherche&&<View style={ui.sectionRow}><ActivityIndicator/><Text accessibilityLiveRegion="polite" style={ui.detail}>{off.progression}</Text></View>}{!!off.erreur&&<Text accessibilityLiveRegion="polite" style={ui.error}>{off.erreur}</Text>}

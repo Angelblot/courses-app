@@ -68,15 +68,13 @@ export default function ListeCuisine({kitchen=false}:{kitchen?:boolean}){
         </Pressable>
       </View>
       {!empty&&!kitchen&&<Progression total={lignes.length} remaining={acheter.length}/>}
-      <Pressable accessibilityRole="button" onPress={()=>w.sharing?w.syncNow():router.push('/siri')}
+      {(!w.sharing||w.problem)&&<Pressable accessibilityRole="button" onPress={()=>w.sharing?w.syncNow():router.push('/siri')}
         style={[ui.row,{minHeight:44}]}>
         <Feather name={w.sharing?'refresh-cw':'smartphone'} size={17} color={colors.accent}/>
-        <Text style={[w.problem?ui.error:ui.link,{flex:1}]}>{!w.sharing?'Sur cet appareil · Partager avec le foyer':
-          w.problem?'Synchronisation en attente · Réessayer':
-          w.lastSync?'Foyer · Dernière synchro à '+new Date(w.lastSync).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}):
-          w.syncing?'Connexion au foyer…':'Synchroniser le foyer'}</Text>
+        <Text style={[w.problem?ui.error:ui.link,{flex:1}]}>{w.sharing?'Synchronisation en attente · Réessayer':
+          w.problem?'Connexion au foyer en attente':'Liste locale · Partager avec le foyer'}</Text>
         <Feather name="chevron-right" size={16} color={colors.accent}/>
-      </Pressable>
+      </Pressable>}
       {!empty&&!kitchen&&<View style={ui.row}>
         {['À prendre','Déjà pris'].map((title,i)=><Pressable key={title} accessibilityRole="tab"
           accessibilityState={{selected:taken===!!i}} onPress={()=>setTaken(!!i)}
