@@ -116,7 +116,7 @@ export default function Scan() {
         try {
         const res = await ajouterProduit(aEnregistrer, false);
         const produit = res.produit ?? res.doublon;
-        if (produit) { w.ajouterProduitListe(produit.id, scanQty, manque === undefined ? undefined : manque === '1'); setMessage({texte: `${scanQty} × ${produit.name} ajouté à ta liste de courses`, erreur: false}); setTimeout(reprendre, 1500); }
+        if (produit) { w.ajouterProduitListe(produit.id, scanQty, manque === undefined ? undefined : manque === '1',produit.name); setMessage({texte: `${scanQty} × ${produit.name} ajouté à ta liste de courses`, erreur: false}); setTimeout(reprendre, 1500); }
         else { enregistrement.current = false; setMessage({texte: res.erreur ?? 'Connexion indisponible. Réessaie pour ajouter ce produit à la liste.', erreur: true}); }
         } catch { enregistrement.current = false; setMessage({texte:'Enregistrement impossible. Réessaie.',erreur:true}); }
         return;

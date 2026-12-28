@@ -108,3 +108,92 @@ test('deux appareils fusionnent leurs listes, le produit libre Siri et une coche
  assert.equal(merged.lignePossedees['extra:siri-Sopalin'],true);
  assert.equal(Object.keys(merged.extras).length,3);
 });
+
+import {rattachement} from './liste-partagee.ts';
+import {ajouterGroupe,groupePourNom} from './ajout-groupe.ts';
+import {rattacherSiri} from './widget-products.ts';
+import {instantaneHabitude,restaurerHabitude} from './session-courses.ts';
+
+const cafe=['Noisette','Grains','Décaféiné'].map((name,i)=>({name,id:'c'+i,unit:'unité',phrases_siri:['Café']}));
+test('seul le foyer du compte est eligible, pas de réactivation après désactivation',()=>{
+ const self={household_id:'f',user_id:'a'},other={...self,user_id:'b'};
+ assert.equal(rattachement(empty,'a',[other]),null);
+ assert.equal(rattachement(empty,'a',[self,{...other,household_id:'g'}]),null);
+ assert.equal(rattachement({...empty,partageRefuse:true},'a',[self]),null);
+ assert.equal(rattachement({...empty,sharing:{household:'old'}},'a',[self]),null);
+ assert.deepEqual(rattachement(empty,'a',[self,other]),{household:'f',confirm:false});
+ assert.equal(rattachement(add(empty,'Pain'),'a',[self,other]).confirm,true);
+});
+test('groupe manuel, double tap, catalogue absent sur iPad et annulation',()=>{
+ const g=groupePourNom('DU CAFE',cafe);
+ const start={...empty,manques:{},habitudesVues:{},ligneQuantites:{'produit:c1':0,'produit:c2':4},lignePossedees:{'produit:c1':true}};
+ const next=ajouterGroupe(start,g,1);
+ assert.deepEqual(ajouterGroupe(next,g,1),next);
+ const ipad=accept({...empty,sharing:{household:'f'}},project(empty),project(next),'1');
+ const rows=listeMaison(ipad,[],[]);
+ assert.deepEqual(rows.map(x=>x.name).sort(),cafe.map(x=>x.name).sort());
+ assert.equal(rows.find(l=>l.product_id==='c2').totalQuantity,4);
+ assert.ok(kitchenRows(rows,ipad).every(x=>x.groupLabel==='Café'&&!x.siri));
+ const undone=cafe.reduce((s,p)=>restaurerHabitude(s,p.id,instantaneHabitude(start,p.id)),next);
+ assert.deepEqual(undone,start);
+});
+test('libellé hors ligne résolu au chargement, sans recréer une note retirée ni transformer un ajout à part',()=>{
+ const note={id:'extra-1',name:'Café',unit:'unité',quantity:1,rayon:'autre'};
+ const state={...empty,extras:[note],manques:{'extra:extra-1':{name:'Café',source:'manuel'}}};
+ assert.equal(rattacherSiri(state,[]),state);
+ const loaded=rattacherSiri(state,cafe);
+ assert.equal(loaded.extras.length,0);
+ assert.equal(listeMaison(loaded,[],cafe).length,3);
+ for(const s of [{...state,extras:[]},{...state,extras:[{...note,distinct:true}]},{...state,lignePossedees:{'extra:extra-1':true}}])
+   assert.equal(rattacherSiri(s,cafe),s);
+});
+
+test('première fusion symétrique sans perdre un café actif face à un ancien retrait',()=>{
+ const active=project(ajouterGroupe(empty,groupePourNom('café',cafe),2));
+ const old=project({...empty,quotidien:{c1:'have'},ligneQuantites:{'produit:c1':0},lignePossedees:{'produit:c1':true}});
+ for(const draft of [merge(undefined,active,old),merge(undefined,old,active)]){
+  assert.equal(draft.quotidien.c1,'needed');
+  assert.equal(draft.ligneQuantites['produit:c1'],2);
+  assert.ok(!draft.lignePossedees['produit:c1']);
+  assert.equal(draft.manques['produit:c1'].groupLabel,'Café');
+ }
+ assert.deepEqual(merge(active,old,active),old);
+});
+
+import {switchList} from './liste-partagee.ts';
+import {compare,received} from './drive-v4.ts';
+
+test('Listes du foyer indépendantes, changement en cours de synchronisation',()=>{
+ const first={...add(empty,'Pain'),sharing:{household:'f'}};
+ const a=add(switchList(first,'weekend','Week-end'),'Sel');
+ const sent=project(a);
+ const b=accept({...empty,sharing:first.sharing},project(empty),sent,'1');
+ assert.equal(b.activeList,'main');
+ assert.deepEqual(b.extras.map(x=>x.name),['Pain']);
+ const edit=project(add(switchList(b,'weekend'),'Lait'));
+ const local=add(switchList(add(a,'Poivre'),'main'),'Riz');
+ const merged=accept(local,sent,edit,'2');
+ assert.deepEqual(merged.extras.map(x=>x.name).sort(),['Pain','Riz']);
+ assert.deepEqual(switchList(merged,'weekend').extras.map(x=>x.name).sort(),['Lait','Poivre','Sel']);
+ assert.ok(!('order' in project({...local,order:{id:'local'}})));
+});
+
+test('Drive, comparaison limitée aux références communes et au centime',()=>{
+ const [a,b]=compare([{product_id:'a',totalQuantity:2},{product_id:'b',totalQuantity:1}],{
+  carrefour:new Map([['a',{prix:2.33}],['b',{prix:10}]]),leclerc:new Map([['a',{prix:2.07}]])});
+ assert.equal(a.known.amount,'14,66 €');
+ assert.equal(a.common.amount,'4,66 €');
+ assert.equal(b.common.amount,'4,14 €');
+ assert.equal(a.common.count,1);
+});
+
+test('Paiement, préserver les ruptures, nouveaux achats et quantités modifiées',()=>{
+ const keys=['A','B','C','D'];
+ const items=keys.map(name=>({product_id:name,name,quantity:1}));
+ const order={items,keys,listId:'main'};
+ const rows=[...keys,'E'].map(key=>({key,product_id:key,totalQuantity:key==='C'?2:1}));
+ const result=keys.map(item=>({item,ok:item!=='B',quantity:item==='D'?0:1}));
+ assert.deepEqual(received(order,'main',rows,result),['A']);
+ assert.deepEqual(received(order,'weekend',rows,result),[]);
+ assert.deepEqual(received(order,'main',rows,[]),[]);
+});

@@ -47,7 +47,7 @@ export default function FicheProduitEcran() {
   return <View style={s.ecran}>
     <Stack.Screen options={{ gestureEnabled: !edition }} />
     <DetailProduit produit={produit} produits={p.produits} ouverture={ouverture ?? 'consulter'} onFermer={fermer}
-      onChange={p.recharger} onSupprime={supprime} onEdition={setEdition} onAjouter={() => w.ajouterProduitListe(produit.id)} />
+      onChange={p.recharger} onSupprime={supprime} onEdition={setEdition} onAjouter={() => w.ajouterProduitListe(produit.id,1,undefined,produit.name)} />
   </View>;
 }
 

@@ -1,4 +1,4 @@
-import ListeCuisine from '../components/ListeCuisine';
+import ListeCuisine from '../../components/ListeCuisine';
 
 export default function Cuisine() {
   return <ListeCuisine kitchen/>;

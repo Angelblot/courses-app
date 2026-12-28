@@ -82,7 +82,7 @@ export function listeMaison(e: Etat, recettes: Recipe[], produits: Product[]): L
     const key = `produit:${id}`, qty = e.quotidienQty[id] ?? 1;
     const note = e.manques?.[key];
     // A shared voice receipt can arrive before this device loads its catalogue.
-    const p = produits.find(p=>p.id===id) ?? (note?.name && (note.source==='siri' || note.groupLabel)
+    const p = produits.find(p=>p.id===id) ?? (note?.name && (note.source==='siri' || note.groupLabel || note.source==='widget' || note.source==='rappels' || (note.source==='manuel' && note.name!=='Produit enregistré'))
       ? {name:note.name,unit:'unité',ean13:null,category:null} : undefined);
     if (!p) continue;
     const existante = lignes.get(key);

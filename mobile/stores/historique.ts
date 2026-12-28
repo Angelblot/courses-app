@@ -37,6 +37,7 @@ export function useHistoriquePrix(produitId: string, ean13?: string | null) {
 
 /** Le dernier prix payé de chaque produit du foyer, pour la liste « Mes produits ». */
 export function useDerniersPrix() {
+  const [parDrive,setParDrive]=useState<Record<string,Map<string,DernierPrix>>>({});
   const [prix, setPrix] = useState<Map<string, DernierPrix>>(new Map());
   const recharger = useCallback(async () => {
     const { data, error } = await supabase.from('purchase_lines')
@@ -45,7 +46,8 @@ export function useDerniersPrix() {
     // Sans prix, la liste reste utilisable : on n'affiche simplement rien.
     if (error) { console.error('[derniersPrix]', error); return; }
     setPrix(derniersPrix(data ?? []));
+    setParDrive(Object.fromEntries(['carrefour','leclerc'].map(key=>[key,derniersPrix((data??[]).filter(row=>row.drive===key))])));
   }, []);
   useEffect(() => { void recharger(); }, [recharger]);
-  return { prix, recharger };
+  return { prix, parDrive, recharger };
 }

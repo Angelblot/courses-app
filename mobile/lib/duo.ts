@@ -36,7 +36,7 @@ export function portraitMenu(width:number,height:number,fontScale:number,
   const {left,right,top,bottom}=insets;
   const strip=Math.max(left,right);
   const gap=Math.max(16,bottom);
-  const menuHeight=4*64+8;
+  const menuHeight=4*55+8;
   if (width>=height || width-left-right<340 || fontScale>1.1 ||
       strip<80 || Math.min(left,right)>12 || height-gap-menuHeight<Math.max(300,(height+top)/2)) {
     return null;
@@ -68,5 +68,5 @@ export function bookMenu(width:number,height:number,fontScale:number,
   if(width<=height||strip<80||Math.min(left,right)>12||fontScale>1.1||room<264||
     !bookPanes(width,height,fontScale,left,right))return null;
   return {side:right>left?'right' as const:'left' as const,
-    offset:Math.round((strip-68)/2),bottom:gap,width:68,height:Math.min(room,540)};
+    offset:Math.round((strip-68)/2),bottom:gap,width:68,height:Math.min(room,240)};
 }

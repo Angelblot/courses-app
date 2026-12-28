@@ -51,9 +51,7 @@ export function EnvoiSheet({ visible, onFermer }: { visible: boolean; onFermer: 
   const n = acheter.length, drives = w.drives.join(',');
   const aboutir = (id: string) => {
    const heure = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
-   onFermer(); w.reinitialiser();
-   // Les produits achetés ailleurs restent dans la liste, pour la suite des courses.
-   for (const l of ailleurs) if (l.product_id) w.ajouterProduitListe(l.product_id, /^unit|^pi/i.test(l.unit ?? '') ? l.totalQuantity : 1, false);
+   onFermer(); w.retenirEnvoi(); w.allerEtape();
    // Les onglets d'abord, puis le suivi par-dessus : son retour ramène aux courses.
    router.dismissTo('/');
    router.push({ pathname: '/suivi/envoye', params: { id, n: String(n), drives, heure } });

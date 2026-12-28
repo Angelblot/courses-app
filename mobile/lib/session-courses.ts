@@ -70,10 +70,10 @@ export function doublonsPossibles(lignes: LigneMaison[], acceptes: string[] = []
 }
 
 /** Ce qu'une décision Habitudes change dans le brouillon, pour pouvoir l'annuler. */
-export type InstantaneHabitude = { vue?: boolean; statut?: 'needed' | 'have'; qty?: number; ligneQty?: number; possedee?: boolean };
+export type InstantaneHabitude = { manque?: Manque; vue?: boolean; statut?: 'needed' | 'have'; qty?: number; ligneQty?: number; possedee?: boolean };
 export function instantaneHabitude(e: Etat, id: string): InstantaneHabitude {
  const key = `produit:${id}`;
- return { vue: e.habitudesVues?.[id], statut: e.quotidien[id], qty: e.quotidienQty[id], ligneQty: e.ligneQuantites[key], possedee: e.lignePossedees[key] };
+ return { manque:manquesDuBrouillon(e)[key], vue: e.habitudesVues?.[id], statut: e.quotidien[id], qty: e.quotidienQty[id], ligneQty: e.ligneQuantites[key], possedee: e.lignePossedees[key] };
 }
 function poser<T>(table: Record<string, T> | undefined, key: string, valeur: T | undefined): Record<string, T> {
  const suite = { ...table };
@@ -83,6 +83,7 @@ function poser<T>(table: Record<string, T> | undefined, key: string, valeur: T |
 export function restaurerHabitude(e: Etat, id: string, avant: InstantaneHabitude): Etat {
  const key = `produit:${id}`;
  return { ...e,
+  ...(e.manques?{manques:poser(e.manques,key,avant.manque)}:{}),
   habitudesVues: poser(e.habitudesVues, id, avant.vue), quotidien: poser(e.quotidien, id, avant.statut), quotidienQty: poser(e.quotidienQty, id, avant.qty),
   ligneQuantites: poser(e.ligneQuantites, key, avant.ligneQty), lignePossedees: poser(e.lignePossedees, key, avant.possedee) };
 }
@@ -118,7 +119,7 @@ export function lignesSimilaires(nom: string, lignes: LigneMaison[]): LigneMaiso
  * restent, tout ce que la session a ajouté ou décidé disparaît.
  */
 export function abandonner(e: Etat): Etat {
- const manques = Object.fromEntries(Object.entries(manquesDuBrouillon(e)).filter(([key]) => manqueActif(e, key)).map(([key, m]) => [key, { name: m.name, source: m.source }]));
+ const manques = Object.fromEntries(Object.entries(manquesDuBrouillon(e)).filter(([key]) => manqueActif(e, key)).map(([key, m]) => [key, { name: m.name, source: m.source, ...(m.groupLabel?{groupLabel:m.groupLabel}:{}) }]));
  const produits = Object.keys(manques).filter(k => k.startsWith('produit:')).map(k => k.slice(8));
  const garder = <T,>(table: Record<string, T>) => Object.fromEntries(Object.entries(table).filter(([id]) => produits.includes(id)));
  return {

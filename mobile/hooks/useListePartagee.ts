@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
-import { AppState } from 'react-native';
+import { Alert, AppState } from 'react-native';
 import type { Etat } from '../contexts/WizardContext';
 import { supabase } from '../lib/supabase';
-import { accept, merge, project, sharedSchema } from '../lib/liste-partagee';
+import { accept, merge, project, rattachement, sharedSchema } from '../lib/liste-partagee';
 
-export function useListePartagee(state:Etat, set:Dispatch<SetStateAction<Etat>>, ready:boolean) {
+export function useListePartagee(state:Etat, set:Dispatch<SetStateAction<Etat>>, ready:boolean,userId:string|null) {
   const [problem,setProblem]=useState(false);
   const latest=useRef(state);
   const run=useRef<()=>void>(()=>{});
@@ -14,7 +14,7 @@ export function useListePartagee(state:Etat, set:Dispatch<SetStateAction<Etat>>,
   const household=state.sharing?.household;
   const share=useCallback((id?:string)=>{
     setProblem(false);setSyncing(false);setLastSync(undefined);
-    set(prev=>({...prev,sharing:id?{household:id}:undefined}));
+    set(prev=>({...prev,partageRefuse:!id,sharing:id?{household:id}:undefined}));
   },[set]);
 
   useEffect(()=>{
@@ -23,6 +23,36 @@ export function useListePartagee(state:Etat, set:Dispatch<SetStateAction<Etat>>,
     const timer=setTimeout(()=>run.current(),350);
     return ()=>clearTimeout(timer);
   },[state,household,ready]);
+
+  useEffect(()=>{
+    if(!ready || !userId || household || state.partageRefuse)return;
+    let active=true, running=false, prompted=false;
+    const controller=new AbortController();
+    async function discover(){
+      if(!active || running || prompted || AppState.currentState!=='active')return;
+      running=true;
+      try{
+        const {data,error}=await supabase.from('membres_du_foyer').select('household_id,user_id')
+          .abortSignal(controller.signal);
+        if(!active)return;
+        if(error)throw error;
+        const plan=rattachement(latest.current,userId!,data??[]);
+        if(!plan)return;
+        const join=()=>{if(active)share(plan.household);};
+        if(!plan.confirm){join();return;}
+        prompted=true;
+        Alert.alert('Réunir les listes du foyer ?',
+          'Tes achats et repas sur cet appareil rejoindront la liste commune. Les membres du foyer pourront les consulter et les modifier.',
+          [{text:'Garder ma liste privée',onPress:()=>{if(active)share();}},
+           {text:'Réunir les listes',onPress:join}]);
+      }catch{if(active)setProblem(true);}
+      finally{running=false;}
+    }
+    void discover();
+    const timer=setInterval(discover,30000);
+    const sub=AppState.addEventListener('change',status=>{if(status==='active')void discover();});
+    return ()=>{active=false;controller.abort();clearInterval(timer);sub.remove();};
+  },[ready,userId,household,state.partageRefuse,share]);
 
   useEffect(()=>{
     if(!household||!ready)return;
@@ -58,7 +88,12 @@ export function useListePartagee(state:Etat, set:Dispatch<SetStateAction<Etat>>,
         }
         if(!active)return;
         setProblem(false);setLastSync(Date.now());
-        if(version!==revision)set(s=>s.sharing?.household===household?accept(s,sent,merged,version):s);
+        if(version!==revision){
+          // A queued poll must not re-submit the pre-merge snapshot.
+          if(latest.current.sharing?.household===household)
+            latest.current=accept(latest.current,sent,merged,version);
+          set(s=>s.sharing?.household===household?accept(s,sent,merged,version):s);
+        }
       } catch {
         if(active)setProblem(true);
       } finally {

@@ -54,7 +54,7 @@ export default function ApercuProduit() {
           <Pressable accessibilityRole="button" accessibilityLabel="Augmenter" disabled={ajoute||qty>=99} style={ui.iconButton} onPress={()=>setQty(q=>Math.min(99,q+1))}><Feather name="plus" size={18} color={colors.accent}/></Pressable>
         </View>
       </View>
-      <Action disabled={ajoute} onPress={()=>{w.ajouterProduitListe(produit.id,qty);setAjoute(true);}}>{ajoute?'Ajouté à ta liste':`Ajouter × ${qty}`}</Action>
+      <Action disabled={ajoute} onPress={()=>{w.ajouterProduitListe(produit.id,qty,undefined,produit.name);setAjoute(true);}}>{ajoute?'Ajouté à ta liste':`Ajouter × ${qty}`}</Action>
       <Action secondary onPress={() => router.replace({ pathname: '/produit/[id]', params: { id: produit.id } })}>Voir la fiche</Action>
     </View>
   </View>;

@@ -146,23 +146,20 @@ function Bibliotheque({compte}:{compte:string|null}){
       <Text accessibilityRole="header" style={[ui.section,{flex:1}]}>{group.title}</Text>
       <Text style={ui.detail}>{group.items.length}</Text>
     </View>
-    {group.items.map((rec,index)=>{
+    {group.items.map((rec)=>{
       const favorite=!!favorites?.includes(rec.id), active=current?.id===rec.id;
-      const hero=index===0&&!!rec.image_url&&fontScale<=1.2;
+
       const minutes=minutesRecette(rec),parts=w.selectedRecipes[rec.id];
       const info=[minutes?minutes+' min':'',rec.ingredients.length+' ingr.',parts?'Prévu · '+parts+' pers.':''].filter(Boolean).join('  ·  ');
       return <View key={rec.id} style={[c.carte,active&&{backgroundColor:colors.accentSoft}]}>
         <Pressable accessibilityRole="button" accessibilityState={{selected:active}} accessibilityLabel={'Voir la recette '+rec.name+', '+info}
-          onPress={()=>select(rec.id)} style={({pressed})=>[hero?{minHeight:184,justifyContent:'flex-end'}:{flexDirection:'row',alignItems:'center',padding:8,gap:12,paddingRight:favorites?54:10},pressed&&{opacity:.83}]}>
-          {hero?<View style={StyleSheet.absoluteFill} pointerEvents="none">
-            <Photo recipe name={rec.name} url={rec.image_url} style={t.photo}/>
-            <View style={[t.voile,{height:'90%'}]}>{VOILE.map((o,k)=><View key={k} style={{flex:1,backgroundColor:`rgba(12,26,10,${Math.min(.94,o*1.6)})`}}/>)}</View>
-          </View>:<Photo recipe name={rec.name} url={rec.image_url} style={{width:76,height:76,borderRadius:14}}/>}
-          <View style={hero?{padding:16,paddingTop:64,gap:6}:{flex:1,gap:6}}>
-            <Text numberOfLines={2} style={hero?{color:'white',fontWeight:'700',fontSize:23}:ui.productName}>{rec.name}</Text>
+          onPress={()=>select(rec.id)} style={({pressed})=>[{flexDirection:'row',alignItems:'center',padding:8,gap:12,paddingRight:favorites?54:10},pressed&&{opacity:.83}]}>
+          <Photo recipe name={rec.name} url={rec.image_url} style={{width:86,height:86,borderRadius:14}}/>
+          <View style={{flex:1,gap:8}}>
+            <Text numberOfLines={3} style={ui.productName}>{rec.name}</Text>
             <View style={{flexDirection:'row',gap:6,alignItems:'center'}}>
               {!!parts&&<Coche checked/>}
-              <Text style={[hero?{color:'white',fontSize:14,fontWeight:'600'}:ui.detail,{flex:1}]}>{info}</Text>
+              <Text style={[ui.detail,{flex:1}]}>{info}</Text>
             </View>
           </View>
         </Pressable>
@@ -170,7 +167,7 @@ function Bibliotheque({compte}:{compte:string|null}){
         {favorites&&<Pressable accessibilityRole="button" accessibilityState={{selected:favorite,disabled:saving}}
           accessibilityLabel={(favorite?'Retirer des favoris, ':'Ajouter aux favoris, ')+rec.name}
           disabled={saving} onPress={()=>void toggle(rec.id)}
-          style={[ui.iconButton,{position:'absolute',top:hero?10:24,right:8,borderRadius:22,backgroundColor:favorite?colors.accent:colors.surface}]}>
+          style={[ui.iconButton,{position:'absolute',top:29,right:8,borderRadius:22,backgroundColor:favorite?colors.accent:colors.surface}]}>
           <Feather name="heart" size={20} color={favorite?'white':colors.accent}/>
         </Pressable>}
       </View>;
