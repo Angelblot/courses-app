@@ -265,7 +265,7 @@ private struct KitchenView: View {
           }
         }
         HStack {
-          Label("Ajoute un produit dans Courses", systemImage: "mic")
+          Label("Ajoute du café dans Courses", systemImage: "mic")
           Spacer()
           Text("Tout voir").bold()
         }.font(.caption).lineLimit(1).foregroundStyle(tint)

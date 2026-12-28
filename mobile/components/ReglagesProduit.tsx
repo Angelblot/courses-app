@@ -1,3 +1,4 @@
+import { phrasesCatalogue, cleSiri } from '../lib/siri';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -139,6 +140,10 @@ function FeuilleSiri({ visible, onFermer, produit, produits, type, sansType, onS
   const ajouter = async () => {
     const phrase = texte.trim();
     if (!phrase) return;
+    if ((phrasesCatalogue(produits).get(cleSiri(phrase))?.items.length ?? 0)>1) {
+      setErreur('Cette phrase ajoute plusieurs produits. Modifie-la dans Siri et widget.');
+      return;
+    }
     const ecritures = retenirPhrase(produit.id, phrase, produits.map(p => p.id === produit.id ? { ...p, phrases_siri: phrases } : p));
     const ailleurs = ecritures.filter(e => e.id !== produit.id).map(e => produits.find(p => p.id === e.id)?.name).filter(Boolean);
     const r = await enregistrerReglages(ecritures);

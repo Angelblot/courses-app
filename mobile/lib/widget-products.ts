@@ -1,3 +1,4 @@
+import { cleSiri, phrasesCatalogue } from './siri.ts';
 import { manquesDuBrouillon } from './session-courses.ts';
 import type { Etat } from '../contexts/WizardContext';
 import type { Product } from '../stores/products';
@@ -32,7 +33,7 @@ export function importerAjouts(state: Etat, pending: unknown): Etat {
       next.manques[`produit:${id}`] = {name:item.name,source:item.source === 'siri' ? 'siri' : 'widget',valide:false};
       // An add from a stale widget must not double an item added in the app meanwhile.
       next.quotidien[id] = 'needed';
-      next.quotidienQty[id] = Math.max(state.quotidienQty[id] ?? 0, item.quantity);
+      next.quotidienQty[id] = Math.max(next.quotidienQty[id] ?? 0, item.quantity);
       next.lignePossedees[`produit:${id}`] = false;
       if (next.ligneQuantites[`produit:${id}`] === 0) delete next.ligneQuantites[`produit:${id}`];
     } else {
@@ -50,24 +51,29 @@ export function importerAjouts(state: Etat, pending: unknown): Etat {
  */
 export function rattacherSiri(state: Etat, produits: ProduitClasse[]): Etat {
   let next: Etat | null = null;
+  const phrases=phrasesCatalogue(produits);
   for (const [key, m] of Object.entries(state.manques ?? {})) {
     if (!(key.startsWith('extra:siri-') || key.startsWith('extra:rappel-')) || m.valide) continue;
-    const ref = referencePourNom(m.name, produits);
-    if (!ref) continue;
+    const explicit=key.startsWith('extra:siri-') ? phrases.get(cleSiri(m.name)) : undefined;
+    const fallback=referencePourNom(m.name,produits);
+    const targets=explicit?.items ?? (fallback?[fallback]:[]);
+    if(!targets.length)continue;
     const extra = state.extras.find(x => `extra:${x.id}` === key);
     next ??= { ...state, manques: { ...state.manques }, extras: [...state.extras], quotidien: { ...state.quotidien },
       quotidienQty: { ...state.quotidienQty }, lignePossedees: { ...state.lignePossedees }, ligneQuantites: { ...state.ligneQuantites } };
     const manques = next.manques!;
     delete manques[key];
     next.extras = next.extras.filter(x => `extra:${x.id}` !== key);
-    const id = ref.id, cleProduit = `produit:${id}`;
-    manques[cleProduit] = { name: ref.name, source: m.source, valide: false };
-    // Le message de reprise suit la ligne jusqu'à son produit, pour « Annuler ».
-    if (next.derniereReprise?.cles.includes(key)) next.derniereReprise = { ...next.derniereReprise, cles: next.derniereReprise.cles.map(c => c === key ? cleProduit : c) };
-    next.quotidien[id] = 'needed';
-    next.quotidienQty[id] = Math.max(state.quotidienQty[id] ?? 0, extra?.quantity ?? 1);
-    next.lignePossedees[cleProduit] = false;
-    if (next.ligneQuantites[cleProduit] === 0) delete next.ligneQuantites[cleProduit];
+    if (next.derniereReprise?.cles.includes(key)) next.derniereReprise = { ...next.derniereReprise,
+      cles: next.derniereReprise.cles.flatMap(c => c===key?targets.map(p=>'produit:'+p.id):[c]) };
+    for(const ref of targets) {
+      const id=ref.id, cleProduit='produit:'+id;
+      manques[cleProduit]={name:ref.name,source:m.source,valide:false};
+      next.quotidien[id]='needed';
+      next.quotidienQty[id]=Math.max(next.quotidienQty[id]??0,extra?.quantity??1);
+      next.lignePossedees[cleProduit]=false;
+      if(next.ligneQuantites[cleProduit]===0)delete next.ligneQuantites[cleProduit];
+    }
   }
   return next ?? state;
 }

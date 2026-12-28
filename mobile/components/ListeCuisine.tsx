@@ -77,7 +77,7 @@ export default function ListeCuisine({kitchen=false}:{kitchen?:boolean}){
       {!!(erreur||w.sauvegardeErreur)&&<Text style={ui.error}>{erreur||w.sauvegardeErreur}</Text>}
       {stale&&!loading&&<Text style={ui.error}>Une recette manque. Ouvre Modifier pour vérifier la liste.</Text>}
       {kitchen&&<Pressable accessibilityRole="button" onPress={()=>router.push('/siri')} style={{padding:18,gap:8,backgroundColor:colors.accent,borderRadius:18}}>
-        <Text style={[ui.section,{color:'white'}]}>« Siri, ajoute un produit dans Courses »</Text>
+        <Text style={[ui.section,{color:'white'}]}>« Siri, ajoute du café dans Courses »</Text>
         {!!vocal&&<Text style={{color:'white',fontSize:17}}>Ajouté via Siri · {vocal.name}</Text>}
       </Pressable>}
       {kitchen&&meals.length>0&&<ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{gap:10}}>

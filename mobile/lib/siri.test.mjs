@@ -1,0 +1,38 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {catalogueSiri,cleSiri,ecrirePhrase,phrasesCatalogue} from './siri.ts';
+import {importerAjouts,rattacherSiri} from './widget-products.ts';
+import {listeMaison} from './liste-maison.ts';
+
+const id=n=>`11111111-1111-4111-8111-11111111111${n}`;
+const products=['Café moulu','Décaféiné','Capsules'].map((name,i)=>({
+  id:id(i),name,product_type:'café',unit:'unité',category:'epicerie',
+  alternatives:i===0?[id(1)]:[],phrases_siri:i===0?['café','arabica']:i===1?['Cafe']:[],
+}));
+const state={quotidien:{},quotidienQty:{},ligneQuantites:{},lignePossedees:{},extras:[],selectedRecipes:{},choixProduits:{},drives:[]};
+const receipt={id:'one',source:'siri',createdAt:'2026-01-01',name:'du café',quantity:1};
+test('Siri reçoit une seule entrée pour le café, même avec une alternative et une troisième marque',()=>{
+  const entries=catalogueSiri(products);
+  const hits=entries.filter(e=>[e.name,...e.synonyms].some(s=>cleSiri(s)===cleSiri('Du CAFÉ')));
+  assert.equal(hits.length,1);
+  assert.deepEqual(hits[0].members.map(m=>m.id),[id(0),id(1)]);
+  assert.equal(entries.find(e=>e.name==='arabica').members.length,1);
+  assert.ok(catalogueSiri(products.map(p=>({...p,phrases_siri:[]}))).every(e=>e.members.length===1));
+});
+test('les reçus natifs et la dictée libre ajoutent les deux cafés sans doubler une ligne existante',()=>{
+  const start={...state,quotidien:{[id(0)]:'needed'},quotidienQty:{[id(0)]:3}};
+  const receipts=products.slice(0,2).map(p=>({...receipt,id:p.id,productID:p.id,name:p.name}));
+  const native=importerAjouts(start,receipts);
+  assert.equal(importerAjouts(native,receipts),native);
+  const free=rattacherSiri(importerAjouts(start,[receipt]),products);
+  for(const s of [native,free]){
+    assert.equal(s.extras.length,0);
+    assert.deepEqual(listeMaison(s,[],products).map(l=>[l.product_id,l.totalQuantity]).sort(),[[id(0),3],[id(1),1]]);
+  }
+});
+test('modifier ou supprimer une association conserve les autres expressions',()=>{
+  assert.equal(phrasesCatalogue(products).size,2);
+  assert.deepEqual(ecrirePhrase('café',new Set([id(1),id(2)]),products),[
+    {id:id(0),phrases_siri:['arabica']},{id:id(2),phrases_siri:['café']}]);
+  assert.equal(ecrirePhrase('cafe',new Set(),products).length,2);
+});

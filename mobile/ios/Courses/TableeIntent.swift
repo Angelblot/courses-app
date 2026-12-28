@@ -1,4 +1,5 @@
 import AppIntents
+import Foundation
 import WidgetKit
 
 struct AjouterManquantIntent: AppIntent {
@@ -37,15 +38,42 @@ struct ProduitEntity: AppEntity {
     if #available(iOS 17.0, *) { return DisplayRepresentation(title: "\(nom)", synonyms: synonymes.map { "\($0)" }) }
     return DisplayRepresentation(title: "\(nom)")
   }
-  init(_ p: TableeProduct) { id = p.id; nom = p.name; synonymes = p.synonyms ?? [] }
+  let memberIDs: [String]
+  init(_ p: VoiceEntry) {
+    id = p.id
+    nom = p.name
+    synonymes = p.synonyms
+    memberIDs = p.members.map { $0.id }
+  }
 }
+
 struct ProduitQuery: EntityStringQuery {
-  private func tous() -> [ProduitEntity] { ((try? TableeStore.access { $0.products }) ?? nil)?.map(ProduitEntity.init) ?? [] }
-  func entities(for identifiers: [String]) async throws -> [ProduitEntity] { tous().filter { identifiers.contains($0.id) } }
-  func suggestedEntities() async throws -> [ProduitEntity] { tous() }
+  private func tous() throws -> [ProduitEntity] {
+    try TableeStore.access(readOnly: true) { data in data.voiceEntries.map(ProduitEntity.init) }
+  }
+  func entities(for identifiers: [String]) async throws -> [ProduitEntity] {
+    try tous().filter { identifiers.contains($0.id) }
+  }
+  func suggestedEntities() async throws -> [ProduitEntity] { try tous() }
+
+  private func key(_ value: String) -> String {
+    let clean = value.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: Locale(identifier: "fr_FR"))
+      .replacingOccurrences(of: "œ", with: "oe")
+      .replacingOccurrences(of: "[^a-z0-9+]+", with: " ", options: .regularExpression)
+      .trimmingCharacters(in: .whitespaces)
+    return clean.replacingOccurrences(of: "^(du |de la |de l |des |un |une |le |la |l )", with: "", options: .regularExpression)
+      .replacingOccurrences(of: " ", with: "")
+  }
+
   func entities(matching texte: String) async throws -> [ProduitEntity] {
-    let cherche = texte.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current)
-    return tous().filter { p in ([p.nom] + p.synonymes).contains { $0.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current).contains(cherche) } }
+    let query = key(texte)
+    guard !query.isEmpty else { return [] }
+    let entries = try tous()
+    let named = entries.filter { key($0.nom) == query }
+    if !named.isEmpty { return named }
+    let types = entries.filter { $0.synonymes.map(key).contains(query) }
+    if !types.isEmpty { return types }
+    return entries.filter { p in ([p.nom] + p.synonymes).contains { key($0).contains(query) } }
   }
 }
 
@@ -61,19 +89,31 @@ struct AjouterProduitIntent: AppIntent {
     guard (1...99).contains(quantite) else { throw $quantite.needsValueError("Choisis une quantité entre 1 et 99.") }
     let account = try TableeStore.access { $0.account }
     guard let account else { return .result(dialog: "Connecte-toi d’abord dans Courses sur cet appareil.") }
-    let nom = produit.nom, id = produit.id, n = quantite
-    try TableeStore.access { data in
-      guard data.account == account else { throw NSError(domain: "Tablee", code: 2, userInfo: [NSLocalizedDescriptionKey: "Le compte a changé. Ouvre Courses et réessaie."]) }
-      data.pending.append(TableeMissing(id: UUID().uuidString, name: String(nom.prefix(120)), quantity: n, source: "siri", createdAt: ISO8601DateFormatter().string(from: Date()), productID: id))
+    let selection = produit
+    let n = quantite
+    let count = try TableeStore.access { data -> Int in
+      guard data.account == account,
+            let entry = data.voiceEntries.first(where: { $0.id == selection.id }),
+            !entry.members.isEmpty,
+            Set(entry.members.map { $0.id }) == Set(selection.memberIDs) else {
+        throw NSError(domain: "Tablee", code: 2, userInfo: [NSLocalizedDescriptionKey: "La sélection a changé. Ouvre Courses et réessaie."])
+      }
+      let date = ISO8601DateFormatter().string(from: Date())
+      for member in entry.members {
+        data.pending.append(TableeMissing(id: UUID().uuidString, name: String(member.name.prefix(120)), quantity: n,
+          source: "siri", createdAt: date, productID: member.id))
+      }
+      return entry.members.count
     }
     WidgetCenter.shared.reloadAllTimelines()
-    return .result(dialog: "\(nom) ajouté à ta liste de courses.")
+    if count > 1 { return .result(dialog: "\(count) produits ajoutés pour \(selection.nom).") }
+    return .result(dialog: "\(selection.nom) ajouté à ta liste de courses.")
   }
 }
 
 struct TableeShortcuts: AppShortcutsProvider {
   static var appShortcuts: [AppShortcut] {
-    AppShortcut(intent: AjouterProduitIntent(), phrases: ["Ajoute \(\.$produit) dans \(.applicationName)", "Note \(\.$produit) dans \(.applicationName)", "Il manque \(\.$produit) dans \(.applicationName)"], shortTitle: "Ajouter un produit", systemImageName: "cart.badge.plus")
+    AppShortcut(intent: AjouterProduitIntent(), phrases: ["Ajoute du \(\.$produit) dans \(.applicationName)", "Ajoute de la \(\.$produit) dans \(.applicationName)", "Ajoute des \(\.$produit) dans \(.applicationName)", "Ajoute \(\.$produit) dans \(.applicationName)", "Note \(\.$produit) dans \(.applicationName)", "Il manque \(\.$produit) dans \(.applicationName)"], shortTitle: "Ajouter un produit", systemImageName: "cart.badge.plus")
     AppShortcut(intent: AjouterManquantIntent(), phrases: ["Complète ma liste dans \(.applicationName)", "Note un manque dans \(.applicationName)", "Ajoute un produit dans \(.applicationName)"], shortTitle: "Noter un manque", systemImageName: "square.and.pencil")
   }
 }

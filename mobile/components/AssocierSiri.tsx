@@ -1,3 +1,4 @@
+import { phrasesCatalogue, cleSiri } from '../lib/siri';
 import { useEffect, useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -36,6 +37,10 @@ export function AssocierSiri({ visible, nom, produits, onFermer, onAssocie, onNo
   const lignes = [...trouves.filter(t => !probables.some(p => p.id === t.id)).map(t => produits.find(p => p.id === t.id) ?? t), ...probables];
   const associer = async () => {
     if (!choisi) return;
+    if ((phrasesCatalogue(produits).get(cleSiri(nom))?.items.length ?? 0)>1) {
+      setErreur('Cette phrase ajoute plusieurs produits. Modifie-la dans Siri et widget.');
+      return;
+    }
     setEnvoi(true); setErreur(null);
     const ecritures = produits.some(p => p.id === choisi)
       ? retenirPhrase(choisi, nom, produits)

@@ -1,3 +1,4 @@
+import { PhrasesSiri } from '../components/PhrasesSiri';
 import { Repere } from '../components/Repere';
 import { RetourDuo } from '../components/RetourDuo';
 import { useWizard } from '../contexts/WizardContext';
@@ -17,9 +18,10 @@ export default function Siri() {
   const {foyer} = useFoyer();
   const retour = () => { if (router.canGoBack()) router.back(); else router.dismissTo('/compte'); };
   return <SafeAreaView edges={['top','left','right']} style={ui.screen}>
-    <ScrollView contentContainerStyle={s.corps}>
+    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.corps}>
       <Head title="Siri et widget" back onBack={retour} avatar={false} />
-      <Repere icon="mic" title="« Ajoute un produit dans Courses »" detail="Dis cette phrase à Siri puis indique le produit. Ouvre Courses pour le retrouver dans ta liste."/>
+      <Repere icon="mic" title="« Siri, ajoute du café dans Courses »" detail="Dis directement le nom enregistré. Pour plusieurs cafés, choisis les produits ci-dessous."/>
+      <PhrasesSiri/>
       <Action secondary onPress={()=>router.navigate('/cuisine')}>Ouvrir l’écran Cuisine</Action>
       <View style={s.carte}>
         <View style={s.tete}><View style={[s.pastille, { backgroundColor: '#6E4F9A' }]}><Feather name="mic" size={17} color="#FFFFFF" /></View><Text style={ui.productName}>1 · Essayer une phrase</Text></View>

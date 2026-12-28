@@ -22,3 +22,9 @@ La projection partagée contient les repas, les produits et les choix nécessair
 - Changer la taille de la fenêtre pendant une recherche, la modification des portions et le cochage. Vérifier également l’affichage avec une grande taille de texte.
 - Tester une liste vide, un ajout vocal libre, un produit connu, plus de dix articles et le retour depuis le widget. Contrôler le changement de compte, la déconnexion et le retour hors ligne sans doublons.
 - Sur deux appareils du même foyer, cocher une ligne sur le téléphone et ajouter un produit sur l’iPad. Vérifier que les deux changements se retrouvent après synchronisation.
+
+## Un nom pour plusieurs produits
+
+Dans Réglages → Siri et widget, écrire « café », sélectionner par exemple le moulu et le déca, puis enregistrer. Les associations utilisent les phrases des fiches produits du foyer. Ouvrir Courses sur l’appareil qui doit écouter pour actualiser son catalogue. Dire « Siri, ajoute du café dans Courses ». Le raccourci générique « Ajoute un produit dans Courses » continue de demander le nom.
+
+Sur iPhone et iPad, vérifier que les deux produits apparaissent dans le widget puis dans la liste après ouverture. Un café déjà présent garde sa quantité si elle est supérieure. Vérifier aussi une expression spécifique comme « déca », un troisième café non sélectionné et la suppression de l’association. Après une erreur réseau, vérifier la sélection et enregistrer à nouveau si nécessaire.

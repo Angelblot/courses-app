@@ -26,7 +26,21 @@ struct KitchenItem: Codable, Identifiable {
   let siri: Bool
 }
 
+struct VoiceEntry: Codable {
+  struct Member: Codable { let id: String; let name: String }
+  let id: String
+  let name: String
+  let members: [Member]
+  let synonyms: [String]
+}
+
 struct TableeData: Codable {
+  var voice: [VoiceEntry]? = nil
+  var voiceEntries: [VoiceEntry] {
+    voice ?? (products ?? []).map {
+      VoiceEntry(id: $0.id, name: $0.name, members: [.init(id: $0.id, name: $0.name)], synonyms: $0.synonyms ?? [])
+    }
+  }
   var kitchen: [KitchenItem]? = nil
   // Receipts saved by JS may be acknowledged before the catalogue finishes
   // loading. Keep a display-only copy until its matching snapshot is published.

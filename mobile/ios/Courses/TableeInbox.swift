@@ -13,7 +13,7 @@ class TableeInbox: NSObject {
     catch { reject("INBOX_SESSION", error.localizedDescription, error) }
   }
   private var imageTask: Task<Void, Never>?
-  private struct Snapshot: Decodable { let products: [TableeProduct]; let imported: [String]; let kitchen: [KitchenItem]? }
+  private struct Snapshot: Decodable { let products: [TableeProduct]; let imported: [String]; let kitchen: [KitchenItem]?; let voice: [VoiceEntry]? }
   @objc func syncProducts(_ account: String, json: String, resolver resolve: RCTPromiseResolveBlock, rejecter reject: RCTPromiseRejectBlock) {
     do {
       let snapshot = try JSONDecoder().decode(Snapshot.self, from: Data(json.utf8))
@@ -29,6 +29,7 @@ class TableeInbox: NSObject {
       }
       try TableeStore.access { data in
         guard data.account == account else { throw CocoaError(.userCancelled) }
+        data.voice = snapshot.voice
         data.syncProducts(products, imported: snapshot.imported)
         if let rows = snapshot.kitchen {
           data.publishKitchen(rows, imported: Set(snapshot.imported))
