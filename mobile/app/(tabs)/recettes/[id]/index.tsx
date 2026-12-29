@@ -5,7 +5,7 @@ import { mealDelta, pantryKey, produitIngredient } from '../../../../lib/liste-m
 import { usePersonnesFoyer } from '../../../../stores/foyer';
 import { useCallback, useEffect, useState } from 'react';
 import { Text } from '../../../../components/design/Text';
-import { ActivityIndicator, Modal, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Platform, Keyboard, Modal, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { Feather } from '@expo/vector-icons';
@@ -67,6 +67,12 @@ export function FicheRecette({id,close,split,recipes}:{id:string;recipes:Recipe[
   const pin=!!split&&header>0&&viewport-header>=192&&fontScale<=1.2;
   const keys=recette?.ingredients.map(i=>pantryKey(recette.id,i.id))??[];
   const included=keys.filter(key=>!(stock[key]??w.lignePossedees[key])).length;
+  if(cible)return <SafeAreaView edges={close?[]:['top','left','right']} style={[rs.page,split&&{backgroundColor:colors.pane}]}>
+    <KeyboardAvoidingView style={{flex:1}} behavior={Platform.OS==='ios'?'padding':undefined}>
+      <SelecteurIngredient embedded titre="Choisir le produit" verbe="Choisir" requeteInitiale={cible.nom}
+        onChoisir={choice=>{Keyboard.dismiss();void rattacher(choice);}} onFermer={()=>setCible(null)}/>
+    </KeyboardAvoidingView>
+  </SafeAreaView>;
   return <SafeAreaView edges={close?[]:['top','left','right']} style={[rs.page,split&&{backgroundColor:colors.pane}]}>
     {(!split||!recette)&&<View style={[rs.bar,split&&{paddingVertical:0}]}>
       {split?<Text style={ui.section}>Recette</Text>:<Pressable accessibilityRole="button" accessibilityLabel={depuis==='accueil'?'Revenir à l’accueil':'Revenir aux recettes'} onPress={retour} style={rs.back}><Feather name="chevron-left" size={21} color={colors.accent}/><Text style={ui.link}>{depuis==='accueil'?'Accueil':'Recettes'}</Text></Pressable>}
@@ -134,7 +140,7 @@ export function FicheRecette({id,close,split,recipes}:{id:string;recipes:Recipe[
         <Action disabled={!recette.ingredients.length} onPress={()=>{if(aJour)router.navigate('/ma-liste');else{w.setParts(recette.id,n,stock);setStock({});setAvis('Repas enregistré. Ta liste est à jour.');}}}>{aJour?'Voir ma liste de courses':choisi?`Mettre à jour pour ${n} personne${n>1?'s':''}` :delta.length?'Ajouter à ma liste · '+delta.length:'Enregistrer le repas'}</Action>
       </View></View>
     </>}
-    <Modal visible={!!cible} animationType="slide" presentationStyle="pageSheet" onRequestClose={()=>setCible(null)}><SelecteurIngredient onChoisir={rattacher} onFermer={()=>setCible(null)}/></Modal>
+
     <Modal visible={suppression} transparent animationType="fade" onRequestClose={()=>!busy&&setSuppression(false)}>
       <View style={rs.sheet}>
         <ScrollView style={{maxHeight:'100%',flexGrow:0,width:'100%'}} contentContainerStyle={rs.dialog}>

@@ -174,63 +174,36 @@ export async function creerRecette(
   return { ok: true };
 }
 
-/**
- * Remplace une recette et ses ingrédients.
- *
- * Les ingrédients sont supprimés puis réinsérés, sans tentative de fusion :
- * rapprocher l'ancienne et la nouvelle liste demanderait des règles subtiles
- * et invérifiables d'un coup d'œil. Le remplacement est prévisible.
- *
- * Les opérations ne sont pas dans une transaction — PostgREST n'en expose pas.
- * En cas d'échec de la réinsertion, la recette resterait sans ingrédient : on
- * le signale explicitement plutôt que de laisser une coquille silencieuse.
- */
+/** Garder les identifiants des ingrédients cochés et ne retirer les lignes
+ * supprimées du brouillon qu’après écriture des ajouts et modifications. */
 export async function modifierRecette(
-  id: string,
-  b: Brouillon,
-): Promise<{ ok: boolean; erreur?: string }> {
-  const { data: utilisateur } = await supabase.auth.getUser();
-  const userId = utilisateur?.user?.id;
-  if (!userId) return { ok: false, erreur: 'Session expirée. Reconnecte-toi.' };
-
-  const { error: err1 } = await supabase
-    .from('recipes')
-    .update({
-      name: b.name.trim(),
-      servings_default: b.servings_default,
-      image_url: b.image_url ?? null,
-    })
-    .eq('id', id);
-  if (err1) {
-    console.error('[modifierRecette]', err1);
-    return { ok: false, erreur: "Impossible d'enregistrer la recette." };
+  original: Recipe, b: Brouillon, rows: Ingredient[],
+): Promise<{ok:boolean;erreur?:string}> {
+  const {id}=original;
+  const previous=new Map(original.ingredients.map(i=>[i.id,i]));
+  const changed=rows.filter(i=>{
+    const old=previous.get(i.id);
+    return !old||old.name!==i.name||old.product_id!==i.product_id||old.rayon!==i.rayon||
+      old.unit!==i.unit||old.quantity_per_serving!==i.quantity_per_serving;
+  });
+  const removed=original.ingredients.filter(i=>!rows.some(r=>r.id===i.id)).map(i=>i.id);
+  if(changed.length){
+    const {error}=await supabase.from('recipe_ingredients').upsert(changed.map(i=>({
+      id:i.id,recipe_id:id,name:i.name.trim(),quantity_per_serving:i.quantity_per_serving,
+      unit:i.unit,rayon:i.rayon,product_id:i.product_id,
+    })),{onConflict:'id'});
+    if(error)return {ok:false,erreur:'Ingrédients non enregistrés. Tes saisies sont conservées.'};
   }
-
-  const { error: err2 } = await supabase.from('recipe_ingredients').delete().eq('recipe_id', id);
-  if (err2) {
-    console.error('[modifierRecette:purge]', err2);
-    return { ok: false, erreur: 'Impossible de mettre à jour les ingrédients.' };
+  const {error}=await supabase.from('recipes').update({
+    name:b.name.trim(),servings_default:b.servings_default,image_url:b.image_url??null,
+    prep_minutes:b.prep_minutes??null,cook_minutes:b.cook_minutes??null,
+  }).eq('id',id).select('id').single();
+  if(error)return {ok:false,erreur:'La fiche n’a pas été enregistrée. Vérifie les ingrédients avant de réessayer.'};
+  if(removed.length){
+    const {error}=await supabase.from('recipe_ingredients').delete().eq('recipe_id',id).in('id',removed);
+    if(error)return {ok:false,erreur:'La fiche a été mise à jour, mais le retrait des ingrédients reste à confirmer. Réessaie.'};
   }
-
-  const { error: err3 } = await supabase.from('recipe_ingredients').insert(
-    b.ingredients.map((i) => ({
-      recipe_id: id,
-      user_id: userId,
-      name: i.name.trim(),
-      quantity_per_serving: i.quantity_per_serving,
-      unit: i.unit,
-      rayon: i.rayon,
-      product_id: i.product_id,
-    })),
-  );
-  if (err3) {
-    console.error('[modifierRecette:ingredients]', err3);
-    return {
-      ok: false,
-      erreur: "Les ingrédients n'ont pas pu être enregistrés. Rouvre la recette et réessaie.",
-    };
-  }
-  return { ok: true };
+  return {ok:true};
 }
 
 /**
