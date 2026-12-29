@@ -34,7 +34,10 @@ export default function SuiviTravail() {
   }, [travail, acquitte]);
 
   if (chargement && !travail) {
-    return <SafeAreaView style={s.centre}><ActivityIndicator color={colors.accent} /></SafeAreaView>;
+    return <SafeAreaView style={s.centre}><ActivityIndicator color={colors.accent} />
+      <Pressable accessibilityRole="button" style={s.bouton} onPress={()=>router.dismissTo('/')}>
+        <Text style={s.boutonTexte}>Retour</Text>
+      </Pressable></SafeAreaView>;
   }
 
   if (!travail) {
@@ -82,10 +85,10 @@ export default function SuiviTravail() {
           </View>
         )}
 
-        <Pressable style={s.bouton} onPress={() => router.dismissTo('/')}>
-          <Text style={s.boutonTexte}>Terminer</Text>
-        </Pressable>
       </ScrollView>
+      <Pressable accessibilityRole="button" style={s.bouton} onPress={() => router.dismissTo('/')}>
+        <Text style={s.boutonTexte}>Terminer</Text>
+      </Pressable>
     </SafeAreaView>
   );
 }

@@ -28,7 +28,11 @@ export default function ApercuProduit() {
   const [ajoute, setAjoute] = useState(false);
   const [qty,setQty]=useState(1);
 
-  if (!produit) return <View style={s.feuille}>
+  const close=<Pressable accessibilityRole="button" onPress={()=>router.canGoBack()?router.back():router.replace('/favoris')}
+    style={{minHeight:44,justifyContent:'center',alignSelf:'flex-start'}}>
+    <Text style={ui.link}>Fermer</Text>
+  </Pressable>;
+  if (!produit) return <View style={s.feuille}>{close}
     {p.chargement && !p.erreur ? <ActivityIndicator color={colors.accent} style={{ marginVertical: spacing.xl }} /> : <>
       <Text style={ui.productName}>{p.erreur ? 'Aperçu indisponible pour le moment.' : 'Ce produit n’est pas dans ton catalogue.'}</Text>
       <Text style={ui.subtitle}>{p.erreur ?? 'Scanne-le pour l’ajouter à tes produits.'}</Text>
@@ -36,7 +40,7 @@ export default function ApercuProduit() {
   </View>;
 
   const detail = [produit.brand, formaterContenance(produit)].filter(Boolean).join(' · ');
-  return <View style={s.feuille}>
+  return <View style={s.feuille}>{close}
     <View style={s.tete}>
       <View style={s.cadre}><Photo name={produit.name} url={produit.image_url} style={s.photo} /></View>
       <View style={{ flex: 1, gap: 4 }}>

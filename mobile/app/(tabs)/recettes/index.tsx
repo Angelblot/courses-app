@@ -5,7 +5,7 @@ import { collectionsRepas, tempsCarte } from '../../../lib/recettes-affichage';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Choice } from '../../../components/Repere';
 import { FicheRecette } from './[id]/index';
-import { mealGrid, bookPanes } from '../../../lib/duo';
+import { mealGrid, bookPanes, recipeFrame } from '../../../lib/duo';
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { Text } from '../../../components/design/Text';
 import { ActivityIndicator, BackHandler, Pressable, ScrollView, StyleSheet, TextInput, View, useWindowDimensions } from 'react-native';
@@ -120,6 +120,8 @@ function Bibliotheque({compte}:{compte:string|null}){
  const [filters,setFilters]=useState(false);
  const plus=<IconButton icon="plus" label="Ajouter une recette" onPress={()=>setAjout(true)}/>;
  const {gutter}=useLayout();
+ const edges=useSafeAreaInsets();
+ const frame=recipeFrame(width,height,fontScale,edges);
  const narrow=(panes?.first??width-left-right)<390;
  const modes=[{value:'all',title:'Toutes'},...(favorites?[{value:'favorites' as const,title:'Favoris'}]:[]),{value:'planned',title:'Mes repas'}] as const;
  const current=recettes.find(x=>x.id===selected)??(wide?recettes[0]:undefined);
@@ -129,9 +131,9 @@ function Bibliotheque({compte}:{compte:string|null}){
    const sub=BackHandler.addEventListener('hardwareBackPress',()=>{select(null);return true;});
    return ()=>sub.remove();
  },[wide,current]));
- return <SafeAreaView edges={['top','left','right']} style={[ui.screen,{flexDirection:'row'}]}>
+ return <SafeAreaView edges={frame?.extra&&current?['top','left']:['top','left','right']} style={[ui.screen,{flexDirection:'row'}]}>
     <PaneBackground/>
- <ScrollView ref={scroll} stickyHeaderIndices={pin?[0]:[]} style={{...(wide?{width:panes?.first,flexGrow:0,flexShrink:0}:{flex:1}),display:!wide&&current?'none':'flex'}} keyboardShouldPersistTaps="handled" contentContainerStyle={[ui.content,{paddingTop:0,gap:6,paddingHorizontal:gutter}]}>
+ <ScrollView ref={scroll} stickyHeaderIndices={pin?[0]:[]} style={{...(wide?{width:panes?.first,flexGrow:0,flexShrink:0}:{flex:1}),display:!wide&&current?'none':'flex'}} keyboardShouldPersistTaps="handled" contentContainerStyle={[ui.content,{paddingTop:0,gap:6,paddingHorizontal:gutter,paddingBottom:Math.max(40,edges.bottom+10)}]}>
   <View style={{backgroundColor:colors.bg,paddingTop:14,paddingBottom:8}}>
     <View style={ui.sectionRow}><Text style={[ui.title,{flex:1}]} accessibilityRole="header">Mes recettes</Text>{plus}</View>
     {!vide&&<>
@@ -164,7 +166,7 @@ function Bibliotheque({compte}:{compte:string|null}){
   {r.chargement&&!r.recettes.length&&<ActivityIndicator/>}
   {r.erreur&&<><Text style={ui.error}>{r.erreur}</Text><Action secondary onPress={r.recharger}>Réessayer</Action></>}
   {vide&&<View style={[ui.notice,{gap:10}]}><Text style={ui.productName}>Ta collection commence ici</Text><Text style={ui.subtitle}>Photographie une fiche, colle le lien d'une recette ou écris-la à la main.</Text><Action onPress={()=>setAjout(true)}>Ajouter une recette</Action></View>}
-  {groups.map(group=><View key={group.title} style={{gap:11,marginBottom:12}}>
+  {groups.map(group=><View key={group.title} style={{gap:frame?7:11,marginBottom:12}}>
     <View style={ui.sectionRow}>
       <Text accessibilityRole="header" style={[ui.section,{flex:1}]}>{group.title}</Text>
       <Text style={ui.detail}>{group.items.length}</Text>
@@ -175,8 +177,8 @@ function Bibliotheque({compte}:{compte:string|null}){
       const info=tempsCarte(rec),parts=w.selectedRecipes[rec.id];
       return <View key={rec.id} style={[c.carte,active&&{backgroundColor:colors.accentSoft}]}>
         <Pressable accessibilityRole="button" accessibilityState={{selected:active}} accessibilityLabel={'Voir la recette '+rec.name+', '+info}
-          onPress={()=>select(rec.id)} style={({pressed})=>[{flexDirection:'row',alignItems:'center',padding:8,gap:12,paddingRight:favorites?54:10},pressed&&{opacity:.83}]}>
-          <Photo recipe name={rec.name} url={rec.image_url} style={{width:narrow?88:112,height:narrow?82:94,borderRadius:15}}/>
+          onPress={()=>select(rec.id)} style={({pressed})=>[{flexDirection:'row',alignItems:'center',padding:frame?6:8,gap:12,paddingRight:favorites?54:10},pressed&&{opacity:.83}]}>
+          <Photo recipe name={rec.name} url={rec.image_url} style={{width:narrow?88:112,height:frame?.photo??(narrow?82:94),borderRadius:15}}/>
           <View style={{flex:1,gap:8}}>
             <Text numberOfLines={3} style={c.recipeTitle}>{rec.name}</Text>
             <View style={{flexDirection:'row',gap:6,alignItems:'center'}}>

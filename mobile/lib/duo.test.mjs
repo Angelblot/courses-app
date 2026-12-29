@@ -254,3 +254,14 @@ test('Les dates de facture ne couvrent que les références sélectionnées',()=
  assert.equal(invoiceDates(rows.slice(0,1),prices),'Facture du 15/03/2026');
  assert.equal(invoiceDates([],prices),'');
 });
+
+import {recipeFrame} from './duo.ts';
+test('La fiche Duo gagne le bord libre sans déplacer le menu ni la pliure',()=>{
+  const edges={left:0,right:84,top:0,bottom:34};
+  const frame=recipeFrame(948,666,1,edges);
+  assert.deepEqual(frame,{extra:84,railTop:392,foot:14,photo:94});
+  assert.equal(recipeFrame(948,666,1,{...edges,left:84,right:0}).extra,0);
+  assert.equal(recipeFrame(393,852,1,{...edges,right:0}),null);
+  assert.equal(recipeFrame(1194,834,1,{...edges,right:0}),null);
+  assert.equal(recipeFrame(948,666,1.5,edges),null);
+});

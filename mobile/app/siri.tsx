@@ -22,7 +22,7 @@ export default function Siri() {
   const retour = () => { if (router.canGoBack()) router.back(); else router.dismissTo('/compte'); };
   return <SafeAreaView edges={['top','left','right']} style={ui.screen}>
     <PaneBackground standalone/>
-    <Spread standalone first={<>
+    <Spread standalone firstFooter={<RetourDuo onBack={retour}/>} first={<>
       <Head title="Siri et widget" back onBack={retour} avatar={false} />
       <View style={s.carte}>
         <Text style={ui.productName}>Cette semaine · Siri et widget</Text>
@@ -40,8 +40,7 @@ export default function Siri() {
             [{text:'Annuler',style:'cancel'},{text:'Partager',onPress:()=>w.share(foyer.id)}]);
         }}>Partager la liste avec le foyer</Action>}
       </View>
-    </>} second={<>
-      <Repere icon="mic" title="« Siri, ajoute du café dans Courses »" detail="Dis directement le nom enregistré. Pour plusieurs cafés, choisis les produits ci-dessous."/>
+    </>} intro={<Repere icon="mic" title="« Siri, ajoute du café dans Courses »" detail="Dis directement le nom enregistré. Pour plusieurs cafés, choisis les produits ci-dessous."/>} second={<>
       <PhrasesSiri/>
       <Action secondary onPress={()=>router.navigate('/cuisine')}>Ouvrir l’écran Cuisine</Action>
       <View style={s.carte}>
@@ -59,7 +58,6 @@ export default function Siri() {
       </View>
       <Action secondary onPress={() => router.push('/ajout')}>Essayer l’ajout rapide</Action>
     <EspaceBas /></>}/>
-  <RetourDuo onBack={retour}/>
   </SafeAreaView>;
 }
 

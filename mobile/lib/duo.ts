@@ -74,3 +74,17 @@ export function bookMenu(width:number,height:number,fontScale:number,
   return {side:right>left?'right' as const:'left' as const,
     offset:Math.round((strip-68)/2),bottom:gap,width:68,height:Math.min(room,240)};
 }
+
+// Seule la fiche de droite peut descendre sous le menu latéral.
+// La liste peut défiler jusqu'au bord, avec de l'espace après la dernière ligne.
+export function recipeFrame(width:number,height:number,fontScale:number,
+  edges:{left:number;right:number;top:number;bottom:number}) {
+  const rail=bookMenu(width,height,fontScale,edges);
+  if(!rail)return null;
+  return {
+    extra:rail.side==='right'?edges.right:0,
+    railTop:height-rail.bottom-rail.height-edges.top,
+    foot:Math.max(10,edges.bottom-20),
+    photo:Math.max(72,Math.min(94,Math.floor((height-edges.top-284)/4))),
+  };
+}

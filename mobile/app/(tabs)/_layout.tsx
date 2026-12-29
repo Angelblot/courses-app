@@ -44,7 +44,7 @@ export default function TabsLayout() {
       tabBar={props=>(
         <>
           <View style={{backgroundColor:colors.bg,paddingLeft:insets.left,paddingRight:insets.right,
-            paddingBottom:menu||tablet?insets.bottom:0}}>
+            paddingBottom:path==="/recettes"&&menu&&width>height?0:menu||tablet?insets.bottom:0}}>
             {(['/ma-liste','/recettes','/drive','/cuisine','/compte'].includes(path)||path.endsWith('/modifier'))&&<PaneBackground/>}
             {path!=='/drive'&&<BandeauSuivi masquerSucces/>}
             {!menu&&!tablet&&<BottomTabBar {...props} insets={{...props.insets,left:0,right:0}}/>}
