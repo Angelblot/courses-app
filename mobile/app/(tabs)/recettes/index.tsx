@@ -1,7 +1,7 @@
 import {PaneBackground} from '../../../components/design/PaneBackground';
 import {IconButton,useLayout} from '../../../components/design';
 import { Coche } from '../../../components/Coche';
-import { collectionsRepas, minutesRecette } from '../../../lib/recettes-affichage';
+import { collectionsRepas, tempsCarte } from '../../../lib/recettes-affichage';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Choice } from '../../../components/Repere';
 import { FicheRecette } from './[id]/index';
@@ -46,12 +46,12 @@ function ChoixRepas({session=false}:{session?:boolean}){
  <TextInput value={query} onChangeText={setQuery} style={ui.input} placeholder="Recette ou ingrédient…" accessibilityLabel="Chercher une recette"/>
  {!seuls&&<View style={ui.sectionRow}><Pressable accessibilityRole="checkbox" accessibilityState={{checked:rapides}} aria-checked={rapides} onPress={()=>setRapides(!rapides)} style={{minHeight:44,padding:12,borderRadius:22,backgroundColor:rapides?colors.accent:colors.accentSoft,borderWidth:1,borderColor:rapides?colors.accent:colors.traitControle}}><Text style={{color:rapides?'white':'#20583E'}}>30 min ou moins</Text></Pressable><Text style={ui.detail}>{recettes.length} recette{recettes.length>1?'s':''}</Text></View>}
  {r.chargement&&<ActivityIndicator/>}{r.erreur&&<><Text style={ui.error}>{r.erreur}</Text><Action secondary onPress={r.recharger}>Réessayer</Action></>}
- <View style={{flexDirection:'row',flexWrap:'wrap',gap:10}}>{recettes.map(rec=>{const parts=w.selectedRecipes[rec.id],temps=(rec.prep_minutes??0)+(rec.cook_minutes??0);return <View key={rec.id} style={[t.tuile,tuile]}>
+ <View style={{flexDirection:'row',flexWrap:'wrap',gap:10}}>{recettes.map(rec=>{const parts=w.selectedRecipes[rec.id],temps=tempsCarte(rec);return <View key={rec.id} style={[t.tuile,tuile]}>
   {/* La tuile ouvre l'aperçu ; le bouton rond du coin choisit ou retire. */}
-  <Pressable accessibilityRole="button" accessibilityLabel={`Voir la recette ${rec.name}${temps?`, ${temps} min`:''}`} onPress={()=>session?setApercu(rec):router.push(`/recettes/${rec.id}`)} style={({pressed})=>[StyleSheet.absoluteFill,pressed&&{opacity:.9}]}>
+  <Pressable accessibilityRole="button" accessibilityLabel={`Voir la recette ${rec.name}, ${temps}`} onPress={()=>session?setApercu(rec):router.push(`/recettes/${rec.id}`)} style={({pressed})=>[StyleSheet.absoluteFill,pressed&&{opacity:.9}]}>
    <Photo recipe name={rec.name} url={rec.image_url} style={t.photo}/>
    <View style={t.voile} pointerEvents="none">{VOILE.map((o,k)=><View key={k} style={{flex:1,backgroundColor:`rgba(20,28,16,${o})`}}/>)}</View>
-   <View style={t.legende} pointerEvents="none"><Text style={t.nom} numberOfLines={2}>{rec.name}</Text>{temps>0&&<Text style={t.meta}>{temps} min</Text>}</View>
+   <View style={t.legende} pointerEvents="none"><Text style={t.nom} numberOfLines={2}>{rec.name}</Text><Text style={t.meta}>{temps}</Text></View>
    {!!parts&&<View style={t.pers} pointerEvents="none"><Text style={t.persTexte}>{parts} pers.</Text></View>}
   </Pressable>
   {!!parts&&<View style={t.contour} pointerEvents="none"/>}
@@ -172,8 +172,7 @@ function Bibliotheque({compte}:{compte:string|null}){
     {group.items.map((rec)=>{
       const favorite=!!favorites?.includes(rec.id), active=current?.id===rec.id;
 
-      const minutes=minutesRecette(rec),parts=w.selectedRecipes[rec.id];
-      const info=[minutes?minutes+' min':'',rec.ingredients.length+' ingr.',parts?'Prévu · '+parts+' pers.':''].filter(Boolean).join('  ·  ');
+      const info=tempsCarte(rec),parts=w.selectedRecipes[rec.id];
       return <View key={rec.id} style={[c.carte,active&&{backgroundColor:colors.accentSoft}]}>
         <Pressable accessibilityRole="button" accessibilityState={{selected:active}} accessibilityLabel={'Voir la recette '+rec.name+', '+info}
           onPress={()=>select(rec.id)} style={({pressed})=>[{flexDirection:'row',alignItems:'center',padding:8,gap:12,paddingRight:favorites?54:10},pressed&&{opacity:.83}]}>

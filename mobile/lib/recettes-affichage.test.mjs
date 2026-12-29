@@ -4,7 +4,7 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { quantitePourParts, initiale, indiceAplat, filtrerCatalogue, formatDuree, reperesRecette } from './recettes-affichage.ts';
+import { tempsCarte, quantitePourParts, initiale, indiceAplat, filtrerCatalogue, formatDuree, reperesRecette } from './recettes-affichage.ts';
 
 test('la quantité suit le nombre de parts', () => {
   assert.equal(quantitePourParts(50, 4), 200);
@@ -104,4 +104,15 @@ test('repères en tête de fiche, par personne et sans inventer une cuisson inco
   assert.deepEqual(textes(9,0,754),['Prépa 9 min','Sans cuisson','754 kcal / pers.']);
   assert.deepEqual(textes(15,65,null),['Prépa 15 min','Cuisson 1 h 05']);
   assert.deepEqual(textes(null,null,null),[]);
+});
+
+test('La carte distingue la cuisson du temps total sans compter deux fois',()=>{
+  const label=(prep_minutes,cook_minutes)=>tempsCarte({prep_minutes,cook_minutes});
+  assert.equal(label(10,20),'30 min dont 20 min de cuisson');
+  assert.equal(label(15,50),'1 h 05 dont 50 min de cuisson');
+  assert.equal(label(9,0),'9 min · Sans cuisson');
+  assert.equal(label(null,0),'Sans cuisson');
+  assert.equal(label(null,12),'Cuisson 12 min');
+  assert.equal(label(8,null),'Prépa 8 min · Cuisson non précisée');
+  assert.equal(label(null,null),'Durée non précisée');
 });

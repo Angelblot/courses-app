@@ -88,6 +88,15 @@ export function minutesRecette(r:CarteRecette){
   return (r.prep_minutes??0)+(r.cook_minutes??0);
 }
 
+// Une durée absente ne prouve ni une cuisson nulle ni un temps total.
+export function tempsCarte({prep_minutes:prep,cook_minutes:cuisson}:Pick<CarteRecette,'prep_minutes'|'cook_minutes'>){
+  const duree=formatDuree(prep), feu=formatDuree(cuisson);
+  if(cuisson===0)return duree ? duree+' · Sans cuisson' : 'Sans cuisson';
+  if(!feu)return duree ? 'Prépa '+duree+' · Cuisson non précisée' : 'Durée non précisée';
+  if(!duree&&prep!==0)return 'Cuisson '+feu;
+  return formatDuree((prep??0)+cuisson!)+' dont '+feu+' de cuisson';
+}
+
 export function collectionsRepas<R extends CarteRecette>(rows:R[],query:string,rapides:boolean,az:boolean) {
   const clean=(s:string)=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/œ/g,'oe');
   const words=clean(query).trim().split(/\s+/);

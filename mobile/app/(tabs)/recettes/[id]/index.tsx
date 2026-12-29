@@ -6,7 +6,7 @@ import { usePersonnesFoyer } from '../../../../stores/foyer';
 import { useCallback, useEffect, useState } from 'react';
 import { Text } from '../../../../components/design/Text';
 import { ActivityIndicator, Modal, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { Feather } from '@expo/vector-icons';
 import { Action, Photo, ui } from '../../../../components/MaisonUI';
@@ -59,6 +59,7 @@ export function FicheRecette({id,close,split,recipes}:{id:string;recipes:Recipe[
     Object.entries(stock).every(([key,v])=>!!w.lignePossedees[key]===v);
   const delta=recette&&!aJour?mealDelta(w,recipes,produits,recette,n,stock):[];
   const {height,fontScale}=useWindowDimensions();
+  const {bottom}=useSafeAreaInsets();
   const [about,setAbout]=useState(false);
   const [viewport,setViewport]=useState(0);
   const [header,setHeader]=useState(0);
@@ -129,7 +130,7 @@ export function FicheRecette({id,close,split,recipes}:{id:string;recipes:Recipe[
           <Text style={[ui.buttonText,{color:colors.danger,flexShrink:1}]}>Supprimer la recette</Text>
         </Pressable>
       </ScrollView>
-      <View style={[rs.footer,{backgroundColor:split?colors.pane:colors.bg,borderTopWidth:0}]}><View style={[rs.footInner,split&&{paddingVertical:8}]}>
+      <View style={[rs.footer,{backgroundColor:split?colors.pane:colors.bg,borderTopWidth:0}]}><View style={[rs.footInner,{paddingTop:8,paddingBottom:split&&bottom>=12?0:6}]}>
         <Action disabled={!recette.ingredients.length} onPress={()=>{if(aJour)router.navigate('/ma-liste');else{w.setParts(recette.id,n,stock);setStock({});setAvis('Repas enregistré. Ta liste est à jour.');}}}>{aJour?'Voir ma liste de courses':choisi?`Mettre à jour pour ${n} personne${n>1?'s':''}` :delta.length?'Ajouter à ma liste · '+delta.length:'Enregistrer le repas'}</Action>
       </View></View>
     </>}

@@ -14,6 +14,7 @@ import { colors } from '../../lib/theme';
  * produits, une commande, l'assistant…) vit dans la pile racine, au-dessus :
  * revenir en arrière y ramène à l'écran précédent, pas au premier onglet.
  */
+const activeRadius=12;
 export default function TabsLayout() {
   const path = usePathname();
   const insets = useSafeAreaInsets();
@@ -27,7 +28,7 @@ export default function TabsLayout() {
         {([['/ma-liste','Liste','check-square'],['/recettes','Recettes','book-open'],['/drive','Drive','shopping-bag'],['/cuisine','Cuisine','home']] as const).map(([url,label,icon])=>{
           const selected=path.startsWith(url);
           return <Pressable key={url} accessibilityRole="tab" accessibilityState={{selected}}
-            onPress={()=>router.navigate(url)} style={{width:74,minHeight:72,alignItems:'center',justifyContent:'center',gap:4,borderRadius:20,backgroundColor:selected?'#deecd7':'white'}}>
+            onPress={()=>router.navigate(url)} style={{width:74,minHeight:72,alignItems:'center',justifyContent:'center',gap:4,borderRadius:activeRadius,backgroundColor:selected?'#deecd7':'white'}}>
             <Feather name={icon} size={25} color={colors.accent}/>
             <Text style={{fontWeight:'600',fontSize:13,color:colors.text}}>{label}</Text>
           </Pressable>;
@@ -55,7 +56,7 @@ export default function TabsLayout() {
       screenOptions={{
       headerShown: false, tabBarActiveTintColor: colors.accent,
       tabBarInactiveTintColor: colors.textMuted, tabBarActiveBackgroundColor: colors.accentSoft,
-      tabBarLabelPosition: compact ? 'beside-icon' : 'below-icon', tabBarItemStyle: { borderRadius: 28, overflow: 'hidden' },
+      tabBarLabelPosition: compact ? 'beside-icon' : 'below-icon', tabBarItemStyle: { borderRadius: activeRadius, overflow: 'hidden' },
       tabBarStyle: {
         backgroundColor: colors.surface, borderTopWidth: 0,
         width: '94%', maxWidth: 540, alignSelf: 'center', height: compact ? 54 : 64,
@@ -96,7 +97,7 @@ function PortraitTabs({state,descriptors,navigation,menu}:BottomTabBarProps & {
           const event=navigation.emit({type:'tabPress',target:route.key,canPreventDefault:true});
           if(!focused&&!event.defaultPrevented)navigation.navigate(route.name,route.params);
         }}
-        style={{height:Math.min(84,(menu.height-8)/4),alignItems:'center',justifyContent:'center',gap:4,borderRadius:28,
+        style={{height:Math.min(84,(menu.height-8)/4),alignItems:'center',justifyContent:'center',gap:4,borderRadius:activeRadius,
           backgroundColor:focused?colors.accentSoft:'transparent'}}>
         {options.tabBarIcon?.({focused,color,size:23})}
         <Text style={{color,fontSize:11,fontWeight:'600'}}>{options.title}</Text>
