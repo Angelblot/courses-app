@@ -2,7 +2,7 @@ import {PaneBackground} from './design/PaneBackground';
 import {PaneBar,PaneScroll} from './design/PaneScroll';
 import {ds,IconButton,Stepper,useLayout} from './design';
 import { AssocierSiri } from './AssocierSiri';
-import { Coche } from './Coche';
+import {ArticleSwipe} from './ArticleSwipe';
 import {Listes} from './Listes';
 import {estimate} from '../lib/drive';
 import {useDerniersPrix} from '../stores/historique';
@@ -41,7 +41,7 @@ function Contents(){
   const {w,p,lignes,acheter,loading,erreur,stale}=maison;
   const {prix}=useDerniersPrix();
   const total=estimate(acheter,prix);
-  const [taken,setTaken]=useState(false);
+
   const undo=useAnnulation();
   const [linkKey,setLinkKey]=useState<string|null>(null);
   const target=lignes.find(l=>l.key===linkKey);
@@ -50,16 +50,14 @@ function Contents(){
   const pinHeader=height-top-bottom>=480 && fontScale<1.4;
   const {panes,primary,inset,gap}=useLayout();
   const byGroup=new Map<string,typeof lignes>();
-  for(const l of acheter){
+  for(const l of lignes){
     const label=w.manques?.[l.key]?.groupLabel;
     if(label)byGroup.set(label,[...byGroup.get(label)??[],l]);
   }
   const groups=[
     ...Array.from(byGroup,([label,items])=>({label,items,cle:'groupe:'+label})),
-    ...RAYONS.map(group=>({...group,items:acheter.filter(l=>l.rayon===group.cle&&!w.manques?.[l.key]?.groupLabel)}))
+    ...RAYONS.map(group=>({...group,items:lignes.filter(l=>l.rayon===group.cle&&!w.manques?.[l.key]?.groupLabel)}))
   ].filter(group=>group.items.length);
-  const basket=lignes.filter(l=>l.owned);
-  if(taken&&basket.length)groups.push({...RAYONS[0],items:basket,label:'Dans le panier',cle:'panier'});
   const empty=!loading&&!erreur&&!lignes.length;
   function change(l:typeof lignes[number],delta:number){
     const next=Math.max(0,Math.ceil(l.totalQuantity)+delta);
@@ -69,7 +67,7 @@ function Contents(){
     undo.proposer(l.name+(next?' · quantité modifiée':' retiré'),()=>w.restaurerLigne(key,previous));
   }
 
-  const quick=<AjoutDirect rows={!!panes} onAdded={()=>setTaken(false)} maison={maison} undo={undo} increment={l=>change(l,1)}/>;
+  const quick=<AjoutDirect rows={!!panes} maison={maison} undo={undo} increment={l=>change(l,1)}/>;
   return <SafeAreaView edges={['top','left','right']} style={ui.screen}>
     <PaneBackground/>
     <View style={{flex:1,flexDirection:'row'}}>
@@ -78,7 +76,7 @@ function Contents(){
     <View style={[styles.header,{...inset}]}>
       <View style={[ui.sectionRow,{flexWrap:"wrap"}]}>
         <Listes/>
-        <IconButton icon="plus" label="Ajouter un produit" onPress={()=>router.push('/ajout')}/>
+        {!panes&&!empty&&<IconButton icon="plus" label="Ajouter un produit" onPress={()=>router.push('/ajout')}/>}
       </View>
       {!empty&&<Progression total={lignes.length} remaining={acheter.length}/>}
       {(!w.sharing||w.problem)&&<Pressable accessibilityRole="button" onPress={()=>w.sharing?w.syncNow():router.push('/siri')}
@@ -103,42 +101,36 @@ function Contents(){
         {empty&&<Text style={ui.section}>Ta liste est vide</Text>}
         {quick}
       </>}
-      {!groups.length&&!empty&&<Text style={ui.subtitle}>{loading?'Chargement…':lignes.length?'Tout est pris !':'Rien à prendre pour le moment.'}</Text>}
+      {!groups.length&&loading&&<Text style={ui.subtitle}>Chargement…</Text>}
+      {!!lignes.length&&<Text style={ui.detail}>{!acheter.length?'Tout est pris ! Glisse vers la gauche pour remettre un article.':'Glisse à droite pour cocher, à gauche pour remettre.'}</Text>}
       <View style={styles.grid}>
         {groups.map(group=><View key={group.cle} style={{width:'100%',gap:8}}>
           <Text accessibilityRole="header" style={ui.section}>{group.label}  <Text style={ui.detail}>{group.items.length}</Text></Text>
-          <View style={styles.card}>
-            {group.items.map((l,i)=><View key={l.key} style={i>0&&styles.border}><View style={styles.line}>
-              <Pressable accessibilityRole="checkbox" accessibilityState={{checked:l.owned}}
-              onPress={()=>{
-                w.possederLigne(l.key,!l.owned);
-                undo.proposer(l.owned?'Remis à prendre':'Produit coché',()=>w.possederLigne(l.key,l.owned));
-              }} style={{flex:1,flexDirection:'row',alignItems:'center',gap:8,minHeight:44}}>
-              <Coche checked={l.owned}/>
+          <View style={[styles.card,{paddingHorizontal:0,overflow:'hidden'}]}>
+            {group.items.map((l,i)=><View key={l.key} style={i>0&&styles.border}>
+              <ArticleSwipe name={l.name} checked={l.owned} onChange={value=>w.possederLigne(l.key,value)}>
               <View style={{flex:1}}>
                 <Text style={[ui.productName,l.owned&&{textDecorationLine:'line-through'}]}>{l.name}</Text>
                 {l.owned&&w.manques?.[l.key]?.groupLabel
                   ? <Text style={ui.detail}>Groupe « {w.manques[l.key].groupLabel} »</Text>
                   : (w.manques?.[l.key]?.source==='siri'||l.sources.some(x=>x.label==='Siri'))&&<Text style={ui.detail}>Ajouté via Siri</Text>}
-                {l.aPreciser&&<Text style={ui.detail}>À préciser dans Modifier</Text>}
+                {l.aPreciser&&<Text style={ui.detail}>Référence à vérifier</Text>}
                 {l.unit!=='unité'&&!l.aPreciser&&<Text style={ui.detail}>{l.unit}</Text>}
               </View>
-              </Pressable>
-              {l.owned||l.aPreciser?<Text style={ui.productName}>× {l.totalQuantity}</Text>:
-                <Stepper value={l.totalQuantity} min={0} max={999} label={l.name} onChange={next=>change(l,next-l.totalQuantity)}/>}
-            </View>
+              {l.aPreciser?<Text style={ui.productName}>× {l.totalQuantity}</Text>:
+                <Stepper disabled={l.owned} value={l.totalQuantity} min={0} max={999} label={l.name} onChange={next=>change(l,next-l.totalQuantity)}/>}
+              </ArticleSwipe>
             {!l.owned&&l.key.startsWith('extra:')&&w.manques?.[l.key]&&
               <Pressable accessibilityRole="button" accessibilityLabel={'Associer '+l.name+' à un produit'}
-                style={{minHeight:44,justifyContent:'center',paddingLeft:32}} onPress={()=>setLinkKey(l.key)}>
+                style={{minHeight:44,justifyContent:'center',paddingLeft:50}} onPress={()=>setLinkKey(l.key)}>
                 <Text style={ui.link}>Associer à un produit</Text>
               </Pressable>}
             </View>)}
           </View>
         </View>)}
       </View>
-      {basket.length>0&&<Action secondary onPress={()=>setTaken(!taken)}>{taken?'Masquer les articles cochés':'Dans le panier · '+basket.length}</Action>}
-      {!empty&&<Action secondary onPress={()=>router.push('/liste')}>Modifier et vérifier la liste</Action>}
-      <Action secondary onPress={()=>router.navigate('/favoris')}>Mes produits</Action>
+      {!empty&&<Action secondary onPress={()=>router.push('/liste')}>Vérifier les quantités et les références</Action>}
+      {!panes&&!empty&&<Action secondary onPress={()=>router.navigate('/favoris')}>Parcourir le catalogue</Action>}
     </View>
     </ScrollView>
     {!!(acheter.length||w.order)&&<PaneBar style={{gap:8,flexDirection:fontScale>1.2||(panes?.first??width-left-right)<360?'column':'row',alignItems:'center',justifyContent:'space-between'}}>
@@ -177,6 +169,5 @@ const styles=StyleSheet.create({
   selected:{backgroundColor:colors.accentSoft},
   grid:{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between',rowGap:13},
   card:{backgroundColor:colors.surface,borderRadius:20,paddingHorizontal:14},
-  line:{flexDirection:'row',alignItems:'center',minHeight:60,paddingVertical:6,gap:10},
   border:{borderTopColor:colors.border,borderTopWidth:StyleSheet.hairlineWidth},
 });

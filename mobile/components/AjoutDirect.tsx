@@ -4,7 +4,7 @@ import type {Groupe} from '../lib/ajout-groupe';
 import { cleSiri, phrasesCatalogue } from '../lib/siri';
 import { useMemo, useState } from 'react';
 import { Text } from './design/Text';
-import { ImageBackground, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, TextInput, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import type { useMaison } from '../contexts/useMaison';
@@ -13,9 +13,8 @@ import { suggestionsFrequentes } from '../lib/extras-frequents';
 import { colors } from '../lib/theme';
 import { Action, Photo, ui, type useAnnulation } from './MaisonUI';
 
-export function AjoutDirect({maison,undo,increment,onAdded,rows=false}:{
+export function AjoutDirect({maison,undo,increment,rows=false}:{
   rows?:boolean;
-  onAdded:()=>void;
   maison:ReturnType<typeof useMaison>;
   undo:ReturnType<typeof useAnnulation>;
   increment:(line:ReturnType<typeof useMaison>['lignes'][number])=>void;
@@ -51,7 +50,6 @@ export function AjoutDirect({maison,undo,increment,onAdded,rows=false}:{
       const before=group.items.map(x=>({id:x.id,value:instantaneHabitude(w,x.id)}));
       const count=group.items.filter(x=>!lignes.some(l=>l.product_id===x.id&&!l.owned)).length;
       setText('');
-      onAdded();
       if(!count){setNotice('Déjà dans la liste');return;}
       w.ajouterSelection(group,1);
       w.retenirExtra({name:group.phrase});
@@ -62,9 +60,14 @@ export function AjoutDirect({maison,undo,increment,onAdded,rows=false}:{
     const matches=lignes.filter(l=>id?l.product_id===id:!!key&&normaliserNom(l.name)===key);
     const products=p.produits.filter(x=>id?x.id===id:!!key&&normaliserNom(x.name)===key);
     setText('');
-    onAdded();
     if(matches.length===1&&!matches[0].owned&&!matches[0].aPreciser){
       increment(matches[0]);
+      return;
+    }
+    if(matches.length===1&&matches[0].owned){
+      const line=matches[0];
+      w.possederLigne(line.key,false);
+      undo.proposer(line.name+' remis à acheter',()=>w.possederLigne(line.key,true));
       return;
     }
     if(matches.length){
@@ -114,14 +117,11 @@ export function AjoutDirect({maison,undo,increment,onAdded,rows=false}:{
       </Pressable>}
     </View>
     {!!notice&&<Text accessibilityLiveRegion="polite" style={ui.detail}>{notice}</Text>}
-    {rows&&<Pressable accessibilityRole="button" onPress={()=>router.navigate('/recettes')}>
-      <ImageBackground source={require('../assets/tablee/grocery-banner.webp')} style={{overflow:'hidden',borderRadius:20}}>
-        <View style={{padding:17,minHeight:146,justifyContent:'flex-end',gap:6,backgroundColor:'#10251966'}}>
-          <Text style={{color:'white',fontSize:11,fontWeight:'700',letterSpacing:1.15}}>IDÉE DU SOIR</Text>
-          <Text style={{fontWeight:'700',fontSize:24,color:'white'}}>Choisir une recette →</Text>
-        </View>
-      </ImageBackground>
-    </Pressable>}
+    <Pressable accessibilityRole="button" onPress={()=>router.navigate('/favoris')}
+      style={[ui.sectionRow,{minHeight:44}]}>
+      <Text style={ui.link}>Parcourir le catalogue</Text>
+      <Feather name="chevron-right" size={19} color={colors.accent}/>
+    </Pressable>
     {rows&&groupsToShow.length>0&&<Text style={ui.section}>Mes groupes</Text>}
     {rows&&groupsToShow.map(o=>{
       const g=groups.get(cleSiri(o.name))!;
