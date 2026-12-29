@@ -58,6 +58,23 @@ struct TableeData: Codable {
     }
   }
 
+  /// La liste du foyer contient ces ajouts : ils restent affichés jusqu'à ce que l'app l'ait relue.
+  mutating func deliver(_ ids: Set<String>, at date: Date = Date()) {
+    let received = pending.filter { ids.contains($0.id) }
+    acknowledge(ids)
+    delivered = (delivered ?? [:]).merging(received.map { ($0.id, date) }) { old, _ in old }
+  }
+
+  /// L'app a relu la liste du foyer après `date` : elle fait foi pour les ajouts livrés avant.
+  @discardableResult mutating func settle(before date: Date) -> Bool {
+    let done = Set((delivered ?? [:]).filter { $0.value < date }.keys)
+    guard !done.isEmpty else { return false }
+    delivered = delivered?.filter { !done.contains($0.key) }
+    awaitingSnapshot = awaitingSnapshot?.filter { !done.contains($0.id) }
+    widgetAdded = widgetAdded?.filter { !done.contains($0.value) }
+    return true
+  }
+
   mutating func publishKitchen(_ rows: [KitchenItem], imported: Set<String>) {
     kitchen = rows
     kitchenUpdatedAt = Date()
@@ -106,6 +123,8 @@ struct TableeData: Codable {
   var widgetAdded: [String: String]? = nil
   var widgetPage: Int? = nil
   var pageChangedAt: Date? = nil
+  /// Ajouts déjà dans la liste du foyer, avec l'heure de leur livraison.
+  var delivered: [String: Date]? = nil
 
   func isAdded(_ id: String) -> Bool {
     products?.first(where: { $0.id == id })?.inList == true || widgetAdded?[id] != nil || pending.contains { $0.productID == id }
@@ -151,6 +170,7 @@ enum TableeStore {
     try access { data in
       // Preserve each account's pending additions through logout/account switching.
       if data.account != account {
+        TableeEnvoi.oublier()
         let root = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group)!
         if let old = data.account, UUID(uuidString: old) != nil {
           try JSONEncoder().encode(data.pending).write(to: root.appendingPathComponent("pending-\(old).json"), options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])

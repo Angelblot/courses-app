@@ -12,7 +12,7 @@ import { nativeInbox } from '../lib/native-inbox';
 import { photoSecours } from '../lib/photos-maison';
 import { rattacherSiri, widgetProducts } from '../lib/widget-products';
 
-/** Never put an auth token in the widget. Only a local snapshot and thumbnails. */
+/** Never put the session in the widget: a local snapshot and thumbnails. Its own token can only add (useEnvoiDirect). */
 export function WidgetSync({ account, state, writes, rattacher }: { account: string; state: Etat; writes: MutableRefObject<Promise<void>>; rattacher: (maj: (e: Etat) => Etat) => void }) {
   const p = useProducts(), r = useRecipes(), path = usePathname();
   const target=useMemo(()=>primary(state),[state]);

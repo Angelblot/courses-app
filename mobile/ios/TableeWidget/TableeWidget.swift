@@ -4,6 +4,10 @@ import AppIntents
 
 private let olive = Color(red: 0.125, green: 0.345, blue: 0.243)
 
+private func resteAEnvoyer() -> Bool {
+  (try? TableeStore.access(readOnly: true) { !$0.pending.isEmpty }) ?? false
+}
+
 struct AddEssentialIntent: AppIntent {
   static var title: LocalizedStringResource = "Ajouter un essentiel"
   static var openAppWhenRun = false
@@ -15,6 +19,8 @@ struct AddEssentialIntent: AppIntent {
   init(account: String, productID: String) { self.account = account; self.productID = productID }
   func perform() async throws -> some IntentResult {
     try TableeStore.access { try $0.addProduct(productID, account: account) }
+    // Un échec est repris par la prochaine actualisation du widget.
+    await TableeEnvoi.livrer(delai: 4)
     WidgetCenter.shared.reloadTimelines(ofKind: "TableeKitchen")
     WidgetCenter.shared.reloadTimelines(ofKind: "TableeMissing")
     return .result()
@@ -69,9 +75,12 @@ struct MissingProvider: TimelineProvider {
   }
   func getSnapshot(in context: Context, completion: @escaping (MissingEntry) -> Void) { completion(entry(family: context.family)) }
   func getTimeline(in context: Context, completion: @escaping (Timeline<MissingEntry>) -> Void) {
-    let now = Date()
-    completion(Timeline(entries: [entry(family: context.family, date: now), entry(family: context.family, date: now.addingTimeInterval(1800))],
-      policy: .after(now.addingTimeInterval(3600))))
+    Task {
+      await TableeEnvoi.livrer()
+      let now = Date()
+      completion(Timeline(entries: [entry(family: context.family, date: now), entry(family: context.family, date: now.addingTimeInterval(1800))],
+        policy: .after(now.addingTimeInterval(resteAEnvoyer() ? 900 : 3600))))
+    }
   }
 }
 struct MissingView: View {
@@ -217,7 +226,10 @@ private struct KitchenProvider: TimelineProvider {
   }
 
   func getTimeline(in context: Context, completion: @escaping (Timeline<KitchenEntry>) -> Void) {
-    completion(Timeline(entries: [current()], policy: .after(Date().addingTimeInterval(1800))))
+    Task {
+      await TableeEnvoi.livrer()
+      completion(Timeline(entries: [current()], policy: .after(Date().addingTimeInterval(resteAEnvoyer() ? 900 : 1800))))
+    }
   }
 }
 

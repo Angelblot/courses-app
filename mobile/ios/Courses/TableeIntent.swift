@@ -2,6 +2,15 @@ import AppIntents
 import Foundation
 import WidgetKit
 
+/// Tente l'envoi au foyer ; sinon l'ajout attend sur l'appareil et repartira plus tard.
+private func suiteAjout(_ ids: Set<String>) async -> String {
+  WidgetCenter.shared.reloadAllTimelines()
+  guard TableeEnvoi.actif else { return "ajouté à ta liste sur cet appareil" }
+  guard ids.isSubset(of: await TableeEnvoi.livrer()) else { return "noté sur cet appareil. Ouvre Courses pour l’envoyer au foyer" }
+  WidgetCenter.shared.reloadAllTimelines()
+  return "ajouté à la liste du foyer"
+}
+
 struct AjouterManquantIntent: AppIntent {
   static var title: LocalizedStringResource = "Noter un produit manquant"
   static var description = IntentDescription("Ajoute un manque à ta liste de courses après confirmation.")
@@ -18,12 +27,13 @@ struct AjouterManquantIntent: AppIntent {
     guard let account else { return .result(dialog: "Connecte-toi d’abord dans Courses sur cet appareil.") }
     // iOS 16 compatibility; confirmation precedes every persistent mutation.
     try await requestConfirmation(result: .result(dialog: "Ajouter \(quantite) fois \(name) à ta liste de courses ?"))
+    let id = UUID().uuidString
     try TableeStore.access { data in
       guard data.account == account else { throw NSError(domain: "Tablee", code: 2, userInfo: [NSLocalizedDescriptionKey: "Le compte a changé. Ouvre Courses et réessaie."]) }
-      data.pending.append(TableeMissing(id: UUID().uuidString, name: name, quantity: quantite, source: "siri", createdAt: ISO8601DateFormatter().string(from: Date())))
+      data.pending.append(TableeMissing(id: id, name: name, quantity: quantite, source: "siri", createdAt: ISO8601DateFormatter().string(from: Date())))
     }
-    WidgetCenter.shared.reloadAllTimelines()
-    return .result(dialog: "\(quantite) fois \(name) enregistré. Ouvre Courses pour synchroniser ta liste.")
+    let suite = await suiteAjout([id])
+    return .result(dialog: "\(quantite) fois \(name), \(suite).")
   }
 }
 /// Un produit de « Mes produits », que Siri reconnaît dans la phrase même.
@@ -101,12 +111,13 @@ struct AjouterProduitIntent: AppIntent {
     guard let account else { return .result(dialog: "Connecte-toi d’abord dans Courses sur cet appareil.") }
     let selection = produit
     let n = quantite
-    let count = try TableeStore.access { data -> Int in
+    let ids = try TableeStore.access { data -> Set<String> in
+      let before = data.pending.count
       if data.account == account, selection.id == "libre:" + selection.nom,
          let free = ProduitEntity.free(selection.nom) {
         data.pending.append(TableeMissing(id: UUID().uuidString, name: free.nom, quantity: n,
           source: "siri", createdAt: ISO8601DateFormatter().string(from: Date())))
-        return 1
+        return Set(data.pending.dropFirst(before).map { $0.id })
       }
       guard data.account == account,
             let entry = data.voiceEntries.first(where: { $0.id == selection.id }),
@@ -115,11 +126,11 @@ struct AjouterProduitIntent: AppIntent {
         throw NSError(domain: "Tablee", code: 2, userInfo: [NSLocalizedDescriptionKey: "La sélection a changé. Ouvre Courses et réessaie."])
       }
       data.addVoiceEntry(entry, quantity: n)
-      return entry.members.count
+      return Set(data.pending.dropFirst(before).map { $0.id })
     }
-    WidgetCenter.shared.reloadAllTimelines()
-    if count > 1 { return .result(dialog: "\(count) produits ajoutés pour \(selection.nom).") }
-    return .result(dialog: "\(selection.nom) ajouté à ta liste de courses.")
+    let suite = await suiteAjout(ids)
+    if ids.count > 1 { return .result(dialog: "\(selection.nom), \(ids.count) produits : \(suite).") }
+    return .result(dialog: "\(selection.nom), \(suite).")
   }
 }
 

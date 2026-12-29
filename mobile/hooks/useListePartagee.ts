@@ -3,6 +3,8 @@ import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateA
 import { Alert, AppState } from 'react-native';
 import type { Etat } from '../contexts/WizardContext';
 import { supabase } from '../lib/supabase';
+import { nativeInbox } from '../lib/native-inbox';
+import { useEnvoiDirect } from './useEnvoiDirect';
 import { accept, merge, project, rattachement, sharedSchema } from '../lib/liste-partagee';
 
 export function useListePartagee(state:Etat, set:Dispatch<SetStateAction<Etat>>, ready:boolean,userId:string|null) {
@@ -13,6 +15,7 @@ export function useListePartagee(state:Etat, set:Dispatch<SetStateAction<Etat>>,
   const [lastSync,setLastSync]=useState<number>();
   const syncNow=useCallback(()=>run.current(),[]);
   const household=state.sharing?.household;
+  useEnvoiDirect(userId,household,ready);
   const share=useCallback((id?:string)=>{
     setProblem(false);setSyncing(false);setLastSync(undefined);
     set(prev=>({...prev,partageRefuse:!id,sharing:id?{household:id}:undefined}));
@@ -70,6 +73,7 @@ export function useListePartagee(state:Etat, set:Dispatch<SetStateAction<Etat>>,
         if(!start.sharing||start.sharing.household!==household)return;
         const {base,revision}=start.sharing;
         const sent=project(start);
+        const startedAt=Date.now();
         const table=()=>supabase.from('liste_cuisine');
         const read=await table().select('revision,contenu').eq('household_id',household!)
           .abortSignal(controller.signal).maybeSingle();
@@ -104,6 +108,8 @@ export function useListePartagee(state:Etat, set:Dispatch<SetStateAction<Etat>>,
         }
         if(!active)return;
         setProblem(false);setLastSync(Date.now());
+        // Rien de neuf : la liste affichée ici contient déjà les ajouts livrés avant cette lecture.
+        if(version===revision&&userId)void nativeInbox?.listeRelue?.(userId,startedAt).catch(()=>{});
         if(version!==revision){
           // A queued poll must not re-submit the pre-merge snapshot.
           if(latest.current.sharing?.household===household)
@@ -122,6 +128,6 @@ export function useListePartagee(state:Etat, set:Dispatch<SetStateAction<Etat>>,
     const timer=setInterval(sync,6000);
     const sub=AppState.addEventListener('change',status=>{if(status==='active')void sync();});
     return ()=>{active=false;run.current=()=>{};controller.abort();clearInterval(timer);sub.remove();};
-  },[household,ready,set]);
+  },[household,ready,set,userId]);
   return {share,problem,syncNow,syncing,lastSync};
 }

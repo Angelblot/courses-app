@@ -56,3 +56,18 @@ for n in (0...3).reversed() {
   if n == 1 { assert(coffee.kitchenRows.first?.detail == "1 référence") }
 }
 print("PASS: grouped coffee before and after sync, partial purchases, unrelated coffee")
+
+// Livraison directe : l'ajout reste visible jusqu'à la relecture de la liste du foyer.
+var direct = TableeData(account: "a")
+direct.syncProducts([product], imported: [])
+try direct.addProduct("milk", account: "a")
+let sent = direct.pending[0].id, moment = Date()
+direct.deliver([sent, "inconnu"], at: moment)
+direct = try JSONDecoder().decode(TableeData.self, from: JSONEncoder().encode(direct))
+assert(direct.pending.isEmpty && direct.kitchenRows.count == 1 && direct.isAdded("milk"))
+assert(direct.delivered?.count == 1)
+assert(!direct.settle(before: moment.addingTimeInterval(-1)) && direct.kitchenRows.count == 1)
+// Acheté sur le téléphone entre-temps : la ligne disparaît et le produit redevient proposable.
+assert(direct.settle(before: moment.addingTimeInterval(1)))
+assert(direct.kitchenRows.isEmpty && !direct.isAdded("milk") && direct.delivered?.isEmpty == true)
+print("PASS: direct delivery, persistence, settlement after household read")

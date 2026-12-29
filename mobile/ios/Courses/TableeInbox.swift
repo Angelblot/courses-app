@@ -69,11 +69,34 @@ class TableeInbox: NSObject {
       }
     } catch { reject("WIDGET_SYNC", error.localizedDescription, error) }
   }
-  @objc func read(_ account: String, resolver resolve: RCTPromiseResolveBlock, rejecter reject: RCTPromiseRejectBlock) {
+  @objc func read(_ account: String, resolver resolve: @escaping RCTPromiseResolveBlock, rejecter reject: @escaping RCTPromiseRejectBlock) {
+    Task {
+      // Ce que le foyer reçoit directement n'est plus à reprendre ici. Hors ligne, l'app le reprend elle-même.
+      if !(await TableeEnvoi.livrer(delai: 4)).isEmpty { WidgetCenter.shared.reloadAllTimelines() }
+      do {
+        let items = try TableeStore.access(readOnly: true) { data -> [TableeMissing] in data.account == account ? data.pending : [] }
+        resolve(try JSONSerialization.jsonObject(with: JSONEncoder().encode(items)))
+      } catch { reject("INBOX_READ", error.localizedDescription, error) }
+    }
+  }
+  @objc func preparerEnvoi(_ account: String, resolver resolve: RCTPromiseResolveBlock, rejecter reject: RCTPromiseRejectBlock) {
+    do { resolve(try TableeEnvoi.preparer(account)) } catch { reject("ENVOI_PREPARER", error.localizedDescription, error) }
+  }
+  @objc func activerEnvoi(_ account: String, url: String, cle: String, resolver resolve: RCTPromiseResolveBlock, rejecter reject: RCTPromiseRejectBlock) {
+    do { try TableeEnvoi.activer(account, url: url, cle: cle); resolve(true) } catch { reject("ENVOI_ACTIVER", error.localizedDescription, error) }
+  }
+  @objc func arreterEnvoi(_ resolve: RCTPromiseResolveBlock, rejecter reject: RCTPromiseRejectBlock) {
+    resolve(TableeEnvoi.oublier())
+  }
+  /// L'app a relu la liste du foyer à partir de `depuis` (millisecondes) sans rien y trouver de neuf.
+  @objc func listeRelue(_ account: String, depuis: Double, resolver resolve: RCTPromiseResolveBlock, rejecter reject: RCTPromiseRejectBlock) {
     do {
-      let items = try TableeStore.access(readOnly: true) { data -> [TableeMissing] in data.account == account ? data.pending : [] }
-      resolve(try JSONSerialization.jsonObject(with: JSONEncoder().encode(items)))
-    } catch { reject("INBOX_READ", error.localizedDescription, error) }
+      let utile = try TableeStore.access(readOnly: true) { $0.account == account && !($0.delivered ?? [:]).isEmpty }
+      if utile, try TableeStore.access({ $0.settle(before: Date(timeIntervalSince1970: depuis / 1000)) }) {
+        WidgetCenter.shared.reloadAllTimelines()
+      }
+      resolve(true)
+    } catch { reject("LISTE_RELUE", error.localizedDescription, error) }
   }
   @objc func acknowledge(_ account: String, ids: [String], resolver resolve: RCTPromiseResolveBlock, rejecter reject: RCTPromiseRejectBlock) {
     do {

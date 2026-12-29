@@ -5,6 +5,11 @@ export const nativeInbox = Platform.OS === 'ios' ? NativeModules.TableeInbox as 
   setSession(account: string | null): Promise<boolean>;
   read(account: string): Promise<unknown>;
   acknowledge(account: string, ids: string[]): Promise<boolean>;
+  // Absents des versions installées avant l'envoi direct au foyer.
+  preparerEnvoi?(account: string): Promise<string>;
+  activerEnvoi?(account: string, url: string, cle: string): Promise<boolean>;
+  arreterEnvoi?(): Promise<string | null>;
+  listeRelue?(account: string, depuis: number): Promise<boolean>;
 } | undefined : undefined;
 
 export type ListeRappels = { id: string; titre: string; nombre: number; couleur: string };
