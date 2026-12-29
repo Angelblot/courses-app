@@ -1,3 +1,4 @@
+import {firstConflict,resolveConflict} from '../lib/foyer';
 import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import { Alert, AppState } from 'react-native';
 import type { Etat } from '../contexts/WizardContext';
@@ -56,10 +57,11 @@ export function useListePartagee(state:Etat, set:Dispatch<SetStateAction<Etat>>,
 
   useEffect(()=>{
     if(!household||!ready)return;
-    let active=true, busy=false, queued=false;
+    let active=true, busy=false, queued=false, resolving=false;
     const controller=new AbortController();
     async function sync(){
       if(!active||AppState.currentState!=='active')return;
+      if(resolving)return;
       if(busy){queued=true;return;}
       setSyncing(true);
       busy=true;
@@ -75,6 +77,20 @@ export function useListePartagee(state:Etat, set:Dispatch<SetStateAction<Etat>>,
         if(read.error)throw read.error;
         const remote=read.data;
         const saved=remote?sharedSchema.parse(remote.contenu):undefined;
+        const conflict=saved&&firstConflict(base,sent,saved);
+        if(conflict){
+          resolving=true;
+          setProblem(true);
+          const decide=(choice:'local'|'remote')=>{
+            resolving=false;
+            if(active)set(s=>s.sharing?.household===household?resolveConflict(s,conflict,choice):s);
+          };
+          Alert.alert('Deux quantités différentes',conflict.listName+' · '+conflict.label+'\nQuelle quantité conserver pour le foyer ?',[
+            {text:'Cet appareil · '+conflict.local,onPress:()=>decide('local')},
+            {text:'Foyer · '+conflict.remote,onPress:()=>decide('remote')},
+          ],{cancelable:false});
+          return;
+        }
         const merged=saved?merge(base,sent,saved):sent;
         let version:string=remote?.revision;
         if(!saved||JSON.stringify(merged)!==JSON.stringify(saved)){

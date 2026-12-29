@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { Text } from './design/Text';
+import { Image, StyleSheet, View } from 'react-native';
 import { colors, radius, spacing, texte } from '../lib/theme';
 
 /** Diamètre mesuré chez Jow : 80, avec une image de 78 à l'intérieur. */

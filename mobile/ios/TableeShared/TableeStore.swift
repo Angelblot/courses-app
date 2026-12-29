@@ -44,6 +44,7 @@ struct TableeData: Codable {
       VoiceEntry(id: $0.id, name: $0.name, members: [.init(id: $0.id, name: $0.name)], synonyms: $0.synonyms ?? [])
     }
   }
+  var kitchenUpdatedAt: Date? = nil
   var kitchen: [KitchenItem]? = nil
   // Receipts saved by JS may be acknowledged before the catalogue finishes
   // loading. Keep a display-only copy until its matching snapshot is published.
@@ -59,6 +60,7 @@ struct TableeData: Codable {
 
   mutating func publishKitchen(_ rows: [KitchenItem], imported: Set<String>) {
     kitchen = rows
+    kitchenUpdatedAt = Date()
     pending.removeAll { imported.contains($0.id) }
     awaitingSnapshot = awaitingSnapshot?.filter { !imported.contains($0.id) }
   }

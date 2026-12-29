@@ -1,6 +1,7 @@
 import { phrasesCatalogue, cleSiri } from '../lib/siri';
 import { useEffect, useState, type ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Text } from './design/Text';
+import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
 import { enseigneDeduite, phraseSiri, retenirPhrase, type Enseigne, type VenduChez } from '../lib/references';

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Keyboard, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Text } from './design/Text';
+import { Keyboard, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Feuille } from './Feuille';
 import { requeteAffinee, type Suggestion } from '../lib/affinage.ts';

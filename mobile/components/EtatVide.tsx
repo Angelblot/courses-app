@@ -1,4 +1,5 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { Text } from './design/Text';
+import { StyleSheet, View } from 'react-native';
 import { colors, spacing } from '../lib/theme';
 
 export function EtatVide({ titre, children }: { titre: string; children?: string }) {

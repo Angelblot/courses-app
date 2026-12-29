@@ -1,7 +1,8 @@
 import { bookPanes, exteriorScreen } from '../lib/duo';
 import { useWizard } from '../contexts/WizardContext';
 import { useCallback, useRef, useState } from 'react';
-import { useWindowDimensions, Keyboard, TextInput, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Text } from '../components/design/Text';
+import { useWindowDimensions, Keyboard, TextInput, Linking, Pressable, StyleSheet, View } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import * as Haptics from 'expo-haptics';

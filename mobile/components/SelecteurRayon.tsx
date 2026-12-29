@@ -1,4 +1,5 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Text } from './design/Text';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { RAYONS, type CleRayon } from '../lib/rayons.ts';
 import { colors, radius, spacing } from '../lib/theme';

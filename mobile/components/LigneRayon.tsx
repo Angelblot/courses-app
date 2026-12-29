@@ -1,4 +1,5 @@
-import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Text } from './design/Text';
+import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { libelleRayon, type CleRayon } from '../lib/rayons.ts';
 import { colors, radius, spacing } from '../lib/theme';

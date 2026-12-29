@@ -1,8 +1,9 @@
-import { Repere } from '../components/Repere';
+import {Access} from '../components/design/Access';
 import { useEffect, useRef, useState } from 'react';
+import { Text } from '../components/design/Text';
 import {
-  ActivityIndicator, ScrollView, KeyboardAvoidingView, Platform, Pressable,
-  StyleSheet, Text, TextInput, View,
+  ActivityIndicator, KeyboardAvoidingView, Platform, Pressable,
+  StyleSheet, TextInput, View,
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -96,9 +97,7 @@ export default function Reinitialisation() {
       style={{flex:1}}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.formulaire}>
-      <View style={s.carte}>
-        <Repere icon="lock" title="Nouveau mot de passe" detail={`${LONGUEUR_MIN} caractères minimum`}/>
+      <Access title="Nouveau mot de passe" detail={`${LONGUEUR_MIN} caractères minimum`}>
 
         {erreur && <Text style={s.erreur}>{erreur}</Text>}
 
@@ -137,21 +136,15 @@ export default function Reinitialisation() {
         <Pressable onPress={() => router.replace('/login')}>
           <Text style={s.lien}>Revenir à la connexion</Text>
         </Pressable>
-      </View>
-    </ScrollView>
+      </Access>
     </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
 
 const s = StyleSheet.create({
-  formulaire: { flexGrow: 1,width:"100%",maxWidth:500,alignSelf:"center", justifyContent: 'center', padding: spacing.xl },
   ecran: { flex: 1, justifyContent: 'center', padding: spacing.xl, backgroundColor: colors.bg },
   centre: { alignItems: 'center' },
-  carte: {
-    backgroundColor: colors.surface, borderRadius: radius.lg, padding: spacing.xl,
-    borderWidth: 1, borderColor: colors.border, gap: spacing.sm,
-  },
   titre: {
     fontSize: 24, fontWeight: '800', color: colors.text,
     textAlign: 'center', marginBottom: spacing.md,

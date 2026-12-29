@@ -4,7 +4,8 @@ import { Progression } from '../../components/ListeCuisine';
 import { bookPanes } from '../../lib/duo';
 
 import { useEffect, useMemo } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Text } from '../../components/design/Text';
+import { Image, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
@@ -180,7 +181,7 @@ export default function Maison() {
 const a = StyleSheet.create({
   hero: {margin:16,marginTop:12,borderRadius:22,flexDirection:'row',justifyContent:'space-between',overflow:'hidden', backgroundColor: '#EFEAE0' },
   image: { position: 'absolute', right: 0 },
-  accroche: { padding:16,gap:4,flexShrink:1,backgroundColor:'#F5F7F2EB',borderTopRightRadius:22,borderBottomRightRadius:22 },
+  accroche: { padding:16,gap:4,flexShrink:1,backgroundColor:'#F6F7F1EB',borderTopRightRadius:22,borderBottomRightRadius:22 },
   date: { fontSize: 12, fontWeight: '700', letterSpacing: 1, color: colors.textMuted, textTransform: 'uppercase' },
   bonjour: { fontSize: 27, fontWeight: '800', letterSpacing: -0.8, color: colors.text },
   saison: { fontSize: 15, lineHeight: 21, color: '#4A5244', maxWidth: 280 },

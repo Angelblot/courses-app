@@ -1,4 +1,5 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { Text } from './design/Text';
+import { StyleSheet, View } from 'react-native';
 import { DRIVES_LIENS, etatDrive, type FaitsLiens } from '../lib/liens';
 import type { Enseigne } from '../lib/references';
 import type { Product } from '../stores/products';

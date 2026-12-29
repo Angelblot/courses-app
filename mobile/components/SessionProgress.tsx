@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Text } from './design/Text';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { PauseSheet } from './PauseSheet';
 import { router } from 'expo-router';
 // Ionicons pour la pause : les deux barres pleines se reconnaissent, là où

@@ -2,7 +2,7 @@ import WidgetKit
 import SwiftUI
 import AppIntents
 
-private let olive = Color(red: 0.282, green: 0.38, blue: 0.227)
+private let olive = Color(red: 0.125, green: 0.345, blue: 0.243)
 
 struct AddEssentialIntent: AppIntent {
   static var title: LocalizedStringResource = "Ajouter un essentiel"
@@ -195,6 +195,7 @@ private struct KitchenEntry: TimelineEntry {
   let date: Date
   let connected: Bool
   let items: [KitchenItem]
+  var snapshotDate: Date? = nil
 }
 
 private struct KitchenProvider: TimelineProvider {
@@ -207,7 +208,7 @@ private struct KitchenProvider: TimelineProvider {
 
   private func current() -> KitchenEntry {
     (try? TableeStore.access(readOnly: true) { data in
-      KitchenEntry(date: .now, connected: data.account != nil, items: data.kitchenRows)
+      KitchenEntry(date: .now, connected: data.account != nil, items: data.kitchenRows, snapshotDate: data.kitchenUpdatedAt)
     }) ?? KitchenEntry(date: .now, connected: false, items: [])
   }
 
@@ -231,7 +232,7 @@ private struct KitchenView: View {
     let tint = scheme == .dark ? Color(red: 0.73, green: 0.87, blue: 0.65) : olive
     VStack(alignment: .leading, spacing: 8) {
       HStack {
-        Label("Ma liste", systemImage: "basket").font(.headline)
+        Label("Cette semaine", systemImage: "basket").font(.headline)
         Spacer()
         Text("\(entry.items.reduce(0) { $0 + ($1.referenceCount ?? 1) }) à prendre").font(.subheadline.bold())
         Image(systemName: "chevron.right").font(.caption)
@@ -265,9 +266,13 @@ private struct KitchenView: View {
           }
         }
         HStack {
-          Label("Ajoute du café dans Courses", systemImage: "mic")
+          if let stamp = entry.snapshotDate {
+            Text("Lecture à \(stamp, style: .time)")
+          } else {
+            Label("Courses", systemImage: "mic")
+          }
           Spacer()
-          Text("Tout voir").bold()
+          Text("Tout voir · \(entry.items.count) lignes").bold()
         }.font(.caption).lineLimit(1).foregroundStyle(tint)
       }
     }

@@ -1,7 +1,8 @@
 import { Repere } from '../components/Repere';
 import { RetourDuo } from '../components/RetourDuo';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Text } from '../components/design/Text';
+import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useFocusEffect } from 'expo-router';
 import { useFoyer, inviter, retirerMembre, type Membre } from '../stores/foyer';

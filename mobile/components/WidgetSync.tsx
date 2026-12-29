@@ -1,3 +1,4 @@
+import {primary,importPrimary} from '../lib/foyer';
 import { catalogueSiri } from '../lib/siri';
 import { kitchenRows } from '../lib/duo';
 import { listeMaison } from '../lib/liste-maison';
@@ -14,6 +15,7 @@ import { rattacherSiri, widgetProducts } from '../lib/widget-products';
 /** Never put an auth token in the widget. Only a local snapshot and thumbnails. */
 export function WidgetSync({ account, state, writes, rattacher }: { account: string; state: Etat; writes: MutableRefObject<Promise<void>>; rattacher: (maj: (e: Etat) => Etat) => void }) {
   const p = useProducts(), r = useRecipes(), path = usePathname();
+  const target=useMemo(()=>primary(state),[state]);
   const lastPath = useRef(path);
   useEffect(() => {
     if (lastPath.current !== path) { void p.recharger(); void r.recharger(); lastPath.current = path; }
@@ -23,15 +25,15 @@ export function WidgetSync({ account, state, writes, rattacher }: { account: str
   // Un besoin dit à Siri rejoint la référence de son type dès que le catalogue est là.
   useEffect(() => {
     if (p.chargement || !p.produits.length) return;
-    if (rattacherSiri(state, p.produits) !== state) rattacher(e => rattacherSiri(e, p.produits));
-  }, [state, p.produits, p.chargement, rattacher]);
+    if (rattacherSiri(target, p.produits) !== target) rattacher(e => importPrimary(e,s=>rattacherSiri(s,p.produits)));
+  }, [target, p.produits, p.chargement, rattacher]);
   const payload = useMemo(() => JSON.stringify({
     voice: catalogueSiri(p.produits),
-    kitchen: kitchenRows(listeMaison(state, r.recettes, p.produits), state),
-    products: widgetProducts(state, p.produits, r.recettes).map(p => ({...p,
+    kitchen: kitchenRows(listeMaison(target, r.recettes, p.produits), target),
+    products: widgetProducts(target, p.produits, r.recettes).map(p => ({...p,
       imageURL: p.imageURL || (photoSecours(p.name) ? Image.resolveAssetSource(photoSecours(p.name)).uri : null),
     })), imported: state.importsExternes ?? [],
-  }), [state, p.produits, r.recettes]);
+  }), [target, state.importsExternes, p.produits, r.recettes]);
   useEffect(() => {
     if (p.chargement || r.chargement || p.erreur || r.erreur) return;
     let active = true;

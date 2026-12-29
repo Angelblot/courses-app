@@ -1,9 +1,10 @@
 import { Repere } from '../components/Repere';
 import { RetourDuo } from '../components/RetourDuo';
 import { useEffect, useRef, useState } from 'react';
+import { Text } from '../components/design/Text';
 import {
   ActivityIndicator, Image, KeyboardAvoidingView, Platform, Pressable,
-  ScrollView, StyleSheet, Text, TextInput, View,
+  ScrollView, StyleSheet, TextInput, View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';

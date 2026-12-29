@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
+import { Text } from './design/Text';
+import { Pressable, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import { echelleTemps, reperesPrix, type Achat } from '../lib/historique-prix.ts';
 import { ENSEIGNES } from '../lib/commandes.ts';
 import { useHistoriquePrix } from '../stores/historique';

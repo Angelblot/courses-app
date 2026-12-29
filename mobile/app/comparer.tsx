@@ -1,7 +1,8 @@
 import { Repere } from '../components/Repere';
 import { RetourDuo } from '../components/RetourDuo';
 import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Text } from '../components/design/Text';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
 import { TableauComparatif, type LigneComparatif } from '../components/FicheOffre';

@@ -1,4 +1,5 @@
-import { Keyboard, Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
+import { Text } from './design/Text';
+import { Keyboard, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { Photo, ui } from './MaisonUI';
 import { appuiLongFiche } from './FicheAppuiLong';

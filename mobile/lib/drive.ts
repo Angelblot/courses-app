@@ -8,7 +8,17 @@ export type Order={
   id:string; shop:Shop; listId:string; items:ItemPanier[];
   keys:string[]; pending?:boolean;
 };
-type Prices=Map<string,{prix:number}>;
+type Prices=Map<string,{prix:number;jour?:string}>;
+export function invoiceDates(rows:Row[],prices:Prices){
+  const dates=rows.flatMap(row=>{
+    const day=row.product_id&&prices.get(row.product_id)?.jour;
+    return day&&/^\d{4}-\d{2}-\d{2}$/.test(day)?[day]:[];
+  }).sort();
+  if(!dates.length)return '';
+  const format=(day:string)=>day.split('-').reverse().join('/');
+  return dates[0]===dates.at(-1)?'Facture du '+format(dates[0]):
+    'Factures du '+format(dates[0])+' au '+format(dates.at(-1)!);
+}
 type Row=Pick<LigneMaison,'product_id'|'totalQuantity'>;
 
 export function estimate(rows:Row[],prices?:Prices){
@@ -36,7 +46,9 @@ export function received(order:Order,active:string,rows:LigneMaison[],results:Li
     const matches=results.filter(r=>r.product_id?r.product_id===item.product_id:
       r.item===item.name&&order.items.filter(x=>x.name===item.name).length===1);
     const [result]=matches;
-    return matches.length===1&&result.ok&&!result.retireSeulement&&
-      (result.quantity??item.quantity)===item.quantity?[row.key]:[];
+    if(matches.length!==1||!result.ok||result.retireSeulement||result.retrait)return [];
+    if(result.ean&&item.ean13&&result.ean!==item.ean13)return [];
+    if(result.label&&result.label!==item.name&&(!item.ean13||item.ean13!==result.ean))return [];
+    return (result.quantity??item.quantity)===item.quantity?[row.key]:[];
   });
 }

@@ -1,6 +1,7 @@
 import { Coche } from './Coche';
 import { useState } from 'react';
-import { Alert, Pressable, Text, TextInput, View } from 'react-native';
+import { Text } from './design/Text';
+import { Alert, Pressable, TextInput, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { useProducts, enregistrerReglages } from '../stores/products';
 import { cleSiri, ecrirePhrase, phrasesCatalogue } from '../lib/siri';

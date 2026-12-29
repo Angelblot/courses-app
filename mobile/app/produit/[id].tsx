@@ -1,6 +1,7 @@
 import { RetourDuo } from '../../components/RetourDuo';
 import { useState } from 'react';
-import { ActivityIndicator, AccessibilityInfo, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Text } from '../../components/design/Text';
+import { ActivityIndicator, AccessibilityInfo, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { DetailProduit, type OuvertureFiche } from '../../components/DetailProduit';

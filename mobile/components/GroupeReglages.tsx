@@ -1,5 +1,7 @@
+import {ds} from './design';
 import type { ComponentProps, ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Text } from './design/Text';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { colors } from '../lib/theme';
 
@@ -23,10 +25,10 @@ export function Ligne({ icone, teinte, libelle, valeur, onPress, danger, dernier
   danger?: boolean; derniere?: boolean; children?: ReactNode;
 }) {
   const contenu = <>
-    <View style={[s.pastille, { backgroundColor: teinte }]}><Feather name={icone} size={17} color="#FFFFFF" /></View>
-    <Text style={[s.libelle, danger && { color: colors.danger }]} numberOfLines={1}>{libelle}</Text>
+    <View style={[s.pastille, { backgroundColor: danger?colors.dangerSoft:colors.accentSoft }]}><Feather name={icone} size={19} color={danger?colors.danger:colors.accent} /></View>
+    <Text style={[s.libelle, danger && { color: colors.danger }]} numberOfLines={3}>{libelle}</Text>
     {children}
-    {valeur != null && valeur !== '' && <Text style={s.valeur} numberOfLines={1}>{valeur}</Text>}
+    {valeur != null && valeur !== '' && <Text style={s.valeur} numberOfLines={3}>{valeur}</Text>}
     {onPress && !danger && <Feather name="chevron-right" size={18} color={colors.traitControle} />}
   </>;
   const style = [s.ligne, !derniere && s.separee];
@@ -37,11 +39,11 @@ export function Ligne({ icone, teinte, libelle, valeur, onPress, danger, dernier
 
 const s = StyleSheet.create({
   groupe: { gap: 6 },
-  titre: { fontSize: 13, fontWeight: '600', color: colors.textMuted, paddingHorizontal: 4 },
-  carte: { backgroundColor: colors.surface, borderRadius: 14, overflow: 'hidden' },
+  titre: ds.subtitle,
+  carte: { backgroundColor: colors.surface, borderRadius: 20, overflow: 'hidden' },
   ligne: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52, paddingHorizontal: 14, paddingVertical: 6 },
   separee: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
-  pastille: { width: 30, height: 30, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
-  libelle: { flex: 1, fontSize: 16, color: colors.text },
+  pastille: { width: 36, height: 36, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
+  libelle: { ...ds.name,flex:1 },
   valeur: { fontSize: 15, color: colors.textMuted, maxWidth: '45%' },
 });

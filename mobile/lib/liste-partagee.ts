@@ -27,7 +27,7 @@ const valid=(x:Content)=>Object.entries(x.extras).every(([key,v])=>key===v.id);
 const shelf=z.record(id,z.object({name:z.string().trim().min(1).max(50),content:fields.refine(valid)}).strict());
 export type Shelf=z.infer<typeof shelf>;
 export const sharedSchema=fields.extend({lists:shelf.refine(v=>!v.main).optional()}).refine(valid);
-type Draft = z.infer<typeof sharedSchema>;
+export type Draft = z.infer<typeof sharedSchema>;
 export type Sharing = { household:string; base?:Draft; revision?:string };
 
 export function project(s:Etat):Draft {
@@ -45,7 +45,7 @@ export function project(s:Etat):Draft {
   return sharedSchema.parse(Object.keys(lists).length?{...current,lists}:current);
 }
 
-function restore(s:Etat,{lists,...main}:Draft,key:string):Etat{
+export function restore(s:Etat,{lists,...main}:Draft,key:string):Etat{
   const activeList=lists?.[key]?key:'main';
   const content=lists?.[activeList]?.content??main;
   return {...s,activeList,shelves:lists?{main:{name:'Cette semaine',content:main},...lists}:undefined,

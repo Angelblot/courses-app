@@ -1,8 +1,9 @@
-import { Repere } from '../components/Repere';
+import {Access} from '../components/design/Access';
 import { useRef, useState } from 'react';
+import { Text } from '../components/design/Text';
 import {
-  ActivityIndicator, ScrollView, KeyboardAvoidingView, Platform, Pressable,
-  StyleSheet, Text, TextInput, View,
+  ActivityIndicator, KeyboardAvoidingView, Platform, Pressable,
+  StyleSheet, TextInput, View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { supabase } from '../lib/supabase';
@@ -91,9 +92,7 @@ export default function Login() {
       style={{flex:1}}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.formulaire}>
-      <View style={s.carte}>
-        <Repere icon="shopping-bag" title="Bienvenue dans Courses" detail="Retrouve ta liste et les repas du foyer sur tous tes appareils."/>
+      <Access title="Bienvenue dans Courses" detail="Retrouve ta liste et les repas du foyer sur tous tes appareils.">
 
 
         <Text style={s.label}>Adresse e-mail</Text>
@@ -136,19 +135,13 @@ export default function Login() {
             <Text style={s.lien}>Mot de passe oublié</Text>
           </Pressable>
         )}
-      </View>
-    </ScrollView>
+      </Access>
     </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
 
 const s = StyleSheet.create({
-  formulaire: { flexGrow: 1,width:"100%",maxWidth:500,alignSelf:"center", justifyContent: 'center', padding: spacing.xl },
-  carte: {
-    backgroundColor: colors.surface, borderRadius: radius.lg, padding: spacing.xl,
-    borderWidth: 1, borderColor: colors.border, gap: spacing.sm,
-  },
   titre: { fontSize: 28, fontWeight: '800', color: colors.text, textAlign: 'center' },
   sousTitre: {
     fontSize: 14, color: colors.textMuted, textAlign: 'center', marginBottom: spacing.lg,

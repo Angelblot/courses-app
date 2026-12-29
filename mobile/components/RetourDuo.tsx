@@ -1,4 +1,5 @@
-import { Pressable, Text, View, useWindowDimensions } from 'react-native';
+import { Text } from './design/Text';
+import { Pressable, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
 import { router } from 'expo-router';

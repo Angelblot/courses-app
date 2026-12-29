@@ -161,7 +161,7 @@ test('première fusion symétrique sans perdre un café actif face à un ancien 
 });
 
 import {switchList} from './liste-partagee.ts';
-import {compare,received} from './drive-v4.ts';
+import {compare,received,invoiceDates} from './drive.ts';
 
 test('Listes du foyer indépendantes, changement en cours de synchronisation',()=>{
  const first={...add(empty,'Pain'),sharing:{household:'f'}};
@@ -196,4 +196,61 @@ test('Paiement, préserver les ruptures, nouveaux achats et quantités modifiée
  assert.deepEqual(received(order,'main',rows,result),['A']);
  assert.deepEqual(received(order,'weekend',rows,result),[]);
  assert.deepEqual(received(order,'main',rows,[]),[]);
+});
+
+import {firstConflict,resolveConflict,primary,importPrimary} from './foyer.ts';
+import {totalForPeople,perPerson} from './portions.ts';
+
+test('Siri et widget restent sur Cette semaine pendant la préparation d’une autre liste',()=>{
+ const weekend={...add(switchList(empty,'wk','Week-end'),'Pain'),sessionEtape:'recap'};
+ const next=importPrimary(weekend,d=>add(d,'Sopalin'));
+ assert.equal(next.activeList,'wk');
+ assert.equal(next.sessionEtape,'recap');
+ assert.deepEqual(next.extras.map(x=>x.name),['Pain']);
+ assert.deepEqual(primary(next).extras.map(x=>x.name),['Sopalin']);
+ assert.equal(importPrimary(next,d=>add(d,'Sopalin')),next);
+});
+
+test('Résolution de conflit sans écraser un changement indépendant',()=>{
+ const set=(s,n)=>({...s,ligneQuantites:{'produit:x':n}});
+ for(const first of [empty,switchList(empty,'wk','Week-end')]){
+  const base=project(set(first,1)),mine=set(first,2),theirs=project(add(set(first,3),'Riz'));
+  const conflict=firstConflict(base,project(mine),theirs);
+  assert.equal(conflict.remote,3);
+  assert.equal(conflict.local,2);
+  for(const choice of ['remote','local']){
+    const s=resolveConflict({...mine,sharing:{household:'h',base}},conflict,choice);
+    assert.equal(firstConflict(s.sharing.base,project(s),theirs),undefined);
+    const merged=merge(s.sharing.base,project(s),theirs);
+    const final=accept(s,project(s),merged,'2');
+    assert.equal(final.ligneQuantites['produit:x'],choice==='remote'?3:2);
+    assert.equal(final.extras[0].name,'Riz');
+  }
+ }
+});
+
+test('Quantités de recette, décimales françaises et changement de portions',()=>{
+ assert.equal(totalForPeople('100',2),'200');
+ assert.equal(totalForPeople(perPerson('200',2),4),'400');
+ assert.equal(totalForPeople(perPerson('2,5',3),3),'2,5');
+});
+test('Un produit remplacé ou retiré ne doit pas être coché automatiquement',()=>{
+ const order={listId:'main',keys:['x'],items:[{name:'Café',product_id:'x',quantity:1,ean13:'123'}]};
+ const rows=[{key:'x',product_id:'x',totalQuantity:1}];
+ for(const patch of [{ean:'456'},{label:'Autre café'},{retrait:{ok:true}},{retireSeulement:true}]){
+  assert.deepEqual(received(order,'main',rows,[{item:'Café',ok:true,product_id:'x',...patch}]),[]);
+ }
+});
+test('La largeur iPad réserve le rail, la pliure Duo reste au centre',()=>{
+ assert.deepEqual(bookPanes(1194,834,1,0,0),{first:536,second:550});
+ assert.equal(bookMenu(948,666,1,{left:0,right:78,top:0,bottom:24}).offset,5);
+ assert.equal(bookPanes(948,666,1,0,78).first,474);
+});
+
+test('Les dates de facture ne couvrent que les références sélectionnées',()=>{
+ const prices=new Map([['a',{jour:'2026-03-15'}],['b',{jour:'2026-01-30'}],['c',{jour:'2025-03-11'}]]);
+ const rows=['a','b','missing'].map(product_id=>({product_id}));
+ assert.equal(invoiceDates(rows,prices),'Factures du 30/01/2026 au 15/03/2026');
+ assert.equal(invoiceDates(rows.slice(0,1),prices),'Facture du 15/03/2026');
+ assert.equal(invoiceDates([],prices),'');
 });

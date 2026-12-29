@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
-import { AccessibilityInfo, ActivityIndicator, Platform, StyleSheet, Text, View } from 'react-native';
+import { Text } from './design/Text';
+import { AccessibilityInfo, ActivityIndicator, Platform, StyleSheet, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { texteExtension, type EtatExtension as Etat } from '../lib/extension-presence.ts';
 import { colors } from '../lib/theme';

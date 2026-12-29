@@ -1,5 +1,6 @@
 import type { ReactElement } from 'react';
-import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Text } from './design/Text';
+import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Button, ContextMenu, Host, RNHostView } from '@expo/ui/swift-ui';
 import type { FicheProduit } from '../lib/openfoodfacts.ts';
 import { PastilleNutri } from './PastilleNutri';

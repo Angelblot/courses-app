@@ -1,7 +1,9 @@
-import { Repere } from '../../components/Repere';
+import {Spread} from '../../components/design/Spread';
+import {Cell,Section} from '../../components/design';
 import { RetourDuo } from '../../components/RetourDuo';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Text } from '../../components/design/Text';
+import { ActivityIndicator, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useFocusEffect } from 'expo-router';
 import { supabase } from '../../lib/supabase';
@@ -58,11 +60,23 @@ export default function Compte() {
   if (chargement && !foyer) return <SafeAreaView style={s.centre}><ActivityIndicator color={colors.accent} /></SafeAreaView>;
 
   return <SafeAreaView edges={['top','left','right']} style={ui.screen}>
-    <ScrollView contentContainerStyle={s.corps} keyboardShouldPersistTaps="handled">
+    <Spread first={<>
       <Head title="Réglages" back avatar={false}/>
-      <Repere icon="file-text" title="Mes commandes" detail="Factures, paniers et évolution des prix" onPress={()=>router.push('/commandes')}/>
-      <Repere icon="mic" title="Cuisine et Siri" detail={w.sharing?(w.problem?'Partage en attente':'Partage activé'):'Configurer le partage et le widget'} onPress={()=>router.push('/siri')}/>
+      <Groupe titre="Courses">
+        <Ligne icone="star" teinte="#9C7A12" libelle="Mes produits" valeur={references(produits).length || undefined} onPress={() => router.push('/favoris')} />
 
+        <Ligne icone="link" teinte="#8A5A12" libelle="Liens aux drives" onPress={() => router.push('/liens')} />
+        <Ligne icone="trending-down" teinte="#2F6B2F" libelle="Pistes d’économies" valeur={nbPistes || undefined} onPress={() => router.push('/pistes')} />
+        <Ligne icone="shopping-cart" derniere teinte={colors.accent} libelle="Drives et Chrome" valeur={drives} onPress={() => router.push('/wizard/generation')} />
+
+      </Groupe>
+
+      <Cell icon="file-text" title="Mes commandes" detail="Factures, paniers et évolution des prix" onPress={()=>router.push('/commandes')}/>
+      <Cell icon="mic" title="Cuisine et Siri" detail={w.sharing?(w.problem?'Partage en attente':'Partage activé'):'Configurer le partage et le widget'} onPress={()=>router.push('/siri')}/>
+
+    </>} second={<>
+      <Section title="Maison et compte"/>
+      <Cell icon="refresh-cw" title="Synchronisation" detail={!w.sharing?'Configurer le partage':w.problem?'En attente':w.syncing?'En cours…':w.lastSync?'Dernier échange · '+new Date(w.lastSync).toLocaleTimeString('fr-FR'):'Vérifier le foyer'} onPress={()=>router.push('/siri')}/>
       {erreur && <View style={s.alerte}><Text style={ui.error}>{erreur}</Text><Pressable accessibilityRole="button" onPress={recharger} style={s.lien}><Text style={ui.link}>Réessayer</Text></Pressable></View>}
 
       {foyer && <Groupe titre="Foyer">
@@ -82,15 +96,6 @@ export default function Compte() {
       {foyer && <Text style={s.aide}>{foyer.personnes ? `Les repas choisis sont prévus pour ${foyer.personnes} personne${foyer.personnes > 1 ? 's' : ''}.` : 'Indique combien vous êtes à table : les quantités des repas suivront.'}</Text>}
       {!!erreurReglage && <Text accessibilityLiveRegion="polite" style={ui.error}>{erreurReglage}</Text>}
 
-      <Groupe titre="Courses">
-        <Ligne icone="star" teinte="#9C7A12" libelle="Mes produits" valeur={references(produits).length || undefined} onPress={() => router.push('/favoris')} />
-
-        <Ligne icone="link" teinte="#8A5A12" libelle="Liens aux drives" onPress={() => router.push('/liens')} />
-        <Ligne icone="trending-down" teinte="#2F6B2F" libelle="Pistes d’économies" valeur={nbPistes || undefined} onPress={() => router.push('/pistes')} />
-        <Ligne icone="shopping-cart" derniere teinte={colors.accent} libelle="Drives et Chrome" valeur={drives} onPress={() => router.push('/wizard/generation')} />
-
-      </Groupe>
-
       <Groupe titre="Compte">
         <Ligne icone="smile" teinte="#9A5A1E" libelle="Prénom">
           <TextInput value={prenom ?? profil.prenom ?? ''} onChangeText={setPrenom} onBlur={enregistrerPrenom} onSubmitEditing={enregistrerPrenom} returnKeyType="done"
@@ -100,14 +105,14 @@ export default function Compte() {
         {!!adresse && <Ligne icone="user" teinte="#6B7266" libelle={adresse} />}
         <Ligne icone="log-out" teinte={colors.danger} libelle="Se déconnecter" danger onPress={() => { void supabase.auth.signOut(); }} derniere />
       </Groupe>
-    </ScrollView>
+    </>}/>
   <RetourDuo inset={false}/>
   </SafeAreaView>;
 }
 
 const s = StyleSheet.create({
   centre: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.bg },
-  corps: { padding: 16, paddingBottom: 40, gap: 18 },
+
   titre: { fontSize: 30, fontWeight: '700', color: colors.text, letterSpacing: -0.6, marginTop: 4 },
   aide: { fontSize: 13, color: colors.textMuted, marginTop: -10, paddingHorizontal: 4 },
   alerte: { backgroundColor: colors.dangerSoft, borderRadius: 12, padding: 12, gap: 4 },

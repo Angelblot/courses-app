@@ -3,7 +3,8 @@ import {Coche} from './Coche';
 import type {Groupe} from '../lib/ajout-groupe';
 import { cleSiri, phrasesCatalogue } from '../lib/siri';
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Text } from './design/Text';
+import { ImageBackground, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import type { useMaison } from '../contexts/useMaison';
@@ -27,7 +28,7 @@ export function AjoutDirect({maison,undo,increment,onAdded,rows=false}:{
   const frequent=suggestionsFrequentes(w.extrasFrequents??{},existing);
   const groupsToShow=[...groups.values()].filter(g=>g.items.length>1)
     .map(g=>({name:g.phrase,productId:undefined,count:0}));
-  const options=[...groupsToShow,...frequent.filter(f=>(groups.get(cleSiri(f.name))?.items.length??0)<2)]
+  const options=[...(rows?[]:groupsToShow),...frequent.filter(f=>(groups.get(cleSiri(f.name))?.items.length??0)<2)]
     .filter(f=>!groups.get(cleSiri(f.name))?.items.every(x=>lignes.some(l=>l.product_id===x.id&&!l.owned))).slice(0,6);
   for(const product of p.produits){
     if(options.length>=6)break;
@@ -81,7 +82,7 @@ export function AjoutDirect({maison,undo,increment,onAdded,rows=false}:{
     }
     w.retenirExtra({name,productId});
   }
-  return <View style={{gap:12,backgroundColor:'white',padding:14,borderRadius:20}}>
+  return <View style={{gap:13}}>
     <Feuille nom="Choisir les références" visible={!!choice} onFermer={()=>choose(undefined)} fondCliquable>
       <ScrollView style={{backgroundColor:colors.surface,borderRadius:24}} contentContainerStyle={{padding:20,paddingBottom:48,gap:12}}>
         <Text style={ui.title}>{choice?.phrase}</Text>
@@ -99,30 +100,48 @@ export function AjoutDirect({maison,undo,increment,onAdded,rows=false}:{
         <Action secondary onPress={()=>choose(undefined)}>Annuler</Action>
       </ScrollView>
     </Feuille>
-    <Text style={ui.section}>Ajout rapide</Text>
+    <Text style={ui.title}>Ajouter un produit</Text>
     <View style={{flexDirection:'row',gap:6,alignItems:'center'}}>
       <TextInput value={text} onChangeText={v=>{setNotice('');setText(v);}} maxLength={100} style={[ui.input,{flex:1,minWidth:0}]}
-        placeholder="Ajouter un produit…" accessibilityLabel="Nom du produit" returnKeyType="done" onSubmitEditing={()=>add(text)}/>
+        placeholder="Produit ou groupe…" accessibilityLabel="Nom du produit" returnKeyType="done" onSubmitEditing={()=>add(text)}/>
       <Pressable accessibilityRole="button" accessibilityLabel="Ajouter à ma liste" disabled={!text.trim()}
         onPress={()=>add(text)} style={[ui.avatar,{width:46,height:46,opacity:text.trim()?1:0.48}]}>
         <Feather name="plus" color="white" size={22}/>
       </Pressable>
-      <Pressable accessibilityRole="button" accessibilityLabel="Scanner un produit" style={ui.iconButton}
+      {!rows&&<Pressable accessibilityRole="button" accessibilityLabel="Scanner un produit" style={ui.iconButton}
         onPress={()=>router.push('/scan?destination=liste&manque=1')}>
         <Feather name="maximize" color={colors.accent} size={22}/>
-      </Pressable>
+      </Pressable>}
     </View>
     {!!notice&&<Text accessibilityLiveRegion="polite" style={ui.detail}>{notice}</Text>}
-    {rows&&options.length>0&&<Text style={ui.detail}>Tes achats habituels</Text>}
+    {rows&&<Pressable accessibilityRole="button" onPress={()=>router.navigate('/recettes')}>
+      <ImageBackground source={require('../assets/tablee/grocery-banner.webp')} style={{overflow:'hidden',borderRadius:20}}>
+        <View style={{padding:17,minHeight:146,justifyContent:'flex-end',gap:6,backgroundColor:'#10251966'}}>
+          <Text style={{color:'white',fontSize:11,fontWeight:'700',letterSpacing:1.15}}>IDÉE DU SOIR</Text>
+          <Text style={{fontWeight:'700',fontSize:24,color:'white'}}>Choisir une recette →</Text>
+        </View>
+      </ImageBackground>
+    </Pressable>}
+    {rows&&groupsToShow.length>0&&<Text style={ui.section}>Mes groupes</Text>}
+    {rows&&groupsToShow.map(o=>{
+      const g=groups.get(cleSiri(o.name))!;
+      const count=g.items.filter(x=>lignes.some(l=>l.product_id===x.id&&!l.owned)).length;
+      return <Pressable key={o.name} accessibilityRole="button" style={[ui.product,{minHeight:60}]} onPress={()=>add(o.name)}>
+        <Feather name="layers" size={21} color={colors.accent}/>
+        <View style={{flex:1}}><Text style={ui.productName}>{o.name}</Text><Text style={ui.detail}>{count} sur {g.items.length} dans la liste</Text></View>
+        <Feather name="chevron-right" color={colors.accent} size={19}/>
+      </Pressable>;
+    })}
+    {rows&&options.length>0&&<Text style={ui.section}>Mes habituels</Text>}
     {!!options.length&&<View style={{flexDirection:'row',flexWrap:'wrap',gap:6}}>
-      {options.map(o=>{
+      {options.filter(o=>!rows||!groupsToShow.some(g=>g.name===o.name)).map(o=>{
         const group=groups.get(cleSiri(o.name));
-        const product=!group&&p.produits.find(x=>x.id===o.productId);
+        const product=group?group.items.length===1?group.items[0]:undefined:p.produits.find(x=>x.id===o.productId);
 
         const label=group&&group.items.length>1?o.name+' · '+group.items.length+' références':o.name;
         return <Pressable key={o.name+o.productId} accessibilityRole="button" accessibilityLabel={'Ajouter '+label}
-        onPress={()=>add(o.name,o.productId)} style={{maxWidth:'100%',width:rows?'100%':undefined,flexDirection:'row',alignItems:'center',gap:5,paddingHorizontal:12,minHeight:44,borderRadius:16,backgroundColor:rows?colors.bg:colors.accentSoft}}>
-        {rows?<>{product&&product.image_url?<Photo name={product.name} url={product.image_url} style={{width:36,height:36}}/>:
+        onPress={()=>add(o.name,o.productId)} style={{maxWidth:'100%',width:rows?'100%':undefined,flexDirection:'row',alignItems:'center',gap:5,paddingHorizontal:12,minHeight:44,borderRadius:16,backgroundColor:rows?colors.surface:colors.accentSoft}}>
+        {rows?<>{product?<Photo name={product.name} url={product.image_url} style={{width:36,height:36}}/>:
             <Feather name={group?'layers':'package'} size={22} color={colors.accent}/>}
           <Text numberOfLines={2} style={[ui.productName,{flex:1,paddingVertical:8}]}>{label}</Text>
           <Feather name="plus-circle" size={22} color={colors.accent}/></>:<>

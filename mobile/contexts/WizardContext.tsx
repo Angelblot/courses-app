@@ -1,5 +1,6 @@
+import {importPrimary} from '../lib/foyer';
 import {switchList,type Shelf} from '../lib/liste-partagee';
-import type {Order} from '../lib/drive-v4';
+import type {Order} from '../lib/drive';
 import { ajouterGroupe, type Groupe } from '../lib/ajout-groupe';
 import type { Sharing } from '../lib/liste-partagee';
 import { useListePartagee } from '../hooks/useListePartagee';
@@ -186,7 +187,7 @@ export function WizardProvider({ children, userId }: { children: ReactNode; user
     async function readInbox() {
       if (!actif || !userId || !stockagePret) return;
       const pending = await nativeInbox!.read(userId);
-      if (actif && Array.isArray(pending) && pending.length) setEtat(e => importerAjouts(e, pending));
+      if (actif && Array.isArray(pending) && pending.length) setEtat(e => importPrimary(e,target=>importerAjouts(target,pending)));
     }
     async function importer() {
       try {
@@ -207,7 +208,7 @@ export function WizardProvider({ children, userId }: { children: ReactNode; user
         aCocher.current = [...new Set([...aCocher.current, ...articles.map(a => a.id)])];
         const deja = new Set(etatRef.current.importsExternes ?? []);
         const n = articles.filter(a => !deja.has(cleRappel(a.id))).length;
-        setEtat(e => importerRappels(e, lu.titre, articles));
+        setEtat(e => importPrimary(e,target=>importerRappels(target,lu.titre,articles)));
         if (n) await enregistrerLiaison(userId, { ...liaison, titre: lu.titre, derniere: { n, le: new Date().toISOString() } });
       } catch { /* prochaine ouverture */ }
     }

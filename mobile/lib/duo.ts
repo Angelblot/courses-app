@@ -54,6 +54,10 @@ export function exteriorScreen(width:number,height:number,edges:{left:number;rig
 // Les marges système peuvent être toutes du même côté. Les retirer après
 // la division conserve la charnière au milieu de la fenêtre.
 export function bookPanes(width:number,height:number,fontScale:number,left:number,right:number) {
+  if(width>=1024&&height>=720&&fontScale<=1.3&&!left&&!right){
+    const first=Math.round((width-108)*536/1086);
+    return {first,second:width-108-first};
+  }
   const first=width/2-left, second=width/2-right;
   return twoPanes(first+second,height,fontScale)&&Math.min(first,second)>=300*Math.max(1,fontScale)
     ? {first,second} : null;
@@ -65,7 +69,7 @@ export function bookMenu(width:number,height:number,fontScale:number,
   const strip=Math.max(left,right);
   const gap=Math.max(16,bottom);
   const room=height-gap-Math.max(166,top+128);
-  if(width<=height||strip<80||Math.min(left,right)>12||fontScale>1.1||room<264||
+  if(width<=height||strip<76||Math.min(left,right)>12||fontScale>1.1||room<264||
     !bookPanes(width,height,fontScale,left,right))return null;
   return {side:right>left?'right' as const:'left' as const,
     offset:Math.round((strip-68)/2),bottom:gap,width:68,height:Math.min(room,240)};

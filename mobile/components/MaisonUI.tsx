@@ -1,25 +1,25 @@
+import {ds} from './design';
 import { useState, useEffect, useCallback, useRef, type ReactNode } from 'react';
-import { AccessibilityInfo, Image, Keyboard, Platform, Pressable, Text, TextInput, View, StyleSheet, type ImageStyle, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollView, type StyleProp } from 'react-native';
+import { Text } from './design/Text';
+import { AccessibilityInfo, Image, Keyboard, Platform, Pressable, TextInput, View, StyleSheet, type ImageStyle, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollView, type StyleProp } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { router, useSegments } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '../lib/theme';
 import { photoSecours } from '../lib/photos-maison';
 import { teinteAplat } from '../lib/image-produit';
-import { useImageProduit } from '../stores/images-produits';
 import { SESSION_STEPS, type SessionStep } from '../lib/session-courses';
-/**
- * Photo d'un produit ou d'une recette. Un produit sans photo reçoit toujours
- * une image : une vraie photo Open Food Facts ou une illustration générée
- * (useImageProduit), et un aplat de sa teinte le temps de la trouver.
- */
+// Une illustration générique ne doit jamais passer pour la référence achetée.
 export function Photo({name,url,style,recipe=false}:{name:string;url?:string|null;style?:StyleProp<ImageStyle>;recipe?:boolean}) {
-  const [failed,setFailed] = useState(false),[genereKo,setGenereKo] = useState(false);
-  useEffect(()=>{setFailed(false);setGenereKo(false);},[url,name]);
-  const fallback=photoSecours(name),propre=!failed&&url?.trim()?{uri:url}:fallback;
-  const genere=useImageProduit(name,!recipe&&!propre);
-  const source=propre??(genere&&!genereKo?{uri:genere}:null);
-  return source?<Image source={source} accessibilityLabel={name} style={[ui.photo,style]} resizeMode={recipe?'cover':'contain'} onError={()=>propre?setFailed(true):setGenereKo(true)}/>:<View style={[ui.photo,style as any,ui.placeholder,!recipe&&{backgroundColor:teinteAplat(name)}]}><Feather name={recipe?'image':'package'} size={25} color={colors.textMuted}/></View>;
+  const [failed,setFailed] = useState(false);
+  useEffect(()=>setFailed(false),[url,name]);
+  const source=!failed&&url?.trim()?{uri:url}:photoSecours(name);
+  if(source)return <Image source={source} accessibilityLabel={name} style={[ui.photo,style]}
+    resizeMode={recipe?'cover':'contain'} onError={()=>setFailed(true)}/>;
+  const icon=recipe?'image':/caf[ée]|capsules|thé /i.test(name)?'coffee':'package';
+  return <View style={[ui.photo,style as any,ui.placeholder,!recipe&&{backgroundColor:teinteAplat(name)}]}>
+    <Feather name={icon} size={23} color={colors.accent}/>
+  </View>;
 }
 /** Principal plein, secondaire à contour, désactivé gris neutre : trois formes qu'on ne confond pas. */
 export function Action({children,onPress,secondary=false,disabled=false}:{children:ReactNode;onPress:()=>void;secondary?:boolean;disabled?:boolean}) {return <Pressable accessibilityRole="button" accessibilityState={{disabled}} disabled={disabled} onPress={onPress} style={[ui.button,secondary&&ui.secondary,disabled&&ui.disabled]}><Text style={[ui.buttonText,secondary&&{color:colors.accent},disabled&&{color:colors.offText}]}>{children}</Text></Pressable>}
@@ -78,7 +78,7 @@ export const ui=StyleSheet.create({
  toastPied:{position:'relative',left:0,right:0,bottom:0,marginBottom:0,minHeight:52},
  toastTexte:{color:colors.accentContrast,fontSize:14,flexShrink:1},
  retour:{width:48,height:48,borderRadius:12,borderWidth:1.5,borderColor:colors.accent,alignItems:'center',justifyContent:'center'},
- screen:{flex:1,backgroundColor:colors.bg},content:{padding:20,paddingBottom:28,gap:12},header:{flexDirection:'row',alignItems:'center',gap:6,marginBottom:12},title:{fontSize:27,fontWeight:'700',color:colors.text,letterSpacing:-.6},heading:{fontSize:29,lineHeight:33,fontWeight:'700',color:colors.text,letterSpacing:-.6},subtitle:{fontSize:15,lineHeight:22,color:colors.textMuted},section:{fontSize:20,fontWeight:'600',color:colors.text,marginTop:14},avatar:{width:44,height:44,borderRadius:22,backgroundColor:colors.accent,alignItems:'center',justifyContent:'center'},iconButton:{minWidth:44,minHeight:44,alignItems:'center',justifyContent:'center'},button:{minHeight:50,borderRadius:16,backgroundColor:colors.accent,padding:14,alignItems:'center',justifyContent:'center'},secondary:{backgroundColor:'transparent',borderWidth:1.5,borderColor:colors.accent},disabled:{backgroundColor:colors.off,borderWidth:0},raison:{flexDirection:'row',flexWrap:'wrap',justifyContent:'center',alignItems:'center',columnGap:6},buttonText:{fontSize:15,fontWeight:'600',color:'white'},scan:{minHeight:48,borderRadius:12,borderWidth:1.5,borderColor:colors.accent,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:10},link:{fontSize:14,color:colors.accent,fontWeight:'600'},row:{flexDirection:'row',alignItems:'center',gap:10},sectionRow:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8},product:{backgroundColor:'white',borderRadius:16,padding:10,flexDirection:'row',alignItems:'center',gap:10},photo:{width:60,height:64,borderRadius:8},placeholder:{alignItems:'center',justifyContent:'center',backgroundColor:colors.accentSoft},productName:{fontSize:15,fontWeight:'600',color:colors.text},detail:{fontSize:13,lineHeight:19,color:colors.textMuted,marginTop:3},add:{width:44,height:44,borderRadius:22,backgroundColor:colors.accent,alignItems:'center',justifyContent:'center'},input:{borderWidth:1,borderColor:colors.traitControle,borderRadius:12,minHeight:48,padding:12,backgroundColor:'white',color:colors.text,fontSize:16},notice:{backgroundColor:colors.accentSoft,padding:14,borderRadius:16},error:{color:colors.danger,fontSize:14,lineHeight:20},footer:{padding:16,gap:8,backgroundColor:'white',borderTopWidth:1,borderTopColor:colors.border},counter:{flexDirection:'row',alignItems:'center',backgroundColor:colors.bg,borderRadius:10},num:{minWidth:25,textAlign:'center',fontSize:16,color:colors.text,fontVariant:['tabular-nums']}
+ screen:{flex:1,backgroundColor:colors.bg},content:{padding:20,paddingBottom:28,gap:12},header:{flexDirection:'row',alignItems:'center',gap:6,marginBottom:12},title:ds.title,heading:{fontSize:29,lineHeight:33,fontWeight:'700',color:colors.text,letterSpacing:-.6},subtitle:{fontSize:15,lineHeight:22,color:colors.textMuted},section:ds.subtitle,avatar:{width:44,height:44,borderRadius:22,backgroundColor:colors.accent,alignItems:'center',justifyContent:'center'},iconButton:{minWidth:44,minHeight:44,alignItems:'center',justifyContent:'center'},button:ds.button,secondary:{backgroundColor:colors.accentSoft},disabled:{backgroundColor:colors.off,borderWidth:0},raison:{flexDirection:'row',flexWrap:'wrap',justifyContent:'center',alignItems:'center',columnGap:6},buttonText:{fontSize:16,fontWeight:'600',color:'white',textAlign:'center'},scan:{minHeight:48,borderRadius:12,borderWidth:1.5,borderColor:colors.accent,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:10},link:{fontSize:14,color:colors.accent,fontWeight:'600'},row:{flexDirection:'row',alignItems:'center',gap:10},sectionRow:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8},product:{backgroundColor:'white',borderRadius:16,padding:10,flexDirection:'row',alignItems:'center',gap:10},photo:{width:60,height:64,borderRadius:8},placeholder:{alignItems:'center',justifyContent:'center',backgroundColor:colors.accentSoft},productName:ds.name,detail:ds.detail,add:{width:44,height:44,borderRadius:22,backgroundColor:colors.accent,alignItems:'center',justifyContent:'center'},input:ds.input,notice:ds.notice,error:{color:colors.danger,fontSize:14,lineHeight:20},footer:{padding:14,gap:9,backgroundColor:colors.bg},counter:{flexDirection:'row',alignItems:'center',backgroundColor:colors.bg,borderRadius:10},num:{minWidth:25,textAlign:'center',fontSize:16,color:colors.text,fontVariant:['tabular-nums']}
 });
 
 /**

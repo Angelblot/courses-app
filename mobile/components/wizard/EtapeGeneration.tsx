@@ -1,26 +1,26 @@
-import { Repere } from '../Repere';
-import { doublonsPossibles, manquesAPreciser } from '../../lib/session-courses';
-import { useRef, useState } from 'react';
-import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
-import { router } from 'expo-router';
-import { useMaison } from '../../contexts/useMaison';
-import { construireItems, separerAilleurs } from '../../lib/consolidation';
-import { envoyerListe } from '../../lib/cart-jobs';
-import { nouvelIdEnvoi } from '../../lib/id-envoi';
-import { Action, ui } from '../MaisonUI';
+import { Text } from '../design/Text';
+import {ScrollView} from 'react-native';
+import {router} from 'expo-router';
+import {useWizard} from '../../contexts/WizardContext';
+import {shops} from '../../lib/drive';
+import {libelleDrive} from '../../lib/suivi-libelles';
+import {useExtension} from '../../stores/extension';
+import {EtatExtension} from '../EtatExtension';
+import {Action,ui} from '../MaisonUI';
+import {Cell,Section} from '../design';
+
 export function EtapeGeneration(){
- const {w,acheter,loading,erreur:loadError,stale,p,r}=useMaison();
- const [sending,setSending]=useState(false),[error,setError]=useState<string|null>(null);const lock=useRef(false),idEnvoi=useRef(nouvelIdEnvoi());
- const aVerifier=doublonsPossibles(acheter,w.doublonsValides,w.distincts).length>0||manquesAPreciser(w,p.produits.map(x=>x.id)).length>0;
- const disabled=aVerifier||loading||!!loadError||stale||!acheter.length||acheter.some(l=>l.aPreciser)||!w.drives.length||sending;
- async function send(){if(disabled||lock.current)return;lock.current=true;setSending(true);setError(null);try{const result=await envoyerListe(construireItems(separerAilleurs(acheter,p.produits).drive,p.produits),w.drives,idEnvoi.current);if(result.ok&&result.id){const ailleurs=separerAilleurs(acheter,p.produits).ailleurs;w.reinitialiser();for(const l of ailleurs)if(l.product_id)w.ajouterProduitListe(l.product_id,/^unit|^pi/i.test(l.unit??'')?l.totalQuantity:1,false);router.dismissTo('/');router.push(`/suivi/${result.id}`);}else setError(result.erreur??'L’envoi n’a pas abouti. Réessaie.');}catch{setError('Connexion interrompue. Vérifie le suivi avant de réessayer.');}finally{lock.current=false;setSending(false);}}
- return <ScrollView contentContainerStyle={ui.content}>
- <Repere icon="shopping-cart" title="Choisir une enseigne" detail={`${separerAilleurs(acheter,p.produits).drive.length} produits à rechercher · ${w.drives.length} drive(s) sélectionné(s)`}/>
- {loadError&&<><Text style={ui.error}>{loadError}</Text><Action secondary onPress={()=>{p.recharger();r.recharger();}}>Réessayer le chargement</Action></>}
- {['carrefour','leclerc'].map(d=><Action key={d} disabled={sending} secondary={!w.drives.includes(d)} onPress={()=>w.basculerDrive(d)}>{w.drives.includes(d)?'✓ ':''}{d==='carrefour'?'Carrefour':'E.Leclerc'}</Action>)}
- <View style={ui.notice}><Text style={ui.productName}>Envoi sans paiement</Text><Text style={ui.subtitle}>Ouvre Chrome sur ton ordinateur avec le même compte. L’extension prépare le panier, puis tu vérifies et paies sur le site du drive.</Text></View>
- {(aVerifier||stale||acheter.some(l=>l.aPreciser))&&<Text style={ui.error}>Retourne dans ta liste pour vérifier les manques, doublons et conditionnements signalés.</Text>}
- {error&&<Text accessibilityLiveRegion="polite" style={ui.error}>{error}</Text>}{sending&&<ActivityIndicator/>}
- <Action disabled={disabled} onPress={send}>{sending?'Envoi en cours…':'Envoyer à mon ordinateur'}</Action><Action disabled={sending} secondary onPress={()=>router.canGoBack()?router.back():router.replace('/wizard/recap')}>Modifier ma liste</Action>
- </ScrollView>
+  const w=useWizard(), extension=useExtension();
+  return <ScrollView contentContainerStyle={ui.content}>
+    <EtatExtension etat={extension} attendu="remplissage"/>
+    <Section title="Enseigne préférée"/>
+    {shops.map(shop=><Cell key={shop} icon="shopping-bag" title={libelleDrive(shop)}
+      selected={w.drives[0]===shop} onPress={()=>{
+        for(const current of w.drives)if(current!==shop)w.basculerDrive(current);
+        if(!w.drives.includes(shop))w.basculerDrive(shop);
+      }}/>)}
+    <Text style={ui.detail}>Ce choix est enregistré sur cet appareil. Tu pourras changer de drive avant chaque envoi.</Text>
+    <Cell icon="link" title="Vérifier les liens produits" onPress={()=>router.push('/liens')}/>
+    <Action onPress={()=>router.canGoBack()?router.back():router.replace('/compte')}>Terminé</Action>
+  </ScrollView>;
 }

@@ -1,4 +1,5 @@
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { Text } from './design/Text';
+import { Image, StyleSheet, View } from 'react-native';
 import type { Product } from '../stores/products';
 import { PastilleNutri } from './PastilleNutri';
 import { colors, radius, spacing } from '../lib/theme';

@@ -1,4 +1,5 @@
-import { Image, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Text } from './design/Text';
+import { Image, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import type { Recipe } from '../stores/recipes';
 import { initiale, indiceAplat, formatDuree } from '../lib/recettes-affichage.ts';

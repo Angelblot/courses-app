@@ -1,7 +1,8 @@
 import { Photo } from './MaisonUI';
 import { useState } from 'react';
+import { Text } from './design/Text';
 import {
-  ActivityIndicator, Image, Pressable, StyleSheet, Text, TextInput, View,
+  ActivityIndicator, Image, Pressable, StyleSheet, TextInput, View,
 } from 'react-native';
 import type { ResultatRecherche } from '../lib/openfoodfacts.ts';
 import type { CleRayon } from '../lib/rayons.ts';

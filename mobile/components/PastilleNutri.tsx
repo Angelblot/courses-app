@@ -1,4 +1,5 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { Text } from './design/Text';
+import { StyleSheet, View } from 'react-native';
 import type { NoteNutri } from '../lib/openfoodfacts.ts';
 import { colors, radius } from '../lib/theme';
 

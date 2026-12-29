@@ -1,3 +1,5 @@
+import { useFonts } from 'expo-font';
+import {fonts} from '../components/design/Text';
 import { WizardProvider } from '../contexts/WizardContext';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
@@ -15,6 +17,7 @@ import { BandeauMiseAJour } from '../components/BandeauMiseAJour';
 export const unstable_settings = { initialRouteName: '(tabs)' };
 
 export default function RootLayout() {
+  const [fontsReady,fontError]=useFonts(fonts);
   const [session, setSession] = useState<Session | null>(null);
   // 'inconnue' tant que la session stockée n'est pas relue : sans cet état on
   // afficherait brièvement l'écran de connexion à quelqu'un de déjà connecté.
@@ -45,7 +48,7 @@ export default function RootLayout() {
 
   // Jamais d'écran muet : tant que la session stockée n'a pas été relue,
   // on affiche un indicateur plutôt qu'un écran blanc sans explication.
-  if (!pret) {
+  if (!pret||(!fontsReady&&!fontError)) {
     return (
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.bg }}>
         <ActivityIndicator color={colors.accent} />

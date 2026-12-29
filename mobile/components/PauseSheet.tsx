@@ -1,4 +1,5 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Text } from './design/Text';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { Feuille } from './Feuille';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';

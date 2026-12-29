@@ -1,5 +1,6 @@
 import {useState} from 'react';
-import {Pressable,ScrollView,Text,TextInput} from 'react-native';
+import { Text } from './design/Text';
+import {Pressable,ScrollView,TextInput} from 'react-native';
 import {router} from 'expo-router';
 import {Feather} from '@expo/vector-icons';
 import {useWizard} from '../contexts/WizardContext';
@@ -26,6 +27,7 @@ export function Listes(){
           <Text style={ui.title}>Mes listes</Text><Feather name="x" size={24}/>
         </Pressable>
         <Text style={ui.detail}>{w.sharing?'Listes du foyer · Chaque appareil choisit sa liste active.':'Listes sur cet appareil'}</Text>
+        <Text style={ui.link}>Siri, Rappels et widget · Cette semaine</Text>
         {locked&&<Text style={ui.detail}>Termine la préparation en cours pour changer de liste.</Text>}
         {Object.entries(lists).map(([id,list])=><Action key={id} disabled={locked} secondary={current!==id} onPress={()=>{w.chooseList(id);close();}}>{list.name}</Action>)}
         <TextInput value={name} onChangeText={setName} placeholder="Nom de la nouvelle liste" maxLength={50} style={ui.input}/>

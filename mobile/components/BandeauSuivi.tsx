@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
+import { Text } from './design/Text';
 import {
-  Animated, Easing, Pressable, StyleSheet, Text, View, useWindowDimensions,
+  Animated, Easing, Pressable, StyleSheet, View, useWindowDimensions,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';

@@ -1,5 +1,6 @@
 import type { ComponentProps } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Text } from './design/Text';
+import { Pressable, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { colors } from '../lib/theme';
 
@@ -26,11 +27,11 @@ export function Repere({icon,title,detail,progress,onPress}:{
   return onPress?<Pressable accessibilityRole="button" onPress={onPress}>{panel}</Pressable>:panel;
 }
 
-export function Choice({title,selected,press}:{
-  title:string; selected:boolean; press:()=>void;
+export function Choice({title,selected,press,fill}:{
+  title:string; selected:boolean; press:()=>void; fill?:boolean;
 }) {
   return <Pressable accessibilityRole="button" accessibilityState={{selected}} onPress={press}
-    style={{paddingHorizontal:14,minHeight:44,borderRadius:22,justifyContent:'center',
+    style={{flex:fill?1:undefined,alignItems:'center',paddingHorizontal:fill?4:14,minHeight:44,borderRadius:22,justifyContent:'center',
       backgroundColor:selected?colors.accent:colors.accentSoft}}>
     <Text style={{fontWeight:'600',color:selected?'white':colors.accent}}>{title}</Text>
   </Pressable>;

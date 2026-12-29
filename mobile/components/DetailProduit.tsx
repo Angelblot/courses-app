@@ -1,7 +1,8 @@
 import { RetourDuo } from './RetourDuo';
 import { Action, Photo, ui } from './MaisonUI';
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Text } from './design/Text';
+import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 // Le défilement de gesture-handler : le glisser d'une poignée d'« Ordre d'essai » prend la main sur lui.
 import { ScrollView } from 'react-native-gesture-handler';
 import { SafeAreaView } from 'react-native-safe-area-context';

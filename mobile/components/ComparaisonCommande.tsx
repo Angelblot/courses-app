@@ -1,4 +1,5 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Text } from './design/Text';
+import { Pressable, StyleSheet, View } from 'react-native';
 import type { ComparaisonHistorique, Evolution } from '../lib/commandes.ts';
 import { ENSEIGNES } from '../lib/commandes.ts';
 import { euros, moisCourt, pourcent, teinteEcart, BAISSE, HAUSSE } from '../lib/format-commande.ts';
