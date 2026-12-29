@@ -1,3 +1,4 @@
+import {PaneBackground} from '../../components/design/PaneBackground';
 import {Spread} from '../../components/design/Spread';
 import {Cell,Section} from '../../components/design';
 import { RetourDuo } from '../../components/RetourDuo';
@@ -60,6 +61,7 @@ export default function Compte() {
   if (chargement && !foyer) return <SafeAreaView style={s.centre}><ActivityIndicator color={colors.accent} /></SafeAreaView>;
 
   return <SafeAreaView edges={['top','left','right']} style={ui.screen}>
+    <PaneBackground/>
     <Spread first={<>
       <Head title="Réglages" back avatar={false}/>
       <Groupe titre="Courses">

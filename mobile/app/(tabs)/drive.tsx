@@ -1,3 +1,4 @@
+import {PaneBackground} from '../../components/design/PaneBackground';
 import {ds,Notice,Section,Stepper,IconButton} from '../../components/design';
 import {EtatExtension} from '../../components/EtatExtension';
 import {useExtension} from '../../stores/extension';
@@ -170,6 +171,7 @@ function Screen(){
   </View>);
   const actions=<>{follow}{comparison}{!!error&&<Text style={ui.error}>{error}</Text>}</>;
   return <SafeAreaView edges={['top','left','right']} style={[ui.screen,{flexDirection:'row'}]}>
+    <PaneBackground/>
     <ScrollView style={panes?{width:panes.first,flexGrow:0}:{flex:1}} contentContainerStyle={s.body}>
       {basket}{!panes&&actions}{snapshot}{!panes&&submit}
     </ScrollView>

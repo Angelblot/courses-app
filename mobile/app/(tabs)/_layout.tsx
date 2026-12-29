@@ -1,3 +1,4 @@
+import {PaneBackground} from '../../components/design/PaneBackground';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BottomTabBar, type BottomTabBarProps } from 'expo-router/js-tabs';
 import { bookMenu, portraitMenu } from '../../lib/duo';
@@ -43,6 +44,7 @@ export default function TabsLayout() {
         <>
           <View style={{backgroundColor:colors.bg,paddingLeft:insets.left,paddingRight:insets.right,
             paddingBottom:menu||tablet?insets.bottom:0}}>
+            {(['/ma-liste','/recettes','/drive','/cuisine','/compte'].includes(path)||path.endsWith('/modifier'))&&<PaneBackground/>}
             {path!=='/drive'&&<BandeauSuivi masquerSucces/>}
             {!menu&&!tablet&&<BottomTabBar {...props} insets={{...props.insets,left:0,right:0}}/>}
           </View>

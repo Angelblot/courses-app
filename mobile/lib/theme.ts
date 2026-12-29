@@ -1,4 +1,5 @@
 export const colors = {
+  pane: '#EDF1E8',
   bg: '#F6F7F1',
   surface: '#FFFFFF',
   border: '#D5DCCF',

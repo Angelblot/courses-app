@@ -1,3 +1,4 @@
+import {PaneBackground} from '../../components/design/PaneBackground';
 import {useState} from 'react';
 import {ImageBackground,Pressable,ScrollView,View} from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
@@ -46,6 +47,7 @@ export default function Cuisine(){
     <Cell icon="mic" title="Régler les groupes Siri" onPress={()=>router.push('/siri')}/>
   </>;
   return <SafeAreaView edges={['top','left','right']} style={[ui.screen,{flexDirection:'row'}]}>
+    <PaneBackground/>
     <View style={panes?{width:panes.first}:{flex:1}}>
       <ScrollView contentContainerStyle={{padding:gutter,gap}}>
         <View style={ds.section}><Text style={ds.title}>Dans la cuisine</Text>
@@ -76,6 +78,6 @@ export default function Cuisine(){
       <View style={ui.footer}><Action disabled={locked} onPress={()=>open(true)}>Ajouter un produit</Action></View>
     </View>
     {panes&&<View style={ds.pane}><ScrollView contentContainerStyle={{padding:gutter,gap}}>{ideas}</ScrollView>
-      <View style={ui.footer}><Action secondary onPress={()=>showMeal()}>Voir les recettes</Action></View></View>}
+      <View style={[ui.footer,{backgroundColor:ds.pane.backgroundColor}]}><Action secondary onPress={()=>showMeal()}>Voir les recettes</Action></View></View>}
   </SafeAreaView>;
 }

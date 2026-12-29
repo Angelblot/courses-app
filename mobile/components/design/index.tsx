@@ -71,7 +71,7 @@ export const ds=StyleSheet.create({
   selected:{backgroundColor:'#e2edda',borderColor:'#42704e',borderWidth:2},
   notice:{backgroundColor:'#e2eddc',padding:16,borderRadius:20},
   step:{flexDirection:'row',alignItems:'center',borderRadius:15,backgroundColor:'#eef3eb'},
-  pane:{flex:1,backgroundColor:'#edf1e8',borderLeftColor:'#d5dccf',borderLeftWidth:1},
+  pane:{flex:1,backgroundColor:colors.pane},
   button:{backgroundColor:colors.accent,minHeight:50,borderRadius:17,paddingHorizontal:11,paddingVertical:10,alignItems:'center',justifyContent:'center'},
   input:{minHeight:48,paddingHorizontal:14,paddingVertical:11,borderRadius:15,borderWidth:1,borderColor:'#d1d9cf',color:colors.text,backgroundColor:colors.surface,fontSize:15},
 });

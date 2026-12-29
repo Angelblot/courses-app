@@ -1,3 +1,4 @@
+import {PaneBackground} from '../../../../components/design/PaneBackground';
 import {ds,IconButton,Notice,Section,useLayout} from '../../../../components/design';
 import {ReperesRecette} from '../../../../components/ReperesRecette';
 import {totalForPeople,perPerson} from '../../../../lib/portions';
@@ -80,6 +81,7 @@ export default function ModifierRecette(){
    {keyboard&&<IconButton icon="chevron-down" label="Fermer le clavier" onPress={Keyboard.dismiss}/>}
  </View>;
  return <SafeAreaView edges={['top','left','right']} style={rs.page}>
+    <PaneBackground/>
  <KeyboardAvoidingView style={{flex:1}} behavior={Platform.OS==='ios'?'padding':undefined}>
  {saved?<View style={[rs.body,{gap:20,paddingTop:40}]}><Feather name="check-circle" size={40} color={colors.accent}/><Text style={rs.title}>Ta recette est prête.</Text><Text style={rs.text}>{nom} · {ingredients.length} ingrédients · {parts} personnes</Text>{!!warning&&<Text style={ui.error}>{warning}</Text>}<Action onPress={()=>router.canGoBack()?router.back():router.replace(`/recettes/${id}`)}>Voir ma recette</Action></View>:!ready?<View style={rs.body}>{chargement?<ActivityIndicator color={colors.accent}/>:<><Text style={ui.error}>{loadError??'Cette recette n’est plus disponible.'}</Text><Action secondary onPress={recharger}>Réessayer</Action></>}</View>:<>
  <View style={{flex:1,flexDirection:'row'}}>
@@ -123,7 +125,7 @@ export default function ModifierRecette(){
  {!ingredients.length&&<Text style={rs.text}>Ajoute les ingrédients de ton plat depuis ton catalogue ou saisis leur nom.</Text>}
  <Action secondary disabled={busy} onPress={()=>{Keyboard.dismiss();setSelecteur(true);}}>Ajouter un ingrédient</Action>
  </ScrollView>
- <View style={[rs.footer,panes&&{backgroundColor:'#edf1e8',borderTopWidth:0}]}><View style={rs.footInner}>
+ <View style={[rs.footer,panes&&{backgroundColor:colors.pane,borderTopWidth:0}]}><View style={rs.footInner}>
  {retire&&<View style={rs.row}><Text style={[ui.detail,{flex:1}]} accessibilityLiveRegion="polite">{retire.ligne.name} retiré</Text><Pressable accessibilityRole="button" disabled={busy} onPress={()=>{setIngredients(l=>{const copy=[...l];copy.splice(Math.min(retire.index,l.length),0,retire.ligne);return copy;});setRetire(null);}} style={rs.back}><Text style={ui.link}>Annuler le retrait</Text></Pressable></View>}
  {!!erreur&&<Text accessibilityLiveRegion="assertive" style={ui.error}>{erreur}</Text>}
  {keyboard&&<Pressable accessibilityRole="button" onPress={Keyboard.dismiss} style={rs.back}><Feather name="chevron-down" size={18} color={colors.accent}/><Text style={ui.link}>Masquer le clavier</Text></Pressable>}

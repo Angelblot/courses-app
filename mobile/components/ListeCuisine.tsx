@@ -1,3 +1,4 @@
+import {PaneBackground} from './design/PaneBackground';
 import {ds,IconButton,Stepper,useLayout} from './design';
 import { AssocierSiri } from './AssocierSiri';
 import { Coche } from './Coche';
@@ -69,6 +70,7 @@ function Contents(){
 
   const quick=<AjoutDirect rows={!!panes} onAdded={()=>setTaken(false)} maison={maison} undo={undo} increment={l=>change(l,1)}/>;
   return <SafeAreaView edges={['top','left','right']} style={ui.screen}>
+    <PaneBackground/>
     <View style={{flex:1,flexDirection:'row'}}>
     <View style={panes?{width:panes.first}:{flex:1}}>
     <ScrollView style={{flex:1}} keyboardShouldPersistTaps="handled" stickyHeaderIndices={pinHeader?[0]:[]}>

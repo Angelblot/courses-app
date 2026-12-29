@@ -1,3 +1,4 @@
+import {PaneBackground} from '../components/design/PaneBackground';
 import {Spread} from '../components/design/Spread';
 import { PhrasesSiri } from '../components/PhrasesSiri';
 import { Repere } from '../components/Repere';
@@ -20,6 +21,7 @@ export default function Siri() {
   const {foyer,erreur,recharger} = useFoyer();
   const retour = () => { if (router.canGoBack()) router.back(); else router.dismissTo('/compte'); };
   return <SafeAreaView edges={['top','left','right']} style={ui.screen}>
+    <PaneBackground standalone/>
     <Spread standalone first={<>
       <Head title="Siri et widget" back onBack={retour} avatar={false} />
       <View style={s.carte}>
