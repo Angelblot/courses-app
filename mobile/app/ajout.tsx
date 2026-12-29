@@ -1,10 +1,12 @@
+import {useLayout} from '../components/design';
+import {PaneScroll} from '../components/design/PaneScroll';
 import { groupePourNom } from '../lib/ajout-groupe';
 import { Repere } from '../components/Repere';
 import { RetourDuo } from '../components/RetourDuo';
 import { ProductSuggestions, productSuggestion } from '../components/ProductSuggestions';
 import { useState, useRef } from 'react';
 import { Text } from '../components/design/Text';
-import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, TextInput, View, type TextStyle } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, StyleSheet, TextInput, View, type TextStyle } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Feather } from '@expo/vector-icons';
@@ -29,6 +31,7 @@ const sansCadreWeb = Platform.OS === 'web' ? ({ outlineStyle: 'none' } as unknow
  * scanne. Sans saisie, les extras les plus souvent notés s'ajoutent en un tap.
  */
 export default function Ajout({session=false}:{session?:boolean}){
+ const {inset}=useLayout();
  const params=useLocalSearchParams<{name?:string}>();const [nom,setNom]=useState(typeof params.name==='string'?params.name:'');
  const [qty,setQty]=useState(1),[busy,setBusy]=useState(false),[erreur,setErreur]=useState(''),[fiche,setFiche]=useState<FicheProduit|null>(null),[habituel,setHabituel]=useState(false),[ajoutes,setAjoutes]=useState<Ajoute[]>([]),[focus,setFocus]=useState(false);
  const {p,w,lignes}=useMaison(),lock=useRef(false),annulation=useAnnulation(),insets=useSafeAreaInsets();
@@ -62,7 +65,7 @@ export default function Ajout({session=false}:{session?:boolean}){
  const notable=session&&!!saisie&&!similaires.length&&!fiche;
  const choix=(texte:string,nom:string,onPress:()=>void)=><Pressable key={texte} accessibilityRole="button" accessibilityLabel={nom} disabled={busy} onPress={onPress} style={({pressed})=>[ui.button,ui.secondary,{flex:1,minHeight:44},pressed&&{opacity:.85}]}><Text style={[ui.buttonText,{color:colors.accent}]}>{texte}</Text></Pressable>;
  const scanner=()=>router.push({pathname:'/scan',params:{destination:'liste',quantite:String(qty),manque:session?'0':'1'}});
- return <SafeAreaView edges={session?['left','right']:['top','left','right']} style={ui.screen}><ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={ui.content}><Head title={session?"Des extras ?":"Ajouter un produit"} back={!session} avatar={!session}/>
+ return <SafeAreaView edges={session?['left','right']:['top','left','right']} style={ui.screen}><PaneScroll keyboardShouldPersistTaps="handled" contentContainerStyle={ui.content}><Head title={session?"Des extras ?":"Ajouter un produit"} back={!session} avatar={!session}/>
  {!session&&!saisie&&<Repere icon="mic" title="Ajouter à la voix" detail="Configurer Siri et les raccourcis" onPress={()=>router.push('/siri')}/>}
  <View style={ui.row}>
   <View style={[a.champ,focus&&{borderColor:colors.accent,borderWidth:2}]}><Feather name="search" size={18} color={colors.textMuted}/><TextInput accessibilityLabel="Produit manquant" autoFocus={!session&&!params.name} maxLength={120} editable={!busy} returnKeyType="done" onSubmitEditing={()=>{if(saisie&&!similaires.length&&!busy)noterLibre(saisie);}} value={nom} onChangeText={v=>{setNom(v);off.reinitialiser();setErreur('');setFiche(null);}} placeholder="Lait, café, papier toilette…" placeholderTextColor={colors.textMuted} onFocus={()=>setFocus(true)} onBlur={()=>setFocus(false)} style={[a.saisie,sansCadreWeb]}/></View>
@@ -87,7 +90,7 @@ export default function Ajout({session=false}:{session?:boolean}){
  </>}
  {!!erreur&&<Text accessibilityLiveRegion="polite" style={ui.error}>{erreur}</Text>}
  {ajoutes.length>0&&<View style={{gap:2,marginTop:4}}><Text accessibilityLiveRegion="polite" style={ui.detail}>Ajouté à ta liste</Text>{ajoutes.map(x=><View key={x.key} style={ui.sectionRow}><View style={[ui.row,{flex:1,gap:8}]}><Feather name="check" size={18} color={colors.accent}/><Text style={a.ajoute}>{x.qty} × {x.name}</Text></View><Pressable accessibilityRole="button" accessibilityLabel={`Retirer ${x.name}`} onPress={()=>retirer(x)} style={ui.iconButton}><Text style={ui.link}>Retirer</Text></Pressable></View>)}</View>}
- </ScrollView>{session?<View style={ui.footer}>{annulation.toastPied}{notable?<Action disabled={busy} onPress={()=>{noterLibre(saisie);revenirAuBilan();}}>{`Noter « ${saisie} » et revenir`}</Action>:<Action onPress={revenirAuBilan}>Revenir au bilan</Action>}</View>:<View style={{marginBottom:insets.bottom+8}}>{annulation.toast}</View>}{!session&&<RetourDuo inset={false}/>}</SafeAreaView>
+ </PaneScroll>{session?<View style={[ui.footer,inset]}>{annulation.toastPied}{notable?<Action disabled={busy} onPress={()=>{noterLibre(saisie);revenirAuBilan();}}>{`Noter « ${saisie} » et revenir`}</Action>:<Action onPress={revenirAuBilan}>Revenir au bilan</Action>}</View>:<View style={{marginBottom:insets.bottom+8}}>{annulation.toast}</View>}{!session&&<RetourDuo inset={false}/>}</SafeAreaView>
 }
 const a=StyleSheet.create({
  champ:{flex:1,flexDirection:'row',alignItems:'center',gap:8,minHeight:48,paddingHorizontal:14,borderRadius:12,backgroundColor:colors.surface,borderWidth:1,borderColor:colors.traitControle},

@@ -1,3 +1,5 @@
+import {useLayout} from '../components/design';
+import {PaneScroll} from '../components/design/PaneScroll';
 import { Coche } from '../components/Coche';
 import { Repere } from '../components/Repere';
 import { RetourDuo } from '../components/RetourDuo';
@@ -26,6 +28,7 @@ import type { LigneMaison } from '../lib/liste-maison';
  * rayon suivant. Un rayon se passe en un geste, même avec beaucoup de produits.
  */
 export default function Habitudes({session=false}:{session?:boolean}){
+ const {inset}=useLayout();
  const p=useProducts(),w=useWizard(),{lignes,loading:chargeListe,r:rec}=useMaison();
  // Rayons ouverts : un rayon sans habitude (seulement des lignes notées) n'est revu qu'une fois vu.
  const [ouverts,setOuverts]=useState<string[]>([]);useFocusEffect(useCallback(()=>{p.recharger();},[p.recharger]));
@@ -108,9 +111,9 @@ export default function Habitudes({session=false}:{session?:boolean}){
   ...autres.filter(l=>!((l.quantiteRepas??0)>0)).map(l=>({nom:l.name,el:<LigneRepas key={l.key} ligne={l} nom={l.name} image={p.produits.find(x=>x.id===l.product_id)?.image_url} appui={appuiLongFiche(l.product_id?{id:l.product_id}:null)}/>}))]
   .sort((a,b)=>a.nom.localeCompare(b.nom,'fr'));
  const libelle=`${suivant?'Rayon suivant':session?'Revenir au bilan':'Vérifier ma liste'}${retenus?` · ${retenus} retenu${retenus>1?'s':''}`:''}`;
- return <SafeAreaView edges={session?['left','right']:['top','left','right']} style={ui.screen}><View style={{paddingHorizontal:20,paddingTop:session?4:20,paddingBottom:4}}><Head title={session?'Habitudes et liste':'Mes habitudes'} back={!session} avatar={!session}/></View>
- <View><ScrollView ref={pastilles} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{gap:8,paddingHorizontal:20,paddingTop:session?8:0,paddingBottom:8}}>{categories.map(c=>{const actif=cat?.cle===c.cle,ok=fini(c.cle)&&!actif;return <Pressable key={c.cle} onLayout={e=>{positions.current[c.cle]=e.nativeEvent.layout.x;}} accessibilityRole="tab" accessibilityState={{selected:actif}} aria-selected={actif} accessibilityLabel={`${c.label}${ok?', passé en revue':''}`} onPress={()=>allerA(c.cle)} style={[h.rayon,actif&&{backgroundColor:colors.accent,borderColor:colors.accent}]}>{ok&&<Feather name="check" size={15} color={colors.accent}/>}<Text style={{color:actif?colors.accentContrast:colors.accent,fontWeight:'600'}}>{c.label}</Text></Pressable>;})}</ScrollView></View>
- <GestureDetector gesture={glisser}><ScrollView contentContainerStyle={[ui.content,{paddingTop:4,gap:8,flexGrow:1}]}>
+ return <SafeAreaView edges={session?['left','right']:['top','left','right']} style={ui.screen}><View style={{...inset,paddingTop:session?4:20,paddingBottom:4}}><Head title={session?'Habitudes et liste':'Mes habitudes'} back={!session} avatar={!session}/></View>
+ <View><ScrollView ref={pastilles} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{gap:8,...inset,paddingTop:session?8:0,paddingBottom:8}}>{categories.map(c=>{const actif=cat?.cle===c.cle,ok=fini(c.cle)&&!actif;return <Pressable key={c.cle} onLayout={e=>{positions.current[c.cle]=e.nativeEvent.layout.x;}} accessibilityRole="tab" accessibilityState={{selected:actif}} aria-selected={actif} accessibilityLabel={`${c.label}${ok?', passé en revue':''}`} onPress={()=>allerA(c.cle)} style={[h.rayon,actif&&{backgroundColor:colors.accent,borderColor:colors.accent}]}>{ok&&<Feather name="check" size={15} color={colors.accent}/>}<Text style={{color:actif?colors.accentContrast:colors.accent,fontWeight:'600'}}>{c.label}</Text></Pressable>;})}</ScrollView></View>
+ <GestureDetector gesture={glisser}><PaneScroll contentContainerStyle={[ui.content,{paddingTop:4,gap:8,flexGrow:1}]}>
  {p.chargement&&!p.produits.length&&<ActivityIndicator/>}{p.erreur&&<><Text style={ui.error}>{p.erreur}</Text><Action secondary onPress={p.recharger}>Réessayer</Action></>}
  {categories.length>0&&<Repere icon="check-square" title={`${categories.filter(c=>fini(c.cle)).length} sur ${categories.length} rayons vérifiés`}
    progress={categories.filter(c=>fini(c.cle)).length/categories.length}/>}
@@ -121,8 +124,8 @@ export default function Habitudes({session=false}:{session?:boolean}){
  {habituelles.map(x=>x.el)}
  {cat&&!items.length&&!autres.length&&!p.chargement&&<Text style={ui.subtitle}>Rien à passer en revue dans ce rayon : ses produits sont déjà dans tes manques.</Text>}
  {!cat&&!p.chargement&&!p.erreur&&<><Text style={ui.heading}>Tes habitudes commencent ici.</Text><Text style={ui.subtitle}>Enregistre tes produits préférés avec le scanner.</Text><Action secondary onPress={()=>router.push('/scan')}>Scanner un premier favori</Action></>}
- </ScrollView></GestureDetector>
- <View style={ui.footer}>{annulation.toastPied}<Action disabled={chargeListe} onPress={valider}>{libelle}</Action></View>{!session&&<RetourDuo inset={false}/>}{!session&&<BasDeLEcran/>}</SafeAreaView>
+ </PaneScroll></GestureDetector>
+ <View style={[ui.footer,inset]}>{annulation.toastPied}<Action disabled={chargeListe} onPress={valider}>{libelle}</Action></View>{!session&&<RetourDuo inset={false}/>}{!session&&<BasDeLEcran/>}</SafeAreaView>
 }
 /**
  * Une ligne de la liste dans Habitudes : un produit pris par les repas (sa

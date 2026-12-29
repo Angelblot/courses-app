@@ -16,16 +16,11 @@ export function kitchenRows(lines: LigneMaison[], state: Pick<Etat,'manques'>) {
   }));
 }
 
-/** Width of the SwiftUI host and its React Native press target, in points. */
-export function catalogueWidth(width:number,left:number,right:number) {
-  return Math.max(1, width-left-right-2*16);
-}
-
-/** Match the picker's 20 pt side margins and 10 pt gaps after rotation. */
-export function mealGrid(width:number,fontScale:number,count:number) {
+/** Match the picker's side margins and 10 pt gaps after rotation. */
+export function mealGrid(width:number,fontScale:number,count:number,gutter=20) {
   const capacity=fontScale>=1.4?1:width>=900?4:width>=700?3:width>=360?2:1;
   const columns=Math.min(Math.max(1,count),capacity);
-  const tileWidth=Math.max(1,Math.floor((width-40-10*(columns-1))/columns));
+  const tileWidth=Math.max(1,Math.floor((width-2*gutter-10*(columns-1))/columns));
   return {columns,tileWidth};
 }
 
@@ -82,9 +77,25 @@ export function recipeFrame(width:number,height:number,fontScale:number,
   const rail=bookMenu(width,height,fontScale,edges);
   if(!rail)return null;
   return {
-    extra:rail.side==='right'?edges.right:0,
-    railTop:height-rail.bottom-rail.height-edges.top,
     foot:Math.max(10,edges.bottom-20),
     photo:Math.max(72,Math.min(94,Math.floor((height-edges.top-284)/4))),
+  };
+}
+
+// Les écrans appliquent les marges système une seule fois, à la racine.
+// La même mesure alimente le rendu React Native et les hôtes SwiftUI.
+export function layoutMetrics(width:number,height:number,fontScale:number,
+  edges:{left:number;right:number;top:number;bottom:number}) {
+  const {left,right}=edges;
+  const panes=bookPanes(width,height,fontScale,left,right);
+  const closed=exteriorScreen(width,height,edges);
+  const pad=width>=1024&&height>=720&&fontScale<=1.3&&!left&&!right;
+  const gutter=pad?24:closed?12:panes?10:16;
+  const available=width-left-right;
+  return {
+    panes,pad,closed,gutter,gap:pad?17:closed?10:13,
+    compact:height<=690&&fontScale<=1.2,
+    primaryWidth:Math.max(1,(panes?.first??available)-2*gutter),
+    secondaryWidth:Math.max(1,(panes?.second??available)-2*gutter),
   };
 }

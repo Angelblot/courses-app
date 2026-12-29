@@ -1,18 +1,18 @@
 import {PaneBackground} from '../../components/design/PaneBackground';
-import {ds,Notice,Section,Stepper,IconButton} from '../../components/design';
+import {ds,useLayout,Notice,Section,Stepper,IconButton} from '../../components/design';
 import {EtatExtension} from '../../components/EtatExtension';
 import {useExtension} from '../../stores/extension';
 import {useLayoutEffect,useRef,useState} from 'react';
 import { Text } from '../../components/design/Text';
-import {Alert,Image,Linking,Pressable,ScrollView,StyleSheet,View,useWindowDimensions} from 'react-native';
-import {SafeAreaView,useSafeAreaInsets} from 'react-native-safe-area-context';
+import {Alert,Image,Linking,Pressable,StyleSheet,View} from 'react-native';
+import {SafeAreaView} from 'react-native-safe-area-context';
 import {router} from 'expo-router';
 import {useMaison} from '../../contexts/useMaison';
 import {useWizard} from '../../contexts/WizardContext';
 import {Action,Photo,ui} from '../../components/MaisonUI';
 import {Coche} from '../../components/Coche';
 import {colors} from '../../lib/theme';
-import {bookPanes} from '../../lib/duo';
+import {PaneBar,PaneScroll} from '../../components/design/PaneScroll';
 import {shops,compare,received,invoiceDates,type Shop,type Order} from '../../lib/drive';
 import {construireItems,separerAilleurs} from '../../lib/consolidation';
 import {envoiExiste,envoyerListe} from '../../lib/cart-jobs';
@@ -30,8 +30,7 @@ function Screen(){
   const {w,p,acheter,loading,erreur,stale}=useMaison();
   const extension=useExtension();
   const {parDrive}=useDerniersPrix();
-  const {width,height,fontScale}=useWindowDimensions(), {left,right}=useSafeAreaInsets();
-  const panes=bookPanes(width,height,fontScale,left,right);
+  const {panes,primary}=useLayout();
   const [skip,setSkip]=useState<string[]>([]);
   const [chosen,setShop]=useState<Shop>();
   const shop=chosen??shops.find(k=>k===w.drives[0]);
@@ -172,18 +171,17 @@ function Screen(){
   const actions=<>{follow}{comparison}{!!error&&<Text style={ui.error}>{error}</Text>}</>;
   return <SafeAreaView edges={['top','left','right']} style={[ui.screen,{flexDirection:'row'}]}>
     <PaneBackground/>
-    <ScrollView style={panes?{width:panes.first,flexGrow:0}:{flex:1}} contentContainerStyle={s.body}>
+    <PaneScroll style={primary}>
       {basket}{!panes&&actions}{snapshot}{!panes&&submit}
-    </ScrollView>
+    </PaneScroll>
     {panes&&<View style={ds.pane}>
-      <ScrollView contentContainerStyle={s.body}>{actions}{!order&&!selected.length&&<Notice title={eligible.length?'Choisir mon drive':acheter.length?'Aucune référence prête':'Ta liste est vide'} detail={eligible.length?'Sélectionne des articles à gauche pour comparer les drives.':acheter.length?'Associe un produit disponible en drive à chaque note à envoyer. Les autres achats restent dans ta liste.':'Ajoute un produit ou une recette pour préparer ton panier.'}/>}</ScrollView>
-      <View style={{padding:14}}>{submit}</View>
+      <PaneScroll>{actions}{!order&&!selected.length&&<Notice title={eligible.length?'Choisir mon drive':acheter.length?'Aucune référence prête':'Ta liste est vide'} detail={eligible.length?'Sélectionne des articles à gauche pour comparer les drives.':acheter.length?'Associe un produit disponible en drive à chaque note à envoyer. Les autres achats restent dans ta liste.':'Ajoute un produit ou une recette pour préparer ton panier.'}/>}</PaneScroll>
+      <PaneBar>{submit}</PaneBar>
     </View>}
   </SafeAreaView>;
 }
 
 const s=StyleSheet.create({
-  body:{padding:18,gap:12},
   hero:{padding:20,borderRadius:22,gap:8,backgroundColor:colors.accent},
   card:{padding:16,borderRadius:20,gap:14,backgroundColor:colors.surface,borderWidth:2,borderColor:'transparent'},
   line:{padding:10,borderRadius:16,backgroundColor:colors.surface,flexDirection:'row',alignItems:'center',gap:4},

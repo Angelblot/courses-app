@@ -1,9 +1,10 @@
+import {PaneScroll} from '../../components/design/PaneScroll';
 import { Repere } from '../../components/Repere';
 import { useMaison } from '../../contexts/useMaison';
 import { RetourDuo } from '../../components/RetourDuo';
 import { useMemo, useState } from 'react';
 import { Text } from '../../components/design/Text';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Action, Head, Photo, ui, EspaceBas } from '../../components/MaisonUI';
@@ -40,7 +41,7 @@ export default function ResumeCommande() {
   const retour = () => { if (router.canGoBack()) router.back(); else router.replace('/commandes'); };
 
   return <SafeAreaView edges={['top','left','right']} style={ui.screen}>
-    <ScrollView contentContainerStyle={[ui.content, { paddingBottom: 40 }]}>
+    <PaneScroll contentContainerStyle={[ui.content, { paddingBottom: 40 }]}>
       <Head title="Commande" back onBack={retour} avatar={false} />
       {chargement && !commande && <ActivityIndicator />}
       {!!erreur && <><Text style={ui.error}>{erreur}</Text><Action secondary onPress={recharger}>Réessayer</Action></>}
@@ -87,7 +88,7 @@ export default function ResumeCommande() {
           })}
         </View>
       </>}
-    <EspaceBas /></ScrollView>
+    <EspaceBas /></PaneScroll>
   <RetourDuo onBack={retour}/>
   </SafeAreaView>;
 }

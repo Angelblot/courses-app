@@ -1,8 +1,9 @@
+import {PaneScroll} from '../components/design/PaneScroll';
 import { Repere } from '../components/Repere';
 import { RetourDuo } from '../components/RetourDuo';
 import { useCallback, useMemo, useState } from 'react';
 import { Text } from '../components/design/Text';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useFocusEffect } from 'expo-router';
 import { useProducts, type Product } from '../stores/products';
@@ -47,7 +48,7 @@ export default function Liens() {
   }, [classes, filtre]);
   const chargement = p.chargement || liens.chargement, erreur = p.erreur || liens.erreur;
   return <SafeAreaView edges={['top','left','right']} style={ui.screen}>
-    <ScrollView contentContainerStyle={[ui.content, { paddingBottom: 40 }]}>
+    <PaneScroll contentContainerStyle={[ui.content, { paddingBottom: 40 }]}>
       <Head title="Liens aux drives" back onBack={retour} avatar={false} />
       {chargement && !classes.length && <ActivityIndicator />}
       {!!erreur && <><Text style={ui.error}>{erreur}</Text><Action secondary onPress={() => { p.recharger(); void liens.recharger(); }}>Réessayer</Action></>}
@@ -74,7 +75,7 @@ export default function Liens() {
           </View>
         </View>)}
       </>}
-    <EspaceBas /></ScrollView>
+    <EspaceBas /></PaneScroll>
   <RetourDuo onBack={retour}/>
   </SafeAreaView>;
 }

@@ -1,5 +1,6 @@
 import {recipeFrame} from '../../../../lib/duo';
-import {IconButton,ds} from '../../../../components/design';
+import {PaneBar,PaneScroll} from '../../../../components/design/PaneScroll';
+import {IconButton,ds,useLayout} from '../../../../components/design';
 import { Coche } from '../../../../components/Coche';
 import { RetourDuo } from '../../../../components/RetourDuo';
 import { mealDelta, pantryKey, produitIngredient } from '../../../../lib/liste-maison';
@@ -62,42 +63,37 @@ export function FicheRecette({id,close,split,recipes}:{id:string;recipes:Recipe[
   const {width,height,fontScale}=useWindowDimensions();
   const edges=useSafeAreaInsets(), {bottom}=edges;
   const frame=split?recipeFrame(width,height,fontScale,edges):null;
-  const extra=frame?.extra??0;
+  const {inset}=useLayout();
   const [about,setAbout]=useState(false);
   const [viewport,setViewport]=useState(0);
   const [header,setHeader]=useState(0);
   // Conserver au moins trois lignes visibles, même sur une fiche au titre long.
   const pin=!!split&&header>0&&viewport-header>=192&&fontScale<=1.2;
-  // Le bloc fixe peut utiliser la largeur au-dessus du rail. Les lignes qui
-  // défilent restent toujours à côté des boutons, quelle que soit leur position.
-  const expand=pin&&frame&&header+8<frame.railTop&&height<720?extra:0;
   const keys=recette?.ingredients.map(i=>pantryKey(recette.id,i.id))??[];
   const included=keys.filter(key=>!(stock[key]??w.lignePossedees[key])).length;
-  if(cible)return <SafeAreaView edges={close?[]:['top','left','right']} style={[rs.page,split&&{backgroundColor:colors.pane,marginRight:extra,marginBottom:frame?bottom:0}]}>
+  if(cible)return <SafeAreaView edges={close?[]:['top','left','right']} style={[rs.page,split&&{backgroundColor:colors.pane,marginBottom:frame?bottom:0}]}>
     <KeyboardAvoidingView style={{flex:1}} behavior={Platform.OS==='ios'?'padding':undefined}>
       <SelecteurIngredient embedded titre="Choisir le produit" verbe="Choisir" requeteInitiale={cible.nom}
         onChoisir={choice=>{Keyboard.dismiss();void rattacher(choice);}} onFermer={()=>setCible(null)}/>
     </KeyboardAvoidingView>
   </SafeAreaView>;
   return <SafeAreaView edges={close?[]:['top','left','right']} style={[rs.page,split&&{backgroundColor:colors.pane}]}>
-    {(!split||!recette)&&<View style={[rs.bar,split&&{paddingVertical:0}]}>
+    {(!split||!recette)&&<View style={[rs.bar,inset,split&&{paddingVertical:0}]}>
       {split?<Text style={ui.section}>Recette</Text>:<Pressable accessibilityRole="button" accessibilityLabel={depuis==='accueil'?'Revenir à l’accueil':'Revenir aux recettes'} onPress={retour} style={rs.back}><Feather name="chevron-left" size={21} color={colors.accent}/><Text style={ui.link}>{depuis==='accueil'?'Accueil':'Recettes'}</Text></Pressable>}
       {recette&&<Pressable accessibilityRole="button" style={rs.back} onPress={()=>router.push(`/recettes/${recette.id}/modifier`)}><Feather name="edit-2" size={16} color={colors.accent}/><Text style={ui.link}>Modifier</Text></Pressable>}
     </View>}
-    {!recette?<View style={[rs.body,{paddingRight:extra+18}]}>{chargement?<ActivityIndicator color={colors.accent}/>:<><Text style={rs.title}>{erreur?'Impossible de charger la recette':'Recette introuvable'}</Text><Text style={rs.text}>{erreur??'Elle a peut-être été supprimée.'}</Text><Action secondary onPress={recharger}>Réessayer</Action></>}</View>:<>
-      <ScrollView onLayout={e=>setViewport(e.nativeEvent.layout.height)} stickyHeaderIndices={pin?[0]:[]} contentContainerStyle={[rs.body,frame&&{paddingLeft:9,paddingRight:extra+8},{paddingTop:0,gap:split?8:13}]}>
+    {!recette?<View style={[rs.body,{...inset}]}>{chargement?<ActivityIndicator color={colors.accent}/>:<><Text style={rs.title}>{erreur?'Impossible de charger la recette':'Recette introuvable'}</Text><Text style={rs.text}>{erreur??'Elle a peut-être été supprimée.'}</Text><Action secondary onPress={recharger}>Réessayer</Action></>}</View>:<>
+      <PaneScroll onLayout={e=>setViewport(e.nativeEvent.layout.height)} stickyHeaderIndices={pin?[0]:[]} contentContainerStyle={[rs.body,{paddingTop:0,gap:split?8:13}]}>
         <View onLayout={e=>setHeader(e.nativeEvent.layout.height)} style={{paddingTop:split?10:0,backgroundColor:split?colors.pane:colors.bg}}>
         <View style={ds.section}>
           <Text accessibilityRole="header" style={[ds.title,{flex:1}]}>{recette.name}</Text>
           {split&&<IconButton icon="edit-2" label="Modifier la recette" onPress={()=>router.push(`/recettes/${recette.id}/modifier`)}/>}
         </View>
         <View style={{marginVertical:frame?8:12}}><Photo recipe name={recette.name} url={recette.image_url} style={{width:'100%',height:split&&height<720?76:146,borderRadius:20}}/></View>
-        <View style={{marginRight:-expand}}>
         <ReperesRecette prep={recette.prep_minutes} cuisson={recette.cook_minutes} kcal={recette.kcal_per_serving}/>
         <View style={[rs.row,{marginVertical:frame?8:12,paddingHorizontal:14,paddingVertical:8,backgroundColor:colors.surface,borderRadius:18}]}>
           <Text style={ui.productName}>{n} personne{n>1?'s':''}</Text>
           <Portions value={n} onChange={v=>{setParts(v);setAvis('');}}/>
-        </View>
         </View>
         <View style={[rs.row,{flexWrap:'wrap',paddingBottom:5}]}>
           <Text style={ui.section}>Ingrédients · {included}/{keys.length}</Text>
@@ -143,10 +139,10 @@ export function FicheRecette({id,close,split,recipes}:{id:string;recipes:Recipe[
           <Feather name="trash-2" size={18} color={colors.danger}/>
           <Text style={[ui.buttonText,{color:colors.danger,flexShrink:1}]}>Supprimer la recette</Text>
         </Pressable>
-      </ScrollView>
-      <View style={[rs.footer,{marginRight:extra,backgroundColor:split?colors.pane:colors.bg,borderTopWidth:0}]}><View style={[rs.footInner,{paddingTop:8,paddingHorizontal:frame?9:16,paddingBottom:frame?.foot??(split&&bottom>=12?0:6)}]}>
+      </PaneScroll>
+      <View style={[rs.footer,{backgroundColor:split?colors.pane:colors.bg,borderTopWidth:0}]}><PaneBar style={[rs.footInner,{paddingTop:8,paddingBottom:frame?.foot??(split&&bottom>=12?0:6)}]}>
         <Action disabled={!recette.ingredients.length} onPress={()=>{if(aJour)router.navigate('/ma-liste');else{w.setParts(recette.id,n,stock);setStock({});setAvis('Repas enregistré. Ta liste est à jour.');}}}>{aJour?'Voir ma liste de courses':choisi?`Mettre à jour pour ${n} personne${n>1?'s':''}` :delta.length?'Ajouter à ma liste · '+delta.length:'Enregistrer le repas'}</Action>
-      </View></View>
+      </PaneBar></View>
     </>}
 
     <Modal visible={suppression} transparent animationType="fade" onRequestClose={()=>!busy&&setSuppression(false)}>

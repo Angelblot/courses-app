@@ -1,5 +1,6 @@
+import {PaneScroll} from './design/PaneScroll';
 import {useState} from 'react';
-import {Keyboard,Pressable,ScrollView,TextInput,View} from 'react-native';
+import {Keyboard,Pressable,TextInput,View} from 'react-native';
 import {Feather} from '@expo/vector-icons';
 import {SelecteurIngredient,type ChoixIngredient} from './SelecteurIngredient';
 import {Action,Photo,ui} from './MaisonUI';
@@ -37,8 +38,8 @@ export function IngredientEditor({row,parts,products,close,apply,remove}:{
     const unchanged=row&&amount===totalForPeople(String(row.quantity_per_serving),parts);
     apply({...item,unit,quantity_per_serving:unchanged?row.quantity_per_serving:total/parts});
   }
-  return <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
-    automaticallyAdjustKeyboardInsets={false} contentContainerStyle={{padding:18,gap:16}}>
+  return <PaneScroll keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
+    automaticallyAdjustKeyboardInsets={false} contentContainerStyle={{paddingVertical:18,gap:16}}>
     <View style={ds.section}>
       <Text style={[ds.subtitle,{flex:1}]}>{row?'Modifier l’ingrédient':'Nouvel ingrédient'}</Text>
       <IconButton label="Annuler les changements" icon="x" onPress={close}/>
@@ -73,5 +74,5 @@ export function IngredientEditor({row,parts,products,close,apply,remove}:{
     {row&&<Pressable accessibilityRole="button" onPress={remove} style={[ui.row,{minHeight:44,justifyContent:'center'}]}>
       <Feather name="trash-2" size={17} color={colors.danger}/><Text style={[ui.link,{color:colors.danger}]}>Retirer cet ingrédient</Text>
     </Pressable>}
-  </ScrollView>;
+  </PaneScroll>;
 }

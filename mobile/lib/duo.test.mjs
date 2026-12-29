@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {twoPanes,kitchenRows,catalogueWidth,mealGrid} from './duo.ts';
+import {twoPanes,kitchenRows,layoutMetrics,mealGrid} from './duo.ts';
 import {listeMaison} from './liste-maison.ts';
 import {importerAjouts} from './widget-products.ts';
 import {project, merge, accept, sharedSchema} from './liste-partagee.ts';
@@ -38,9 +38,18 @@ test('shared draft excludes receipts, local settings and malformed remote data',
   assert.throws(()=>sharedSchema.parse({...data,sharing:{}}));
 });
 
-test('le menu produit et sa cible tactile remplissent la carte, quel que soit le côté réservé',()=>{
-  for(const [w,l,r] of [[890,0,84],[890,84,0],[466,0,0],[1024,24,24],[678,0,60]]){
-    assert.equal(catalogueWidth(w,l,r)+32+l+r,w);
+test('Les colonnes, les cartes et leurs cibles respectent la même largeur utile',()=>{
+  for(const [w,h,l,r,gutter,rail] of [[948,666,0,84,10,0],[948,666,84,0,10,0],
+    [466,678,0,84,12,0],[393,852,0,0,16,0],[1194,834,0,0,24,108]]){
+    const layout=layoutMetrics(w,h,1,{left:l,right:r,top:0,bottom:34});
+    assert.equal(layout.gutter,gutter);
+    const {primaryWidth,secondaryWidth,panes}=layout;
+    assert.equal(primaryWidth+2*gutter,panes?.first??w-l-r);
+    assert.equal(secondaryWidth+2*gutter,panes?.second??w-l-r);
+    if(panes){
+      assert.equal(primaryWidth+secondaryWidth+4*gutter+l+r+rail,w);
+      if(!rail)assert.equal(l+primaryWidth+2*gutter,w/2);
+    }
   }
 });
 test('les tuiles des repas laissent les actions dans la largeur utile',()=>{
@@ -259,8 +268,8 @@ import {recipeFrame} from './duo.ts';
 test('La fiche Duo gagne le bord libre sans déplacer le menu ni la pliure',()=>{
   const edges={left:0,right:84,top:0,bottom:34};
   const frame=recipeFrame(948,666,1,edges);
-  assert.deepEqual(frame,{extra:84,railTop:392,foot:14,photo:94});
-  assert.equal(recipeFrame(948,666,1,{...edges,left:84,right:0}).extra,0);
+  assert.deepEqual(frame,{foot:14,photo:94});
+  assert.deepEqual(recipeFrame(948,666,1,{...edges,left:84,right:0}),frame);
   assert.equal(recipeFrame(393,852,1,{...edges,right:0}),null);
   assert.equal(recipeFrame(1194,834,1,{...edges,right:0}),null);
   assert.equal(recipeFrame(948,666,1.5,edges),null);

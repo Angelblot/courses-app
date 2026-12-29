@@ -1,4 +1,5 @@
 import {PaneBackground} from './design/PaneBackground';
+import {PaneBar,PaneScroll} from './design/PaneScroll';
 import {ds,IconButton,Stepper,useLayout} from './design';
 import { AssocierSiri } from './AssocierSiri';
 import { Coche } from './Coche';
@@ -47,7 +48,7 @@ function Contents(){
   const {width,height,fontScale}=useWindowDimensions();
   const {left,right,top,bottom}=useSafeAreaInsets();
   const pinHeader=height-top-bottom>=480 && fontScale<1.4;
-  const {panes,gutter,gap}=useLayout();
+  const {panes,primary,inset,gap}=useLayout();
   const byGroup=new Map<string,typeof lignes>();
   for(const l of acheter){
     const label=w.manques?.[l.key]?.groupLabel;
@@ -72,9 +73,9 @@ function Contents(){
   return <SafeAreaView edges={['top','left','right']} style={ui.screen}>
     <PaneBackground/>
     <View style={{flex:1,flexDirection:'row'}}>
-    <View style={panes?{width:panes.first}:{flex:1}}>
+    <View style={primary}>
     <ScrollView style={{flex:1}} keyboardShouldPersistTaps="handled" stickyHeaderIndices={pinHeader?[0]:[]}>
-    <View style={[styles.header,{paddingHorizontal:gutter}]}>
+    <View style={[styles.header,{...inset}]}>
       <View style={[ui.sectionRow,{flexWrap:"wrap"}]}>
         <Listes/>
         <IconButton icon="plus" label="Ajouter un produit" onPress={()=>router.push('/ajout')}/>
@@ -88,7 +89,7 @@ function Contents(){
         <Feather name="chevron-right" size={16} color={colors.accent}/>
       </Pressable>}
     </View>
-    <View style={[styles.body,{paddingHorizontal:gutter,gap}]}>
+    <View style={[styles.body,{...inset,gap}]}>
       {!!(erreur||w.sauvegardeErreur)&&<Text style={ui.error}>{erreur||w.sauvegardeErreur}</Text>}
       {stale&&!loading&&<Text style={ui.error}>Une recette manque. Ouvre Modifier pour vérifier la liste.</Text>}
       {empty&&panes&&<View style={[styles.card,{padding:22,gap:16}]}>
@@ -140,19 +141,19 @@ function Contents(){
       <Action secondary onPress={()=>router.navigate('/favoris')}>Mes produits</Action>
     </View>
     </ScrollView>
-    {!!(acheter.length||w.order)&&<View style={{paddingHorizontal:gutter,paddingVertical:10,gap:8,flexDirection:fontScale>1.2||(panes?.first??width-left-right)<360?'column':'row',alignItems:'center',justifyContent:'space-between'}}>
+    {!!(acheter.length||w.order)&&<PaneBar style={{gap:8,flexDirection:fontScale>1.2||(panes?.first??width-left-right)<360?'column':'row',alignItems:'center',justifyContent:'space-between'}}>
       {!!total.count&&<View><Text style={ui.detail}>Estimation{total.count!==acheter.length?' '+total.count+'/'+acheter.length:''}</Text><Text style={ds.subtitle}>{total.amount}</Text></View>}
       <View style={total.count&&fontScale<=1.2&&(panes?.first??width-left-right)>=360?{flexShrink:1}:{width:'100%'}}>
         <Action onPress={()=>router.navigate('/drive')}>{w.order?'Suivre mon drive':'Préparer le drive  →'}</Action>
       </View>
-    </View>}
+    </PaneBar>}
     </View>
-    {panes&&<View style={ds.pane}><ScrollView keyboardShouldPersistTaps="handled" style={{flex:1}} contentContainerStyle={{padding:gutter,gap}}>
+    {panes&&<View style={ds.pane}><PaneScroll style={{flex:1}}>
       {quick}
-    </ScrollView>
-    <View style={{paddingHorizontal:gutter,paddingVertical:10}}>
+    </PaneScroll>
+    <PaneBar>
       <Action secondary onPress={()=>router.push('/scan?destination=liste&manque=1')}>Scanner un produit</Action>
-    </View></View>}
+    </PaneBar></View>}
     </View>
     {target&&<AssocierSiri visible nom={target.name} produits={p.produits} onFermer={()=>setLinkKey(null)}
       onNote={()=>{w.validerManque(target.key,target.totalQuantity);setLinkKey(null);}}
@@ -168,9 +169,9 @@ function Contents(){
 }
 
 const styles=StyleSheet.create({
-  header:{backgroundColor:colors.bg,paddingHorizontal:20,paddingTop:8,paddingBottom:6,gap:12},
+  header:{backgroundColor:colors.bg,paddingTop:8,paddingBottom:6,gap:12},
   track:{backgroundColor:colors.accentSoft,height:7,borderRadius:6,overflow:'hidden'},
-  body:{padding:20,paddingTop:12,gap:20},
+  body:{paddingBottom:20,paddingTop:12},
   button:{minHeight:44,justifyContent:'center',alignItems:'center',paddingHorizontal:12,borderRadius:24},
   plus:{backgroundColor:colors.accent,width:44,height:44,borderRadius:22,justifyContent:'center',alignItems:'center'},
   selected:{backgroundColor:colors.accentSoft},

@@ -1,3 +1,4 @@
+import {PaneBar,PaneScroll} from './design/PaneScroll';
 import {nouvelIdEnvoi} from '../lib/id-envoi';
 import {useEffect,useRef,useState} from 'react';
 import {ActivityIndicator,Keyboard,KeyboardAvoidingView,Modal,Platform,Pressable,ScrollView,TextInput,View} from 'react-native';
@@ -33,7 +34,7 @@ export function RecipeEditor({id}:{id?:string}){
 function Form({recipe}:{recipe?:Recipe}){
   const router=useRouter(), navigation=useNavigation();
   const {produits,recharger}=useProducts();
-  const {panes,compact,gutter,gap}=useLayout();
+  const {panes,compact,gutter,inset,primary}=useLayout();
   const [name,setName]=useState(recipe?.name??'');
   const [parts,setParts]=useState(recipe?.servings_default??4);
   const [prep,setPrep]=useState(String(recipe?.prep_minutes??''));
@@ -129,8 +130,8 @@ function Form({recipe}:{recipe?:Recipe}){
     <PaneBackground/>
     <KeyboardAvoidingView style={{flex:1}} behavior={Platform.OS==='ios'?'padding':undefined}>
       <View style={{flex:1,flexDirection:'row'}}>
-        <View style={{width:panes?panes.first:undefined,flex:panes?undefined:1,display:!panes&&showRight?'none':'flex'}}>
-          <ScrollView keyboardDismissMode="on-drag" keyboardShouldPersistTaps="handled" contentContainerStyle={{padding:gutter,gap}}>
+        <View style={{...primary,display:!panes&&showRight?'none':'flex'}}>
+          <PaneScroll keyboardDismissMode="on-drag">
             {header(recipe?'Modifier la recette':'Nouvelle recette')}
             <Pressable disabled={busy} accessibilityRole="button" accessibilityLabel={cover?'Changer la photo':'Ajouter une photo'}
               onPress={()=>{Keyboard.dismiss();if(Platform.OS==='web')void pick('bibliotheque');else setDialog('photo');}}
@@ -165,8 +166,8 @@ function Form({recipe}:{recipe?:Recipe}){
             </Pressable>
             {!!recipe?.kcal_per_serving&&<Text style={ds.detail}>{recipe.kcal_per_serving} kcal par personne</Text>}
             {!!recipe?.description&&<Notice title="Préparation" detail={recipe.description}/>}
-          </ScrollView>
-          {!panes&&<View style={ui.footer}>{message}<Action onPress={()=>{Keyboard.dismiss();setDetail(true);}}>Ingrédients →</Action></View>}
+          </PaneScroll>
+          {!panes&&<PaneBar style={ui.footer}>{message}<Action onPress={()=>{Keyboard.dismiss();setDetail(true);}}>Ingrédients →</Action></PaneBar>}
         </View>
         <View style={[panes?ds.pane:{flex:1},!showRight&&{display:'none'}]}>
           {editing!==undefined?<IngredientEditor row={active} parts={parts} products={produits} close={close}
@@ -180,7 +181,7 @@ function Form({recipe}:{recipe?:Recipe}){
               close();
             }}/>
           :<>
-            <View style={{paddingHorizontal:gutter,paddingTop:gutter,paddingBottom:12,gap:10}}>
+            <View style={{...inset,paddingTop:gutter,paddingBottom:12,gap:10}}>
               {panes?<Section title="Ingrédients" action={<Text style={ui.detail}>Pour {servings}</Text>}/>:header('Ingrédients')}
               {!panes&&<Text style={ui.detail}>{name||'Nouvelle recette'} · {servings}</Text>}
               <Pressable accessibilityRole="button" disabled={busy} onPress={()=>{Keyboard.dismiss();setDetail(true);setEditing('new');}}
@@ -188,7 +189,7 @@ function Form({recipe}:{recipe?:Recipe}){
                 <Feather name="plus" color={colors.accent} size={19}/><Text style={ui.link}>Ajouter un ingrédient</Text>
               </Pressable>
             </View>
-            <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{paddingHorizontal:gutter,gap:7,paddingBottom:12}}>
+            <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{...inset,gap:7,paddingBottom:12}}>
               {!rows.length&&<View style={{padding:24,backgroundColor:colors.surface,borderRadius:18,gap:12}}>
                 <Feather name="shopping-bag" color={colors.accent} size={27}/>
                 <Text style={ds.subtitle}>Que faut-il pour ce plat ?</Text>
@@ -202,14 +203,14 @@ function Form({recipe}:{recipe?:Recipe}){
                 <Feather name="chevron-right" color={colors.accent} size={17}/>
               </Pressable>)}
             </ScrollView>
-            <View style={{paddingHorizontal:gutter,paddingVertical:8,gap:7}}>
+            <PaneBar style={{paddingVertical:8,gap:7}}>
               {removed&&<View style={rs.row}><Text style={[ds.detail,{flex:1}]}>{removed.row.name} retiré</Text>
                 <Pressable accessibilityRole="button" disabled={busy} style={rs.back} onPress={()=>{
                   const next=[...rows];next.splice(removed.index,0,removed.row);setRows(next);setRemoved(undefined);
                 }}><Text style={ui.link}>Annuler le retrait</Text></Pressable></View>}
               {message}
               <Action disabled={busy} onPress={save}>{busy?'Enregistrement…':recipe?'Enregistrer les modifications':'Créer la recette'}</Action>
-            </View>
+            </PaneBar>
           </>}
         </View>
       </View>

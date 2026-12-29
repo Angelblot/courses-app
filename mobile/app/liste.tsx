@@ -1,13 +1,14 @@
+import {useLayout} from '../components/design';
+import {PaneScroll} from '../components/design/PaneScroll';
 import { Repere } from '../components/Repere';
 import { RetourDuo } from '../components/RetourDuo';
-import { twoPanes } from '../lib/duo';
 import { ProductSuggestions, productSuggestion } from '../components/ProductSuggestions';
 import { doublonsPossibles, manqueActif, manquesAPreciser, manquesDuBrouillon, resumeBilan } from '../lib/session-courses';
 import { rayonDepuisLibelle } from '../lib/rayons';
 import { useEffect, useState } from 'react';
 import { Text } from '../components/design/Text';
-import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, TextInput, View, useWindowDimensions } from 'react-native';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ActivityIndicator, Alert, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { Feather } from '@expo/vector-icons';
 import { useMaison } from '../contexts/useMaison';
@@ -30,9 +31,10 @@ const pluriel=(n:number,mot:string)=>`${n} ${mot}${n>1?'s':''}`;
  * cherche par son nom ; la ligne Manques propose seulement de le préciser.
  */
 export default function Liste({session=false}:{session?:boolean}){
+ const {inset,panes,primary}=useLayout();
  const {w,p,r,lignes,acheter,loading,erreur,stale}=useMaison();
- const {width,height,fontScale}=useWindowDimensions(),{left,right}=useSafeAreaInsets();
- const large=session&&twoPanes(width-left-right,height,fontScale);
+
+ const large=session&&!!panes;
  const [owned,setOwned]=useState(false),[nom,setNom]=useState(''),[ouverte,setOuverte]=useState<string|null>(null),[detail,setDetail]=useState(!session),[regler,setRegler]=useState(false),[depart,setDepart]=useState<'manques'|'ingredients'>('manques'),[envoi,setEnvoi]=useState(false);
  const doublons=doublonsPossibles(acheter,w.doublonsValides,w.distincts),manques=manquesAPreciser(w,p.produits.map(x=>x.id));
  const visibles=lignes.filter(l=>l.owned===owned);
@@ -93,13 +95,13 @@ export default function Liste({session=false}:{session?:boolean}){
  </>;
  // Tablette : le résumé et l'envoi à gauche, la liste toujours visible à droite.
  if(large)return <SafeAreaView edges={['left','right']} style={ui.screen}><View style={b.colonnes}>
-  <ScrollView style={b.gauche} contentContainerStyle={ui.content}>{entete}{statut}<View style={{marginTop:8,gap:8}}>{annulation.toastPied}{pied}</View></ScrollView>
-  <ScrollView style={b.droite} keyboardShouldPersistTaps="handled" contentContainerStyle={ui.content}>{liste}</ScrollView>
+  <PaneScroll style={primary} contentContainerStyle={ui.content}>{entete}{statut}<View style={{marginTop:8,gap:8}}>{annulation.toastPied}{pied}</View></PaneScroll>
+  <PaneScroll style={b.droite} keyboardShouldPersistTaps="handled" contentContainerStyle={ui.content}>{liste}</PaneScroll>
  </View>{feuilles}</SafeAreaView>;
- return <SafeAreaView edges={session?['left','right']:['top','left','right']} style={ui.screen}><ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={ui.content}>
+ return <SafeAreaView edges={session?['left','right']:['top','left','right']} style={ui.screen}><PaneScroll keyboardShouldPersistTaps="handled" contentContainerStyle={ui.content}>
  {entete}{statut}{detail&&liste}
- </ScrollView>
- <View><View style={ui.footer}>{annulation.toastPied}{pied}</View>{!session&&<RetourDuo inset={false}/>}{!session&&<BasDeLEcran/>}</View>
+ </PaneScroll>
+ <View><View style={[ui.footer,inset]}>{annulation.toastPied}{pied}</View>{!session&&<RetourDuo inset={false}/>}{!session&&<BasDeLEcran/>}</View>
  {feuilles}
  </SafeAreaView>
 }
@@ -108,9 +110,8 @@ const b=StyleSheet.create({
  nombre:{fontSize:64,fontWeight:'700',letterSpacing:-2,color:colors.accent,lineHeight:68,fontVariant:['tabular-nums']},
  pret:{fontSize:22,fontWeight:'700',color:colors.text,letterSpacing:-.4},
  vignette:{width:40,height:40,borderRadius:20,borderWidth:2,borderColor:colors.bg,backgroundColor:colors.surface},
- colonnes:{flex:1,flexDirection:'row',gap:8},
- gauche:{flex:1,maxWidth:460},
- droite:{flex:1.3,borderLeftWidth:1,borderLeftColor:colors.border},
+ colonnes:{flex:1,flexDirection:'row'},
+ droite:{flex:1,borderLeftWidth:1,borderLeftColor:colors.border},
  correction:{flexDirection:'row',alignItems:'center',gap:12,minHeight:60,paddingHorizontal:12,paddingVertical:8,borderRadius:12,backgroundColor:colors.surface},
  rappel:{backgroundColor:colors.bg,borderWidth:1.5,borderColor:colors.traitControle},
  icone:{width:30,height:30,borderRadius:15,backgroundColor:colors.accentSoft,alignItems:'center',justifyContent:'center'},

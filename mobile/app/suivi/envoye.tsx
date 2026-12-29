@@ -1,7 +1,8 @@
+import {PaneScroll,PaneBar} from '../../components/design/PaneScroll';
 import { Repere } from '../../components/Repere';
 import { useEffect, useRef, useState } from 'react';
 import { Text } from '../../components/design/Text';
-import { AccessibilityInfo, ActivityIndicator, Platform, Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, ActivityIndicator, Platform, Pressable, Share, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Feather } from '@expo/vector-icons';
@@ -57,7 +58,7 @@ export default function Envoye() {
   { etat: remplie, titre: remplie === 'fait' ? 'Panier rempli' : 'Remplir le panier', detail: remplie === 'avenir' ? 'Tu vérifies puis paies sur le site du drive.' : travail ? resume(travail) : '' },
  ];
  return <SafeAreaView style={ui.screen}>
-  <ScrollView contentContainerStyle={e.corps}>
+  <PaneScroll contentContainerStyle={e.corps}>
    <Repere icon="shopping-cart" title={remplie==='fait'?(plusieurs?'Paniers remplis':'Panier rempli'):`Liste prête pour ${drivesTexte}`}
     detail="Aucun paiement automatique. Vérifie le panier sur le site du drive avant de commander."
     progress={etapes.filter(t=>t.etat==='fait').length/etapes.length}/>
@@ -83,11 +84,11 @@ export default function Envoye() {
     onDrive={d => router.push({ pathname: '/commandes/[id]', params: { id: commande!.id, drive: d } })} />}
    {commande && !plusieurs && commande.drives.map(d => <ComparaisonCommande key={d} comparaison={comparerHistorique(commande, commandes, d)} drive={commande.drives.length > 1 ? d : undefined}
     image={ev => image(ev.ligne)} onVoir={() => router.push({ pathname: '/commandes/[id]', params: { id: commande.id, drive: d } })} />)}
-  </ScrollView>
-  <View style={ui.footer}>
+  </PaneScroll>
+  <PaneBar style={ui.footer}>
    <Action onPress={() => router.dismissTo('/')}>Terminer</Action>
    {!!id && <Pressable accessibilityRole="button" onPress={() => router.replace(`/suivi/${id}`)} style={{ minHeight: 44, alignItems: 'center', justifyContent: 'center' }}><Text style={ui.link}>Voir le détail du remplissage</Text></Pressable>}
-  </View>
+  </PaneBar>
  </SafeAreaView>;
 }
 

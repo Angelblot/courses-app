@@ -1,8 +1,9 @@
+import {PaneScroll} from '../../components/design/PaneScroll';
 import { facturesParMois } from '../../lib/depenses.ts';
 import { RetourDuo } from '../../components/RetourDuo';
 import { useCallback, useMemo, useState } from 'react';
 import { Text } from '../../components/design/Text';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useFocusEffect } from 'expo-router';
 import { Feather } from '@expo/vector-icons';
@@ -26,7 +27,7 @@ export default function Commandes() {
   const max = Math.max(1,...mois.map(m=>m.euros));
   const retour = () => { if (router.canGoBack()) router.back(); else router.dismissTo('/compte'); };
   return <SafeAreaView edges={['top','left','right']} style={ui.screen}>
-    <ScrollView contentContainerStyle={[ui.content, { paddingBottom: 16 }]}>
+    <PaneScroll contentContainerStyle={[ui.content, { paddingBottom: 16 }]}>
       <Head title="Mes commandes" back onBack={retour} avatar={false} />
       {chargement && !commandes.length && <ActivityIndicator />}
       {!!erreur && <><Text style={ui.error}>{erreur}</Text><Action secondary onPress={recharger}>Réessayer</Action></>}
@@ -59,7 +60,7 @@ export default function Commandes() {
           <Text accessibilityRole="header" style={s.month}>{moisCourt(c.jour)}</Text>}
         <Carte commande={c} toutes={commandes}/>
       </View>)}
-    <EspaceBas /></ScrollView>
+    <EspaceBas /></PaneScroll>
   <RetourDuo onBack={retour}/>
   </SafeAreaView>;
 }

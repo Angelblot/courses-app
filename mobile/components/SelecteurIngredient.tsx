@@ -1,3 +1,4 @@
+import {useLayout} from './design';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Text } from './design/Text';
 import { ActivityIndicator, Keyboard, Platform, Pressable, ScrollView, StyleSheet, TextInput, View, type TextStyle } from 'react-native';
@@ -94,6 +95,7 @@ function useHauteurClavier() {
  */
 export function SelecteurIngredient({ embedded=false, onChoisir, onFermer, titre = 'Ajouter un ingrédient', sansProduit = true, suggestions = [], exclure = [], requeteInitiale = '', proches = [], entete, pied, scan = Platform.OS !== 'web', verbe = 'Ajouter', apres, basesOuvertes = true, onPrecedent, libellePrecedent, catalogue = true }: Props) {
   const { produits, recharger } = useProducts();
+  const {gutter,inset}=useLayout();
   const insets = useSafeAreaInsets(), clavier = useHauteurClavier();
   const [requete, setRequete] = useState(requeteInitiale), [focus, setFocus] = useState(false), [scanner, setScanner] = useState(false);
   // Résultat Open Food Facts dont on regarde la fiche complète (appui long).
@@ -141,7 +143,7 @@ export function SelecteurIngredient({ embedded=false, onChoisir, onFermer, titre
   const fermerDetail = () => { setDetail(null); setDetailCatalogue(null); };
 
   const ligne = (cle: string, nom: string, detail: string | null, image: string | null, note: Product['nutriscore'], plein: boolean, onPress: () => void, occupe = false, onLongPress?: () => void) =>
-    <Pressable key={cle} accessibilityRole="button" accessibilityLabel={`${verbe} ${nom}${detail ? `, ${detail}` : ''}`} accessibilityHint={onLongPress ? 'Appui long pour voir la fiche détaillée' : undefined} disabled={occupe||!!ajout} onPress={onPress} onLongPress={Platform.OS === 'ios' ? undefined : onLongPress} style={({ pressed }) => [s.ligne, embedded&&s.carte, pressed && { backgroundColor: colors.surface }]}>
+    <Pressable key={cle} accessibilityRole="button" accessibilityLabel={`${verbe} ${nom}${detail ? `, ${detail}` : ''}`} accessibilityHint={onLongPress ? 'Appui long pour voir la fiche détaillée' : undefined} disabled={occupe||!!ajout} onPress={onPress} onLongPress={Platform.OS === 'ios' ? undefined : onLongPress} style={({ pressed }) => [s.ligne, embedded&&[s.carte,{marginHorizontal:gutter}], pressed && { backgroundColor: colors.surface }]}>
       <View style={s.vignette}><Photo name={nom} url={image} style={s.photo} /></View>
       <View style={{ flex: 1, gap: 2 }}><Text style={ui.productName} numberOfLines={2}>{nom}</Text>{!!detail && <Text style={[ui.detail, { marginTop: 0 }]} numberOfLines={1}>{detail}</Text>}</View>
       <PastilleNutri note={note} />
@@ -157,13 +159,13 @@ export function SelecteurIngredient({ embedded=false, onChoisir, onFermer, titre
 
   return (
     <View style={[s.feuille,embedded?{backgroundColor:"transparent",overflow:"hidden"}:{marginLeft:insets.left,marginRight:insets.right}]} onLayout={e => setLargeur(e.nativeEvent.layout.width)}>
-      <View style={s.entete}>
+      <View style={[s.entete,embedded&&inset]}>
         {onPrecedent !== undefined && <Precedent onPress={onPrecedent} libelle={libellePrecedent} />}
         <Text style={[s.titre, { flex: 1 }]} accessibilityRole="header" numberOfLines={embedded?2:1}>{titre}</Text>
         <Pressable accessibilityRole="button" accessibilityLabel="Fermer" onPress={()=>{Keyboard.dismiss();onFermer();}} style={s.fermer}><View style={s.fermerRond}><Feather name="x" size={18} color={colors.text} /></View></Pressable>
       </View>
       {entete}
-      {catalogue && <View style={[s.champ, embedded&&{marginTop:6,marginBottom:4,borderRadius:16}, focus && s.champActif]}>
+      {catalogue && <View style={[s.champ, embedded&&{marginHorizontal:gutter,marginTop:6,marginBottom:4,borderRadius:16}, focus && s.champActif]}>
         <Feather name="search" size={18} color={colors.textMuted} />
         <TextInput style={[s.saisie, sansCadreWeb]} value={requete} onChangeText={t => { setRequete(t); setErreur(null); }} onFocus={() => setFocus(true)} onBlur={() => setFocus(false)}
           returnKeyType="search" placeholder={embedded?"Nom du produit…":"Lardons, crème, spaghetti…"} placeholderTextColor={colors.textMuted} accessibilityLabel="Chercher un produit" autoFocus={!embedded&&!requeteInitiale} onSubmitEditing={Keyboard.dismiss} autoCorrect={false} />
@@ -174,19 +176,19 @@ export function SelecteurIngredient({ embedded=false, onChoisir, onFermer, titre
 
       <ScrollView keyboardDismissMode="on-drag" style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: embedded?24:(pied ? hautPied + 16 : sansProduit ? 140 : 24) + clavier }} keyboardShouldPersistTaps="handled">
         {catalogue && <>
-        {prochesVus.length > 0 && <><Text style={s.section}>Proches dans tes produits</Text>
+        {prochesVus.length > 0 && <><Text style={[s.section,embedded&&inset]}>Proches dans tes produits</Text>
           {prochesVus.map(p => ligneProduit(`proche-${p.id}`, p))}</>}
-        {memeType.length > 0 && <><Text style={s.section}>Même type dans tes produits</Text>
+        {memeType.length > 0 && <><Text style={[s.section,embedded&&inset]}>Même type dans tes produits</Text>
           {memeType.map(p => ligneProduit(`type-${p.id}`, p))}</>}
         {/* Avec un en-tête (« Préciser »), « pas un de tes produits » est déjà dit : pas de section vide. */}
-        {(duCatalogue.length > 0 || (!prochesVus.length && !entete)) && <Text style={s.section}>{memeType.length || prochesVus.length ? 'Tous tes produits' : 'Dans tes produits'}</Text>}
+        {(duCatalogue.length > 0 || (!prochesVus.length && !entete)) && <Text style={[s.section,embedded&&inset]}>{memeType.length || prochesVus.length ? 'Tous tes produits' : 'Dans tes produits'}</Text>}
         {duCatalogue.length
           ? duCatalogue.map(p => ligneProduit(p.id, p))
           : !prochesVus.length && !entete && <Text style={s.vide}>Aucun de tes produits ne correspond.</Text>}
 
         {/* Dans Préciser (en-tête), une section vide n'apprend rien : elle ne s'affiche qu'avec quelque chose dedans. */}
         {basesOuvertes && texte.length >= 3 && (!entete || off.enRecherche || !!off.erreur || !!off.resultats?.length) && <>
-          <Text style={s.section}>Sur les bases ouvertes</Text>
+          <Text style={[s.section,embedded&&inset]}>Sur les bases ouvertes</Text>
           {off.enRecherche && <View style={s.attente} accessibilityLiveRegion="polite"><ActivityIndicator color={colors.accent} /><Text style={[ui.detail, { marginTop: 0 }]}>{off.progression}</Text></View>}
           {!!off.erreur && <Text accessibilityLiveRegion="polite" style={s.vide}>{off.erreur}</Text>}
           {off.resultats?.length === 0 && <Text style={s.vide}>Aucun produit trouvé pour « {texte} ».</Text>}
@@ -212,7 +214,7 @@ export function SelecteurIngredient({ embedded=false, onChoisir, onFermer, titre
           if (p) onChoisir(depuisProduit(p)); else void choisirFiche(f);
         }} />
       <ScanRapide visible={scanner} onFermer={() => setScanner(false)} onFiche={f => { setScanner(false); void choisirFiche(f); }} />
-      {!pied && sansProduit && !!texte && <View style={embedded?{paddingHorizontal:16,paddingVertical:8}:[s.pied, { bottom: clavier, paddingBottom: clavier ? 10 : 10 + insets.bottom }]}>
+      {!pied && sansProduit && !!texte && <View style={embedded?{...inset,paddingVertical:8}:[s.pied, { bottom: clavier, paddingBottom: clavier ? 10 : 10 + insets.bottom }]}>
         <Pressable accessibilityRole="button" accessibilityLabel={`Ajouter « ${texte} » sans produit. L'extension le cherchera par son nom.`} onPress={() => onChoisir({ name: texte, product_id: null, unit: 'unité', rayon: 'autre' })} style={({ pressed }) => [s.sansProduit, pressed && { opacity: .85 }]}>
           <Feather name="edit-2" size={17} color={colors.accent} />
           <View style={{ flex: 1 }}><Text style={s.sansProduitTitre} numberOfLines={1}>{embedded?`Utiliser « ${texte} »`:`Ajouter « ${texte} » sans produit`}</Text><Text style={[ui.detail, { marginTop: 0 }]}>{embedded?'Sans référence · à associer plus tard':'L’extension le cherchera par son nom'}</Text></View>
@@ -244,7 +246,7 @@ const s = StyleSheet.create({
   scan: { width: 36, height: 36, borderRadius: 10, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center', marginRight: -4 },
   section: { fontSize: 13, fontWeight: '600', color: colors.textMuted, paddingHorizontal: 16, paddingTop: 16, paddingBottom: 4 },
   ligne: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingHorizontal: 16, paddingVertical: 8 },
-  carte: { marginHorizontal:16,marginTop:7,paddingHorizontal:10,borderRadius:16,backgroundColor:colors.surface,gap:9 },
+  carte: { marginTop:7,paddingHorizontal:10,borderRadius:16,backgroundColor:colors.surface,gap:9 },
   vignette: { width: 48, height: 48, borderRadius: 10, backgroundColor: 'white', borderWidth: 1, borderColor: colors.border, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
   photo: { width: 44, height: 44, borderRadius: 8 },
   plus: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' },

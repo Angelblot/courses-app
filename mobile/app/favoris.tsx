@@ -5,7 +5,7 @@ import { RetourDuo } from '../components/RetourDuo';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { Text } from '../components/design/Text';
 import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, TextInput, View, useWindowDimensions, type TextStyle } from 'react-native';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useFocusEffect } from 'expo-router';
 import { Feather } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
@@ -19,7 +19,7 @@ import { ouvrirFiche } from '../components/FicheAppuiLong';
 import { MenuProduit } from '../components/MenuProduit';
 import { Action, Head, Photo, ui, useAnnulation, EspaceBas } from '../components/MaisonUI';
 import { RAYONS, rayonDepuisLibelle, type CleRayon } from '../lib/rayons';
-import { bookPanes, catalogueWidth } from '../lib/duo';
+import {useLayout} from '../components/design';
 import { colors } from '../lib/theme';
 
 const sansCadreWeb = Platform.OS === 'web' ? ({ outlineStyle: 'none' } as unknown as TextStyle) : null;
@@ -37,7 +37,7 @@ const euros = (v: number) => `${v.toFixed(2).replace('.', ',')} €`;
  * le menu contextuel natif d'iOS : liste, modifier, actualiser, supprimer.
  */
 export default function Favoris({tab=false}:{tab?:boolean}) {
-  const { p, w, acheter } = useMaison(), { width, height, fontScale } = useWindowDimensions(), derniers = useDerniersPrix();
+  const { p, w, acheter } = useMaison(), { fontScale } = useWindowDimensions(), derniers = useDerniersPrix();
   const [query, setQuery] = useState(''), [actif, setActif] = useState<CleRayon | null>(null);
   const annulation = useAnnulation();
   useFocusEffect(useCallback(() => { void derniers.recharger(); }, [derniers.recharger]));
@@ -50,10 +50,9 @@ export default function Favoris({tab=false}:{tab?:boolean}) {
     .sort((a,b)=>mode==='Récents'
       ? String(derniers.prix.get(b.id)?.jour??'').localeCompare(String(derniers.prix.get(a.id)?.jour??''))
       : a.name.localeCompare(b.name,'fr')) })).filter(r=>r.produits.length);
-  const {left,right} = useSafeAreaInsets();
-  // SwiftUI et la ligne tactile doivent avoir exactement la largeur de la carte.
-  const panes=bookPanes(width,height,fontScale,left,right);
-  const largeurLigne = panes?panes.second-32:catalogueWidth(width,left,right);
+  const {panes,primary,gutter,inset,secondaryWidth:largeurLigne}=useLayout();
+  const addWidth=48;
+  const productWidth=largeurLigne-addWidth;
   const selected=sections.find(r=>r.cle===actif)??sections[0];
   // Toutes les tuiles ont la même hauteur : nom sur deux lignes, détail, marges,
   // à la taille de texte choisie dans iOS. Le menu natif l'exige (MenuProduit).
@@ -96,7 +95,7 @@ export default function Favoris({tab=false}:{tab?:boolean}) {
     const detail = [poids, choix > 1 ? `${choix} choix` : ''].filter(Boolean).join(', ');
     return <Pressable accessibilityRole="button" accessibilityLabel={`Consulter ${x.name}${detail ? `, ${detail}` : ''}${prix ? `, dernier prix ${euros(prix.prix)} chez ${ENSEIGNES[prix.drive] ?? prix.drive}, ${quandAchete(prix.jour)}` : ', jamais acheté'}${liste ? ', dans ta liste' : ''}`}
       accessibilityHint="Appui long pour plus d’actions" onPress={() => { if (Date.now() - finBalayage.current > 400) ouvrir(x); }} onLongPress={Platform.OS === 'ios' ? undefined : () => ouvrir(x)}
-      style={({ pressed }) => [s.ligne, { width: largeurLigne-48, height: hauteurLigne }, !derniere && s.separee, pressed && { backgroundColor: colors.bg }]}>
+      style={({ pressed }) => [s.ligne, { width: productWidth, height: hauteurLigne }, !derniere && s.separee, pressed && { backgroundColor: colors.bg }]}>
       <View style={s.photo}>
         <Photo name={x.name} url={x.image_url} style={s.image} />
         {liste && <View style={s.coche}><Feather name="check" size={12} color="#FFFFFF" /></View>}
@@ -114,13 +113,13 @@ export default function Favoris({tab=false}:{tab?:boolean}) {
   };
 
   const heading=(
-      <View style={s.entete}><Head title="Mes produits" back={!tab} onBack={retour} avatar={tab} /><View style={{flexDirection:'row',gap:6,flexWrap:'wrap',marginBottom:10}}>
+      <View style={[s.entete,inset]}><Head title="Mes produits" back={!tab} onBack={retour} avatar={tab} /><View style={{flexDirection:'row',gap:6,flexWrap:'wrap',marginBottom:10}}>
           {(['Tous','Favoris','Récents'] as const).map(m=><Choice key={m} title={m} selected={mode===m}
             press={()=>{setMode(m);setActif(null);defilement.current?.scrollTo({y:0,animated:false});}}/>)}
         </View></View>
   );
   const search=(
-      <View style={s.barre} onLayout={e => { hautBarre.current = e.nativeEvent.layout.height; }}>
+      <View style={[s.barre,inset]} onLayout={e => { hautBarre.current = e.nativeEvent.layout.height; }}>
         <View style={ui.row}>
           <View style={s.recherche}><Feather name="search" size={18} color={colors.textMuted} /><TextInput accessibilityLabel="Chercher un produit" style={[s.saisie, sansCadreWeb]} placeholder="Chercher un produit…" placeholderTextColor={colors.textMuted} value={query} onChangeText={v=>{setQuery(v);setActif(null);defilement.current?.scrollTo({y:0,animated:false});}} returnKeyType="search" /></View>
           <Pressable accessibilityRole="button" accessibilityLabel="Scanner un produit" onPress={() => router.push('/scan')} style={[s.scan,largeurLigne>=520&&s.scanLarge]}>
@@ -128,17 +127,17 @@ export default function Favoris({tab=false}:{tab?:boolean}) {
             {largeurLigne>=520&&<Text style={ui.link}>Scanner</Text>}
           </Pressable>
         </View>
-        {!panes&&sections.length > 1 && <ScrollView ref={rangee} horizontal showsHorizontalScrollIndicator={false} style={s.rangeePuces} contentContainerStyle={s.puces}>
+        {!panes&&sections.length > 1 && <ScrollView ref={rangee} horizontal showsHorizontalScrollIndicator={false} style={[s.rangeePuces,{marginHorizontal:-gutter}]} contentContainerStyle={[s.puces,inset]}>
           {sections.map(r => { const on = (actif ?? sections[0].cle) === r.cle; return <Pressable key={r.cle} onLayout={e => { posPuces.current[r.cle] = e.nativeEvent.layout.x; }} accessibilityRole="button" accessibilityLabel={`Aller au rayon ${r.label}, ${r.produits.length} produits`} accessibilityState={{ selected: on }} aria-selected={on} onPress={() => allerA(r.cle)} style={[s.puce, on && s.puceActive]}><Text style={[s.puceTexte, on && { color: colors.accentContrast }]}>{r.label}<Text style={[s.puceCompte, on && { color: colors.accentSoft }]}>  {r.produits.length}</Text></Text></Pressable>; })}
         </ScrollView>}
       </View>
   );
   return <SafeAreaView edges={['top','left','right']} style={ui.screen}>
     <View style={{flex:1,flexDirection:'row'}}>
-    {panes&&<ScrollView keyboardShouldPersistTaps="handled" style={{width:panes.first,flexGrow:0}} contentContainerStyle={{paddingBottom:30}}>
+    {panes&&<ScrollView keyboardShouldPersistTaps="handled" style={primary} contentContainerStyle={{paddingBottom:30}}>
       {heading}
       {search}
-      <View style={{margin:16,gap:8}}>
+      <View style={{marginHorizontal:gutter,marginVertical:16,gap:8}}>
         <Text style={ui.section}>Rayons</Text>
         {sections.map(r=><Pressable key={r.cle} accessibilityRole="button" accessibilityState={{selected:r===selected}}
           onPress={()=>{setActif(r.cle);defilement.current?.scrollTo({y:0,animated:false});}}
@@ -157,20 +156,20 @@ export default function Favoris({tab=false}:{tab?:boolean}) {
         {p.chargement && !p.produits.length && <ActivityIndicator color={colors.accent} />}
         {!!p.erreur && <View style={{ paddingHorizontal: 16, gap: 8 }}><Text style={ui.error}>{p.erreur}</Text><Action secondary onPress={p.recharger}>Réessayer</Action></View>}
         {(panes?(selected?[selected]:[]):sections).map(r => <View key={r.cle} onLayout={e=>{posSections.current[r.cle]=e.nativeEvent.layout.y;}}>
-          <Text style={s.rayon} accessibilityRole="header">{r.label.toUpperCase()} · {r.produits.length}</Text>
-          <View style={s.carte}>{r.produits.map((x, i) =>
+          <Text style={[s.rayon,inset]} accessibilityRole="header">{r.label.toUpperCase()} · {r.produits.length}</Text>
+          <View style={[s.carte,{marginHorizontal:gutter}]}>{r.produits.map((x, i) =>
             <View key={x.id} style={{flexDirection:'row',alignItems:'center'}}>
-            <MenuProduit largeur={largeurLigne-48} hauteur={hauteurLigne} onAjouter={() => ajouterListe(x)} onModifier={() => ouvrir(x, 'modifier')}
+            <MenuProduit largeur={productWidth} hauteur={hauteurLigne} onAjouter={() => ajouterListe(x)} onModifier={() => ouvrir(x, 'modifier')}
               onActualiser={x.ean13 ? () => ouvrir(x, 'actualiser') : undefined} onSupprimer={() => ouvrir(x, 'supprimer')}>
               {ligne(x, i === r.produits.length - 1)}
             </MenuProduit>
             <Pressable accessibilityRole="button" accessibilityLabel={dansListe.has(x.id)?'Voir ma liste':'Ajouter '+x.name}
-              onPress={()=>dansListe.has(x.id)?router.navigate('/ma-liste'):ajouterListe(x)} style={ui.iconButton}>
+              onPress={()=>dansListe.has(x.id)?router.navigate('/ma-liste'):ajouterListe(x)} style={[ui.iconButton,{width:addWidth}]}>
               {dansListe.has(x.id)?<Coche checked/>:<Feather name="plus-circle" size={23} color={colors.accent}/>}
             </Pressable>
             </View>)}</View>
         </View>)}
-        {!p.chargement && !p.erreur && !sections.length && <View style={[ui.notice, { marginHorizontal: 16 }]}><Text style={ui.productName}>{mode!=='Tous'?'Aucun produit dans ce filtre.':query ? 'Aucun produit ne correspond.' : 'Pas encore de produit.'}</Text><Text style={ui.subtitle}>Scanne un produit pour l’ajouter : il rejoindra tes habitudes.</Text></View>}
+        {!p.chargement && !p.erreur && !sections.length && <View style={[ui.notice, { marginHorizontal:gutter }]}><Text style={ui.productName}>{mode!=='Tous'?'Aucun produit dans ce filtre.':query ? 'Aucun produit ne correspond.' : 'Pas encore de produit.'}</Text><Text style={ui.subtitle}>Scanne un produit pour l’ajouter : il rejoindra tes habitudes.</Text></View>}
       </View></GestureDetector>
     <EspaceBas /></ScrollView>
     </View>
@@ -181,20 +180,20 @@ export default function Favoris({tab=false}:{tab?:boolean}) {
 
 const s = StyleSheet.create({
   corps: { paddingBottom: 40 },
-  entete: { paddingHorizontal: 20, paddingTop: 8 },
-  barre: { backgroundColor: colors.bg, paddingHorizontal: 16, paddingBottom: 10 },
+  entete: { paddingTop: 8 },
+  barre: { backgroundColor: colors.bg, paddingBottom: 10 },
   recherche: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48, paddingHorizontal: 12, borderRadius: 12, borderWidth: 1, borderColor: colors.traitControle, backgroundColor: colors.surface },
   saisie: { flex: 1, minHeight: 46, fontSize: 16, color: colors.text },
   scan: { width: 48, height: 48, borderRadius: 12, borderWidth: 1.5, borderColor: colors.accent, alignItems: 'center', justifyContent: 'center' },
   scanLarge: { width: 'auto', paddingHorizontal: 14, gap: 8, flexDirection: 'row' },
-  rangeePuces: { flexGrow: 0, marginHorizontal: -16, marginTop: 10 },
-  puces: { gap: 8, paddingHorizontal: 16 },
+  rangeePuces: { flexGrow: 0, marginTop: 10 },
+  puces: { gap: 8 },
   puce: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 14, borderRadius: 20, backgroundColor: colors.accentSoft, borderWidth: 1, borderColor: colors.traitControle },
   puceActive: { backgroundColor: colors.accent, borderColor: colors.accent },
   puceTexte: { fontSize: 14, fontWeight: '600', color: colors.accent },
   puceCompte: { fontSize: 13, fontWeight: '500', color: colors.textMuted },
-  rayon: { fontSize: 12, fontWeight: '700', letterSpacing: 0.5, color: colors.textMuted, paddingHorizontal: 20, paddingTop: 14, paddingBottom: 6 },
-  carte: { backgroundColor: colors.surface, borderRadius: 16, marginHorizontal: 16, overflow: 'hidden' },
+  rayon: { fontSize: 12, fontWeight: '700', letterSpacing: 0.5, color: colors.textMuted, paddingTop: 14, paddingBottom: 6 },
+  carte: { backgroundColor: colors.surface, borderRadius: 16, overflow: 'hidden' },
   ligne: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 12, paddingVertical: 8, overflow: 'hidden', backgroundColor: colors.surface },
   separee: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
   photo: { width: 52, height: 52 },

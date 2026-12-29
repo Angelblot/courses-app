@@ -1,6 +1,7 @@
+import {PaneBar,PaneScroll} from '../../components/design/PaneScroll';
 import {PaneBackground} from '../../components/design/PaneBackground';
 import {useState} from 'react';
-import {ImageBackground,Pressable,ScrollView,View} from 'react-native';
+import {ImageBackground,Pressable,View} from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
 import {router} from 'expo-router';
 import {useMaison} from '../../contexts/useMaison';
@@ -13,7 +14,7 @@ import {Text} from '../../components/design/Text';
 
 export default function Cuisine(){
   const {w,p,r,loading,erreur}=useMaison();
-  const {panes,gutter,gap,pad}=useLayout();
+  const {panes,primary:primaryPane,pad}=useLayout();
   const [expanded,setExpanded]=useState<string[]>([]);
   const target=primary(w);
   const items=kitchenRows(listeMaison(target,r.recettes,p.produits),target);
@@ -48,8 +49,8 @@ export default function Cuisine(){
   </>;
   return <SafeAreaView edges={['top','left','right']} style={[ui.screen,{flexDirection:'row'}]}>
     <PaneBackground/>
-    <View style={panes?{width:panes.first}:{flex:1}}>
-      <ScrollView contentContainerStyle={{padding:gutter,gap}}>
+    <View style={primaryPane}>
+      <PaneScroll>
         <View style={ds.section}><Text style={ds.title}>Dans la cuisine</Text>
           <IconButton icon="sliders" label="Réglages" onPress={()=>router.navigate('/compte')}/></View>
         <ImageBackground source={require('../../assets/tablee/grocery-banner.webp')} style={{overflow:'hidden',borderRadius:20}}>
@@ -74,10 +75,10 @@ export default function Cuisine(){
         })}
         {!panes&&ideas}
         <Action secondary onPress={()=>open(false)}>{locked?'Terminer la préparation en cours':'Modifier la liste'}</Action>
-      </ScrollView>
-      <View style={ui.footer}><Action disabled={locked} onPress={()=>open(true)}>Ajouter un produit</Action></View>
+      </PaneScroll>
+      <PaneBar style={ui.footer}><Action disabled={locked} onPress={()=>open(true)}>Ajouter un produit</Action></PaneBar>
     </View>
-    {panes&&<View style={ds.pane}><ScrollView contentContainerStyle={{padding:gutter,gap}}>{ideas}</ScrollView>
-      <View style={[ui.footer,{backgroundColor:ds.pane.backgroundColor}]}><Action secondary onPress={()=>showMeal()}>Voir les recettes</Action></View></View>}
+    {panes&&<View style={ds.pane}><PaneScroll>{ideas}</PaneScroll>
+      <PaneBar style={[ui.footer,{backgroundColor:ds.pane.backgroundColor}]}><Action secondary onPress={()=>showMeal()}>Voir les recettes</Action></PaneBar></View>}
   </SafeAreaView>;
 }

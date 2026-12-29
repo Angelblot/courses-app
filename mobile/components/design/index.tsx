@@ -2,7 +2,7 @@ import {type ComponentProps,type ReactNode} from 'react';
 import {Pressable,StyleSheet,View,useWindowDimensions} from 'react-native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {Feather} from '@expo/vector-icons';
-import {bookPanes,exteriorScreen} from '../../lib/duo';
+import {layoutMetrics} from '../../lib/duo';
 import {colors} from '../../lib/theme';
 import {Coche} from '../Coche';
 import {Text} from './Text';
@@ -11,11 +11,11 @@ type Icon=ComponentProps<typeof Feather>['name'];
 export function useLayout(){
   const {width,height,fontScale}=useWindowDimensions();
   const edges=useSafeAreaInsets();
-  const panes=bookPanes(width,height,fontScale,edges.left,edges.right);
-  const pad=width>=1024&&height>=720&&!edges.left&&!edges.right;
-  const closed=exteriorScreen(width,height,edges);
-  return {panes,pad,closed,compact:height<=690&&fontScale<=1.2,
-    gutter:pad?32:closed?15:panes?22:18, gap:pad?17:closed?10:13};
+  const metrics=layoutMetrics(width,height,fontScale,edges);
+  const {gutter,panes}=metrics;
+  const inset={paddingLeft:gutter,paddingRight:gutter};
+  const primary=panes?{width:panes.first,flexGrow:0,flexShrink:0}:{flex:1};
+  return {...metrics,inset,primary};
 }
 
 export function IconButton({icon,label,onPress,disabled}:{icon:Icon;label:string;onPress:()=>void;disabled?:boolean}){

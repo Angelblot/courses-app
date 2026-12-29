@@ -1,3 +1,4 @@
+import {PaneScroll,PaneBar} from '../../../components/design/PaneScroll';
 import {PaneBackground} from '../../../components/design/PaneBackground';
 import {IconButton,useLayout} from '../../../components/design';
 import { Coche } from '../../../components/Coche';
@@ -5,7 +6,7 @@ import { collectionsRepas, tempsCarte } from '../../../lib/recettes-affichage';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Choice } from '../../../components/Repere';
 import { FicheRecette } from './[id]/index';
-import { mealGrid, bookPanes, recipeFrame } from '../../../lib/duo';
+import { mealGrid, recipeFrame } from '../../../lib/duo';
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { Text } from '../../../components/design/Text';
 import { ActivityIndicator, BackHandler, Pressable, ScrollView, StyleSheet, TextInput, View, useWindowDimensions } from 'react-native';
@@ -35,12 +36,13 @@ function ChoixRepas({session=false}:{session?:boolean}){
  // La pastille du pied filtre les repas choisis ; plus rien à filtrer, on revoit tout.
  useEffect(()=>{if(!choisis.length)setSeuls(false);},[choisis.length]);
  const recettes=r.recettes.filter(r=>(!seuls||w.selectedRecipes[r.id]!=null)&&r.name.toLowerCase().includes(query.toLowerCase())&&(!rapides||((r.prep_minutes??0)+(r.cook_minutes??0)>0&&(r.prep_minutes??0)+(r.cook_minutes??0)<=30)));
- const {columns,tileWidth:largeur}=mealGrid(width,fontScale,recettes.length);
+ const {gutter}=useLayout();
+ const {columns,tileWidth:largeur}=mealGrid(width,fontScale,recettes.length,gutter);
  // Taille en points, pas en pourcentage + aspectRatio : dans une rangée qui
  // passe à la ligne, iOS réservait la place des tuiles mais les dessinait
  // hautes de 0 (constaté le 01/10/2026, React Native 0.86).
  const tuile={width:largeur,height:Math.round(columns>1?largeur*1.08:Math.min(320,largeur/1.5))};
- return <SafeAreaView edges={session?['left','right']:['top','left','right']} style={ui.screen}><ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={ui.content}>
+ return <SafeAreaView edges={session?['left','right']:['top','left','right']} style={ui.screen}><PaneScroll contentContainerStyle={ui.content}>
  <Head title="Choisir les repas" avatar={false}/>
  {seuls&&<View style={ui.sectionRow}><Text style={ui.productName}>{choisis.length} repas choisi{choisis.length>1?'s':''}</Text><Pressable accessibilityRole="button" onPress={()=>setSeuls(false)} style={ui.iconButton}><Text style={ui.link}>Tout voir</Text></Pressable></View>}
  <TextInput value={query} onChangeText={setQuery} style={ui.input} placeholder="Recette ou ingrédient…" accessibilityLabel="Chercher une recette"/>
@@ -59,9 +61,9 @@ function ChoixRepas({session=false}:{session?:boolean}){
  </View>})}</View>
  {!r.chargement&&!r.erreur&&!recettes.length&&<View style={ui.notice}><Text style={ui.productName}>Aucune recette trouvée.</Text><Text style={ui.subtitle}>Essaie un autre nom ou enlève le filtre de durée.</Text></View>}
  <View style={ui.sectionRow}><Text style={ui.detail}>Compléter ma collection</Text><Pressable accessibilityRole="button" style={ui.iconButton} onPress={()=>router.push('/nouvelle-recette')}><Text style={ui.link}>Créer</Text></Pressable><Pressable accessibilityRole="button" style={ui.iconButton} onPress={()=>router.push('/importer-recette')}><Text style={ui.link}>Importer</Text></Pressable></View>
- </ScrollView><View style={[ui.footer,ui.row,{gap:8}]}>
+ </PaneScroll><PaneBar style={[ui.footer,ui.row,{gap:8}]}>
  {choisis.length>0&&<Pressable accessibilityRole="button" accessibilityLabel={`${choisis.length} repas choisi${choisis.length>1?'s':''}, ${seuls?'tout voir':'ne voir qu’eux'}`} accessibilityState={{selected:seuls}} onPress={()=>setSeuls(!seuls)} style={({pressed})=>[f.pastille,seuls&&f.pastilleOn,pressed&&{opacity:.7}]}><View style={ui.row}>{choisis.slice(0,2).map((rec,i)=><Photo key={rec.id} recipe name={rec.name} url={rec.image_url} style={[f.vignette,i>0&&{marginLeft:-18}]}/>)}</View><Text style={[ui.link,seuls&&{color:colors.accentContrast}]}>{choisis.length} repas</Text></Pressable>}
- <View style={{flex:1}}><Action onPress={()=>router.push(session?'/wizard/recap':'/wizard/recettes')}>{session?'Voir le bilan':'Préparer mes courses'}</Action></View></View>
+ <View style={{flex:1}}><Action onPress={()=>router.push(session?'/wizard/recap':'/wizard/recettes')}>{session?'Voir le bilan':'Préparer mes courses'}</Action></View></PaneBar>
  <ApercuRecette recette={apercu} parts={apercu?w.selectedRecipes[apercu.id]:undefined} onFermer={()=>setApercu(null)} onBasculer={()=>apercu&&w.toggleRecette(apercu.id,portions(apercu))} onParts={n=>apercu&&w.setParts(apercu.id,n)}/></SafeAreaView>
 }
 
@@ -104,7 +106,7 @@ function Bibliotheque({compte}:{compte:string|null}){
  const r=useRecipes(),{width,height,fontScale}=useWindowDimensions();
  const w=useWizard(), [mode,setMode]=useState<'all'|'planned'|'favorites'>('all');
  const {left,right}=useSafeAreaInsets();
- const panes=bookPanes(width,height,fontScale,left,right);
+ const {panes,primary}=useLayout();
  const wide=!!panes;
  const [selected,select]=useState<string|null>(null);
  const {meal}=useLocalSearchParams<{meal?:string}>();
@@ -125,7 +127,6 @@ function Bibliotheque({compte}:{compte:string|null}){
  const vide=!r.chargement&&!r.erreur&&r.recettes.length===0;
  const [filters,setFilters]=useState(false);
  const plus=<IconButton icon="plus" label="Ajouter une recette" onPress={()=>setAjout(true)}/>;
- const {gutter}=useLayout();
  const edges=useSafeAreaInsets();
  const frame=recipeFrame(width,height,fontScale,edges);
  const narrow=(panes?.first??width-left-right)<390;
@@ -137,9 +138,9 @@ function Bibliotheque({compte}:{compte:string|null}){
    const sub=BackHandler.addEventListener('hardwareBackPress',()=>{select(null);return true;});
    return ()=>sub.remove();
  },[wide,current]));
- return <SafeAreaView edges={frame?.extra&&current?['top','left']:['top','left','right']} style={[ui.screen,{flexDirection:'row'}]}>
+ return <SafeAreaView edges={['top','left','right']} style={[ui.screen,{flexDirection:'row'}]}>
     <PaneBackground/>
- <ScrollView ref={scroll} stickyHeaderIndices={pin?[0]:[]} style={{...(wide?{width:panes?.first,flexGrow:0,flexShrink:0}:{flex:1}),display:!wide&&current?'none':'flex'}} keyboardShouldPersistTaps="handled" contentContainerStyle={[ui.content,{paddingTop:0,gap:6,paddingHorizontal:gutter,paddingBottom:Math.max(40,edges.bottom+10)}]}>
+ <PaneScroll ref={scroll} stickyHeaderIndices={pin?[0]:[]} style={{...primary,display:!wide&&current?'none':'flex'}} keyboardShouldPersistTaps="handled" contentContainerStyle={[ui.content,{paddingTop:0,gap:6,paddingBottom:Math.max(40,edges.bottom+10)}]}>
   <View style={{backgroundColor:colors.bg,paddingTop:14,paddingBottom:8}}>
     <View style={ui.sectionRow}><Text style={[ui.title,{flex:1}]} accessibilityRole="header">Mes recettes</Text>{plus}</View>
     {!vide&&<>
@@ -204,7 +205,7 @@ function Bibliotheque({compte}:{compte:string|null}){
     })}
   </View>)}
   {!r.chargement&&!r.erreur&&!vide&&!recettes.length&&<View style={ui.notice}><Text style={ui.productName}>Aucune recette trouvée</Text><Text style={ui.subtitle}>{mode==='favorites'?'Touche le cœur d’une recette pour la retrouver ici.':'Essaie un autre nom ou enlève les filtres.'}</Text><Action secondary onPress={()=>{setQuery('');setRapides(false);setMode('all');}}>Voir toutes les recettes</Action></View>}
- </ScrollView>
+ </PaneScroll>
  {current&&<View style={{flex:1,backgroundColor:wide?colors.pane:colors.bg}}>
    <FicheRecette recipes={r.recettes} key={current.id} id={current.id} split={wide} close={()=>{select(null);r.recharger();}}/>
  </View>}

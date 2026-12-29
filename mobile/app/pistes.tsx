@@ -1,8 +1,9 @@
+import {PaneScroll} from '../components/design/PaneScroll';
 import { Repere } from '../components/Repere';
 import { RetourDuo } from '../components/RetourDuo';
 import { useState } from 'react';
 import { Text } from '../components/design/Text';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { useWizard } from '../contexts/WizardContext';
@@ -39,7 +40,7 @@ export default function Pistes() {
   const retour = () => { if (router.canGoBack()) router.back(); else router.dismissTo('/compte'); };
   const vuLe = pistes.reduce<string | null>((m, p) => (!m || p.alternative.vu_le > m ? p.alternative.vu_le : m), null);
   return <SafeAreaView edges={['top','left','right']} style={ui.screen}>
-    <ScrollView contentContainerStyle={[ui.content, { paddingBottom: 40 }]}>
+    <PaneScroll contentContainerStyle={[ui.content, { paddingBottom: 40 }]}>
       <Head title="Pistes d’économies" back onBack={retour} avatar={false} />
       {chargement && <ActivityIndicator />}
       {!!erreur && <><Text style={ui.error}>{erreur}</Text><Action secondary onPress={recharger}>Réessayer</Action></>}
@@ -54,7 +55,7 @@ export default function Pistes() {
           annulation.proposer(`${p.alternative.libelle} sera essayé à la prochaine commande`, () => { if (r.avant) void annulerEssai(r.avant).then(recharger); });
           return null;
         }} />)}
-    <EspaceBas /></ScrollView>
+    <EspaceBas /></PaneScroll>
     <View style={{ marginBottom: 8 }}>{annulation.toast}</View>
   <RetourDuo onBack={retour}/>
   </SafeAreaView>;

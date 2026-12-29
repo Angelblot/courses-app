@@ -1,8 +1,9 @@
+import {PaneScroll} from '../components/design/PaneScroll';
 import { Repere } from '../components/Repere';
 import { RetourDuo } from '../components/RetourDuo';
 import { useCallback, useState } from 'react';
 import { Text } from '../components/design/Text';
-import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useFocusEffect } from 'expo-router';
 import { useFoyer, inviter, retirerMembre, type Membre } from '../stores/foyer';
@@ -37,7 +38,7 @@ export default function Membres() {
   );
 
   return <SafeAreaView edges={['top','left','right']} style={ui.screen}>
-    <ScrollView contentContainerStyle={s.corps} keyboardShouldPersistTaps="handled">
+    <PaneScroll contentContainerStyle={s.corps} keyboardShouldPersistTaps="handled">
       <Head title="Membres" back onBack={retour} avatar={false} />
       {chargement && !membres.length && <ActivityIndicator color={colors.accent} />}
       {erreur && <Text style={ui.error}>{erreur}</Text>}
@@ -55,7 +56,7 @@ export default function Membres() {
       {!!message && <Text accessibilityLiveRegion="polite" style={ui.link}>{message}</Text>}
       {!!erreurInvitation && <Text accessibilityLiveRegion="polite" style={ui.error}>{erreurInvitation}</Text>}
       <Action disabled={!adresse.trim() || envoi} onPress={envoyer}>{envoi ? 'Envoi…' : 'Envoyer l’invitation'}</Action>
-    <EspaceBas /></ScrollView>
+    <EspaceBas /></PaneScroll>
   <RetourDuo onBack={retour}/>
   </SafeAreaView>;
 }
