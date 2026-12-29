@@ -1,3 +1,4 @@
+import {SectionScreen} from '../components/Navigation';
 import { useFonts } from 'expo-font';
 import {fonts} from '../components/design/Text';
 import { WizardProvider } from '../contexts/WizardContext';
@@ -63,7 +64,7 @@ export default function RootLayout() {
   // long sur un produit, n'importe où, ouvre son aperçu en feuille courte ;
   // la fiche complète monte en feuille pleine.
   return <GestureHandlerRootView style={{ flex: 1 }}><WizardProvider key={session?.user.id ?? "anonyme"} userId={session?.user.id ?? null}>
-    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
+    <Stack screenLayout={({route,children})=><SectionScreen name={route.name}>{children}</SectionScreen>} screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
       <Stack.Screen name="produit/[id]" options={{ presentation: 'modal' }} />
       <Stack.Screen name="comparer" options={{ presentation: 'modal' }} />
       <Stack.Screen name="apercu/[id]" options={{ presentation: 'formSheet', sheetAllowedDetents: 'fitToContents', sheetGrabberVisible: true, sheetCornerRadius: 24 }} />

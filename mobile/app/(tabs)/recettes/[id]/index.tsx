@@ -70,7 +70,7 @@ export function FicheRecette({id,close,split,recipes}:{id:string;recipes:Recipe[
   const pin=!!split&&header>0&&viewport-header>=192&&fontScale<=1.2;
   // Le bloc fixe peut utiliser la largeur au-dessus du rail. Les lignes qui
   // défilent restent toujours à côté des boutons, quelle que soit leur position.
-  const expand=pin&&frame&&header+8<frame.railTop?extra:0;
+  const expand=pin&&frame&&header+8<frame.railTop&&height<720?extra:0;
   const keys=recette?.ingredients.map(i=>pantryKey(recette.id,i.id))??[];
   const included=keys.filter(key=>!(stock[key]??w.lignePossedees[key])).length;
   if(cible)return <SafeAreaView edges={close?[]:['top','left','right']} style={[rs.page,split&&{backgroundColor:colors.pane,marginRight:extra,marginBottom:frame?bottom:0}]}>
@@ -91,7 +91,7 @@ export function FicheRecette({id,close,split,recipes}:{id:string;recipes:Recipe[
           <Text accessibilityRole="header" style={[ds.title,{flex:1}]}>{recette.name}</Text>
           {split&&<IconButton icon="edit-2" label="Modifier la recette" onPress={()=>router.push(`/recettes/${recette.id}/modifier`)}/>}
         </View>
-        <View style={{marginVertical:frame?8:12,marginRight:-expand}}><Photo recipe name={recette.name} url={recette.image_url} style={{width:'100%',height:split&&height<720?76:146,borderRadius:20}}/></View>
+        <View style={{marginVertical:frame?8:12}}><Photo recipe name={recette.name} url={recette.image_url} style={{width:'100%',height:split&&height<720?76:146,borderRadius:20}}/></View>
         <View style={{marginRight:-expand}}>
         <ReperesRecette prep={recette.prep_minutes} cuisson={recette.cook_minutes} kcal={recette.kcal_per_serving}/>
         <View style={[rs.row,{marginVertical:frame?8:12,paddingHorizontal:14,paddingVertical:8,backgroundColor:colors.surface,borderRadius:18}]}>

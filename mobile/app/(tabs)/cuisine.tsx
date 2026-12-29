@@ -27,7 +27,7 @@ export default function Cuisine(){
   function showMeal(id?:string){
     if(locked){router.navigate('/ma-liste');return;}
     if(target!==w)w.chooseList('main');
-    if(id)router.push({pathname:'/recettes/[id]',params:{id}});
+    if(id)router.navigate({pathname:'/recettes',params:{meal:id}});
     else router.navigate('/recettes');
   }
   function open(add:boolean){

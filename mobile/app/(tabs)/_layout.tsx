@@ -1,9 +1,9 @@
+import {Navigation,TabletRail} from '../../components/Navigation';
 import {PaneBackground} from '../../components/design/PaneBackground';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { BottomTabBar, type BottomTabBarProps } from 'expo-router/js-tabs';
+import { BottomTabBar } from 'expo-router/js-tabs';
 import { bookMenu, portraitMenu } from '../../lib/duo';
-import { Text } from '../../components/design/Text';
-import { Pressable, View, useWindowDimensions } from 'react-native';
+import { View, useWindowDimensions } from 'react-native';
 import { router, Tabs, usePathname } from 'expo-router';
 import { Feather } from '@expo/vector-icons';
 import { BandeauSuivi } from '../../components/BandeauSuivi';
@@ -23,22 +23,7 @@ export default function TabsLayout() {
   const tablet=width>=1024&&height>=720&&fontScale<=1.3&&!insets.left&&!insets.right;
   const compact = height - insets.top - insets.bottom < 440;
   return <View style={{flex:1,backgroundColor:colors.bg,flexDirection:'row'}}>
-    {tablet&&<View style={{width:108,backgroundColor:'#e9efe2',justifyContent:'center',alignItems:'center'}}>
-      <View role="tablist" style={{padding:5,borderRadius:24,backgroundColor:'white',gap:4}}>
-        {([['/ma-liste','Liste','check-square'],['/recettes','Recettes','book-open'],['/drive','Drive','shopping-bag'],['/cuisine','Cuisine','home']] as const).map(([url,label,icon])=>{
-          const selected=path.startsWith(url);
-          return <Pressable key={url} accessibilityRole="tab" accessibilityState={{selected}}
-            onPress={()=>router.navigate(url)} style={{width:74,minHeight:72,alignItems:'center',justifyContent:'center',gap:4,borderRadius:activeRadius,backgroundColor:selected?'#deecd7':'white'}}>
-            <Feather name={icon} size={25} color={colors.accent}/>
-            <Text style={{fontWeight:'600',fontSize:13,color:colors.text}}>{label}</Text>
-          </Pressable>;
-        })}
-      </View>
-      <Pressable accessibilityRole="button" accessibilityLabel="Réglages" onPress={()=>router.navigate('/compte')}
-        style={{position:'absolute',bottom:Math.max(28,insets.bottom),width:48,height:48,alignItems:'center',justifyContent:'center',borderRadius:24,backgroundColor:'white'}}>
-        <Feather name="user" size={24} color={colors.accent}/>
-      </Pressable>
-    </View>}
+    {tablet&&<TabletRail active={path.split('/')[1]} open={name=>router.navigate(`/${name}`)}/>}
     <View style={{flex:1}}>
     <Tabs initialRouteName="ma-liste" backBehavior="history"
       tabBar={props=>(
@@ -50,7 +35,17 @@ export default function TabsLayout() {
             {!menu&&!tablet&&<BottomTabBar {...props} insets={{...props.insets,left:0,right:0}}/>}
           </View>
           {/* Anchor to the navigator, independently of the tracking banner. */}
-          {menu&&!tablet&&<PortraitTabs {...props} menu={menu}/>}
+          {menu&&!tablet&&<Navigation rail={menu} active={props.state.routes[props.state.index].name}
+            hold={name=>{
+              const route=props.state.routes.find(r=>r.name===name);
+              if(route)props.navigation.emit({type:'tabLongPress',target:route.key});
+            }}
+            open={name=>{
+              const route=props.state.routes.find(r=>r.name===name);
+              if(!route)return;
+              const event=props.navigation.emit({type:'tabPress',target:route.key,canPreventDefault:true});
+              if(!event.defaultPrevented&&route!==props.state.routes[props.state.index])props.navigation.navigate(name,route.params);
+            }}/>}
         </>
       )}
       screenOptions={{
@@ -74,34 +69,5 @@ export default function TabsLayout() {
     <Tabs.Screen name="compte" options={{href:null}}/>
     <Tabs.Screen name="produits" options={{href:null}}/>
   </Tabs></View>
-  </View>;
-}
-
-function PortraitTabs({state,descriptors,navigation,menu}:BottomTabBarProps & {
-  menu:NonNullable<ReturnType<typeof portraitMenu>>
-}) {
-  return <View role="tablist" style={{
-    position:'absolute', [menu.side]:menu.offset, bottom:menu.bottom,
-    justifyContent:"space-around", zIndex:2, width:menu.width, height:menu.height, paddingVertical:4, paddingHorizontal:4,
-    borderRadius:24, backgroundColor:colors.surface, boxShadow:'0 4px 16px rgba(38,51,32,0.12)',
-  }}>
-    {state.routes.map((route,index)=>{
-      if(!['ma-liste','recettes','drive','cuisine'].includes(route.name))return null;
-      const {options}=descriptors[route.key];
-      const focused=state.index===index;
-      const color=focused?colors.accent:colors.textMuted;
-      return <Pressable key={route.key} accessibilityRole="tab" accessibilityState={{selected:focused}}
-        accessibilityLabel={options.title}
-        onLongPress={()=>navigation.emit({type:'tabLongPress',target:route.key})}
-        onPress={()=>{
-          const event=navigation.emit({type:'tabPress',target:route.key,canPreventDefault:true});
-          if(!focused&&!event.defaultPrevented)navigation.navigate(route.name,route.params);
-        }}
-        style={{height:Math.min(84,(menu.height-8)/4),alignItems:'center',justifyContent:'center',gap:4,borderRadius:activeRadius,
-          backgroundColor:focused?colors.accentSoft:'transparent'}}>
-        {options.tabBarIcon?.({focused,color,size:23})}
-        <Text style={{color,fontSize:11,fontWeight:'600'}}>{options.title}</Text>
-      </Pressable>;
-    })}
   </View>;
 }

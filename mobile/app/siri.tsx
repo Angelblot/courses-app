@@ -21,8 +21,8 @@ export default function Siri() {
   const {foyer,erreur,recharger} = useFoyer();
   const retour = () => { if (router.canGoBack()) router.back(); else router.dismissTo('/compte'); };
   return <SafeAreaView edges={['top','left','right']} style={ui.screen}>
-    <PaneBackground standalone/>
-    <Spread standalone firstFooter={<RetourDuo onBack={retour}/>} first={<>
+    <PaneBackground/>
+    <Spread firstFooter={<RetourDuo onBack={retour}/>} first={<>
       <Head title="Siri et widget" back onBack={retour} avatar={false} />
       <View style={s.carte}>
         <Text style={ui.productName}>Cette semaine · Siri et widget</Text>
@@ -42,7 +42,7 @@ export default function Siri() {
       </View>
     </>} intro={<Repere icon="mic" title="« Siri, ajoute du café dans Courses »" detail="Dis directement le nom enregistré. Pour plusieurs cafés, choisis les produits ci-dessous."/>} second={<>
       <PhrasesSiri/>
-      <Action secondary onPress={()=>router.navigate('/cuisine')}>Ouvrir l’écran Cuisine</Action>
+      <Action secondary onPress={()=>router.dismissTo('/cuisine')}>Ouvrir l’écran Cuisine</Action>
       <View style={s.carte}>
         <View style={s.tete}><View style={[s.pastille, { backgroundColor: '#6E4F9A' }]}><Feather name="mic" size={17} color="#FFFFFF" /></View><Text style={ui.productName}>1 · Essayer une phrase</Text></View>
         {nativeInbox ? <>

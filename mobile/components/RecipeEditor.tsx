@@ -33,7 +33,7 @@ export function RecipeEditor({id}:{id?:string}){
 function Form({recipe}:{recipe?:Recipe}){
   const router=useRouter(), navigation=useNavigation();
   const {produits,recharger}=useProducts();
-  const {panes,pad,compact,gutter,gap}=useLayout();
+  const {panes,compact,gutter,gap}=useLayout();
   const [name,setName]=useState(recipe?.name??'');
   const [parts,setParts]=useState(recipe?.servings_default??4);
   const [prep,setPrep]=useState(String(recipe?.prep_minutes??''));
@@ -126,10 +126,10 @@ function Form({recipe}:{recipe?:Recipe}){
     </ScrollView>
   </SafeAreaView>;
   return <SafeAreaView edges={recipe?['top','left','right']:['top','left','right','bottom']} style={rs.page}>
-    <PaneBackground standalone={!recipe}/>
+    <PaneBackground/>
     <KeyboardAvoidingView style={{flex:1}} behavior={Platform.OS==='ios'?'padding':undefined}>
       <View style={{flex:1,flexDirection:'row'}}>
-        <View style={{width:panes?panes.first+(!recipe&&pad?54:0):undefined,flex:panes?undefined:1,display:!panes&&showRight?'none':'flex'}}>
+        <View style={{width:panes?panes.first:undefined,flex:panes?undefined:1,display:!panes&&showRight?'none':'flex'}}>
           <ScrollView keyboardDismissMode="on-drag" keyboardShouldPersistTaps="handled" contentContainerStyle={{padding:gutter,gap}}>
             {header(recipe?'Modifier la recette':'Nouvelle recette')}
             <Pressable disabled={busy} accessibilityRole="button" accessibilityLabel={cover?'Changer la photo':'Ajouter une photo'}

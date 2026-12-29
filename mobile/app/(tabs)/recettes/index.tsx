@@ -10,7 +10,7 @@ import { useState, useCallback, useEffect, useRef } from 'react';
 import { Text } from '../../../components/design/Text';
 import { ActivityIndicator, BackHandler, Pressable, ScrollView, StyleSheet, TextInput, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { router, useFocusEffect } from 'expo-router';
+import { router, useLocalSearchParams, useFocusEffect } from 'expo-router';
 import { Feather } from '@expo/vector-icons';
 import { useRecipes } from '../../../stores/recipes';
 import { useWizard } from '../../../contexts/WizardContext';
@@ -107,6 +107,12 @@ function Bibliotheque({compte}:{compte:string|null}){
  const panes=bookPanes(width,height,fontScale,left,right);
  const wide=!!panes;
  const [selected,select]=useState<string|null>(null);
+ const {meal}=useLocalSearchParams<{meal?:string}>();
+ useEffect(()=>{
+   if(!meal)return;
+   setMode('all');setQuery('');setRapides(false);select(meal);
+   router.setParams({meal:undefined});
+ },[meal]);
  const [query,setQuery]=useState(''),[rapides,setRapides]=useState(false),[ajout,setAjout]=useState(false);
  useFocusEffect(useCallback(()=>{r.recharger();},[r.recharger]));
  const [az,setAz]=useState(false);
