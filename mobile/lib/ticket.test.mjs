@@ -4,6 +4,7 @@ import {creerLibelles,ticketDe} from './ticket.ts';
 import {iconeConnue,iconeDe,ICONES_DES_MOTS,SECOURS} from './icones-ticket.ts';
 import {GLYPHES} from './glyphes.ts';
 import {RAYONS} from './rayons.ts';
+import {listeMaison} from './liste-maison.ts';
 import {normalizeProductType} from './typology.ts';
 
 // Fiches inventées : aucune ne vient du catalogue d'un foyer.
@@ -188,6 +189,15 @@ test('trois références groupées et une note donnent une seule ligne, à la da
   const manques={...Object.fromEntries([cafe1,cafe2,cafe3].map(p=>['produit:'+p.id,note(T1,{groupLabel:'café'})])),'extra:a':note(T2)};
   const t=ticketDe(lignes,manques,L);
   assert.deepEqual(t,[{cle:'cafe',nom:'Café',rayon:'epicerie',icone:'cafe',ajouteLe:T2}]);
+});
+test('un produit déjà prévu pour un repas remonte à la date où on l’a redemandé',()=>{
+  const recette={id:'r',name:'Tarte',ingredients:[{name:'oignons',unit:'unité',quantity_per_serving:1,rayon:'fruits_legumes'},{name:'farine',unit:'g',quantity_per_serving:50,rayon:'epicerie'}]};
+  const etat={selectedRecipes:{r:2},quotidien:{},quotidienQty:{},ligneQuantites:{},lignePossedees:{},choixProduits:{},
+    extras:['siri-1','siri-2'].map(id=>({id,name:'Oignons',unit:'unité',quantity:1,rayon:'autre'})),
+    manques:{'extra:siri-1':note(T2),'extra:siri-2':note(T1)}};
+  const lignes=listeMaison(etat,[recette],[]);
+  assert.equal(lignes.length,2);
+  assert.deepEqual(ticketDe(lignes,etat.manques,L).map(l=>[l.nom,l.ajouteLe]),[['Oignons',T2],['Farine',undefined]]);
 });
 test('le nom du groupe Siri ne sert que sur le ticket',()=>{
   const l=deFiche(cafe1);

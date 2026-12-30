@@ -194,7 +194,7 @@ export function ticketDe(lignes: LigneMaison[], manques: Etat['manques'], libell
   const besoins = new Map<string, Libelle & { cle: string; quand?: string }>();
   for (const l of lignes) {
     if (l.owned) continue;
-    const m = manques?.[l.key], base = libelles.ligne(l), quand = plusRecente(m?.ajouteLe);
+    const m = manques?.[l.key], base = libelles.ligne(l), quand = [l.key, ...(l.absorbees ?? [])].map(k => manques?.[k]?.ajouteLe).reduce(plusRecente, undefined);
     const nom = m?.groupLabel ? borner(majuscule(m.groupLabel)) : base.nom, cle = cleDe(nom), deja = besoins.get(cle);
     if (!deja) { besoins.set(cle, { ...base, nom, cle, quand }); continue; }
     const recent = plusRecente(deja.quand, quand);

@@ -10,7 +10,9 @@ export type LigneMaison = LigneConsolidee & { owned: boolean; quantityKey?: stri
   /** Les ingrédients de recette dont vient la ligne : les relier à un produit vaut pour les fois suivantes. */
   ingredientIds?: string[];
   /** La part des repas, dans l'unité du produit : Habitudes la montre, et l'on ajoute en plus. */
-  quantiteRepas?: number; };
+  quantiteRepas?: number;
+  /** Clés des notes de même nom réunies à cette ligne : leur date d'ajout compte pour elle. */
+  absorbees?: string[]; };
 // Shared with the household using the existing ownership map. A pantry
 // choice belongs to one recipe ingredient, never to the entire product.
 export const pantryKey = (recipe:string, ingredient:string) => `stock:${recipe}:${ingredient}`;
@@ -98,7 +100,7 @@ export function listeMaison(e: Etat, recettes: Recipe[], produits: Product[]): L
     const matches = [...lignes.values()].filter(l=>normaliserNom(l.name)===normaliserNom(extra.name)&&l.unit===extra.unit&&!l.owned&&!e.lignePossedees[key]&&e.ligneQuantites[key]!==0);
     if (matches.length===1) {
       const l=matches[0]; l.totalQuantity=Math.max(l.totalQuantity,e.ligneQuantites[key]??extra.quantity);
-      l.sources.push({type:'extra',label:extra.id.startsWith('siri-')?'Siri':'Noté',qty:extra.quantity}); continue;
+      l.sources.push({type:'extra',label:extra.id.startsWith('siri-')?'Siri':'Noté',qty:extra.quantity}); (l.absorbees??=[]).push(key); continue;
     }
     lignes.set(key,{key,name:extra.name,unit:extra.unit,totalQuantity:extra.quantity,product_id:null,ean13:null,rayon:extra.rayon,sources:[{type:'extra',label:'Noté',qty:extra.quantity}],owned:false,aPreciser:false,candidats:[]});
   }
