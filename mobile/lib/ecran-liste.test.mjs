@@ -2,7 +2,7 @@
 process.env.TZ='Europe/Paris';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {annonceLigne,boutonPrincipal,detailLigne,provenances,quantiteLisible,resume,sections} from './ecran-liste.ts';
+import {annonceLigne,boutonPrincipal,detailLigne,lignesDuNom,provenances,quantiteLisible,resume,sections} from './ecran-liste.ts';
 import {choisirPour,listeMaison} from './liste-maison.ts';
 import {creerLibelles} from './ticket.ts';
 
@@ -144,4 +144,16 @@ test('choisir un produit garde les quantités réglées à la main et ne modifie
 test('VoiceOver annonce une ligne prise juste après son nom',()=>{
   assert.equal(annonceLigne(ligne('a','Lait'),'Lait','Lactel, 1 L'),'Lait, Lactel, 1 L, quantité 1');
   assert.equal(annonceLigne(ligne('a','Lait','pls',{owned:true}),'Lait',''),'Lait, pris, quantité 1');
+});
+
+test('retaper un nom vise la seule ligne encore à acheter',()=>{
+  const pris=ligne('produit:p','Lait','pls',{owned:true}),neuve=ligne('extra:n','lait'),autre=ligne('extra:o','Sel');
+  assert.deepEqual(lignesDuNom([pris,neuve,autre],'LAIT').map(l=>l.key),['extra:n']);
+  assert.deepEqual(lignesDuNom([pris,autre],'Lait').map(l=>l.key),['produit:p']);
+  // Plusieurs lignes à acheter, ou plusieurs prises : à l'utilisateur de choisir.
+  assert.equal(lignesDuNom([pris,neuve,ligne('extra:m','Lait')],'Lait').length,3);
+  assert.equal(lignesDuNom([pris,{...neuve,owned:true}],'Lait').length,2);
+  // Avec un produit précis, le nom ne compte pas. Un nom vide ne vise rien.
+  assert.deepEqual(lignesDuNom([pris,neuve],'Lait','p').map(l=>l.key),['produit:p']);
+  assert.deepEqual(lignesDuNom([ligne('extra:v','')],' '),[]);
 });

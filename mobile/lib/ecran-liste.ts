@@ -44,6 +44,13 @@ export function resume(lignes: LigneMaison[], manques: Etat['manques']): string 
   return `${n} produit${s} noté${s} depuis le ${jour === 1 ? '1er' : jour} ${MOIS[d.getMonth()]}`;
 }
 
+/** Les lignes que vise un nom retapé (ou un produit précis). Une note neuve l'emporte sur le même produit déjà pris. */
+export function lignesDuNom(lignes: LigneMaison[], nom: string, id?: string): LigneMaison[] {
+  const cle = normaliserNom(nom), memes = lignes.filter(l => id ? l.product_id === id : !!cle && normaliserNom(l.name) === cle);
+  const aAcheter = memes.filter(l => !l.owned);
+  return aAcheter.length === 1 ? aAcheter : memes;
+}
+
 /** Un parcours commencé passe avant une commande en cours. */
 export function boutonPrincipal(e: Pick<Etat, 'sessionEtape' | 'order'>): { libelle: string; vers: 'parcours' | 'drive' } {
   if (e.sessionEtape) return { libelle: 'Reprendre mes courses', vers: 'parcours' };

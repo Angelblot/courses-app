@@ -1,6 +1,7 @@
 import type {ItemPanier} from './consolidation';
 import type {LigneMaison} from './liste-maison';
 import type {LigneResultat} from './compte-rendu';
+import type {Etat} from '../contexts/WizardContext';
 
 export const shops=['carrefour','leclerc'] as const;
 export type Shop=typeof shops[number];
@@ -36,6 +37,10 @@ export function compare(rows:Row[],prices:Record<string,Prices>){
   const common=rows.filter(r=>r.product_id&&shops.every(k=>prices[k]?.has(r.product_id!)));
   return shops.map(shop=>({shop,common:estimate(common,prices[shop]),known:estimate(rows,prices[shop])}));
 }
+
+/** Ce que l'utilisateur confirme en payant : une note redemandée entre-temps change sa date, donc l'empreinte. */
+export const empreintePaiement=(active:string,orderId:string|undefined,payees:Pick<LigneMaison,'key'|'absorbees'>[],manques:Etat['manques'])=>
+  JSON.stringify([active,orderId,payees.map(l=>[l.key,l.absorbees,[l.key,...l.absorbees??[]].map(k=>manques?.[k]?.ajouteLe)])]);
 
 // Only reconcile unambiguous matches on the original list, after explicit confirmation.
 export function received(order:Order,active:string,rows:LigneMaison[],results:LigneResultat[]){

@@ -274,3 +274,16 @@ test('La fiche Duo gagne le bord libre sans déplacer le menu ni la pliure',()=>
   assert.equal(recipeFrame(1194,834,1,{...edges,right:0}),null);
   assert.equal(recipeFrame(948,666,1.5,edges),null);
 });
+
+import {empreintePaiement} from './drive.ts';
+test('le paiement se revérifie quand une note change, même au même endroit',()=>{
+  const payees=[{key:'produit:p',absorbees:['extra:a']}],note=ajouteLe=>({name:'Lait',source:'manuel',ajouteLe});
+  const de=manques=>empreintePaiement('main','o',payees,manques);
+  const avant={'produit:p':note('2026-12-30T08:00:00Z'),'extra:a':note('2026-12-30T08:00:00Z')};
+  assert.equal(de(avant),de({...avant,'extra:z':note('2026-12-30T12:00:00Z')}));
+  assert.notEqual(de(avant),de({...avant,'produit:p':note('2026-12-30T12:00:00Z')}));
+  assert.notEqual(de(avant),de({...avant,'extra:a':note('2026-12-30T12:00:00Z')}));
+  assert.notEqual(de(avant),empreintePaiement('main','o',[{key:'produit:p'}],avant));
+  assert.notEqual(de(avant),empreintePaiement('fete','o',payees,avant));
+  assert.equal(de(undefined),de({}));
+});

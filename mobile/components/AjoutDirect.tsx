@@ -9,6 +9,7 @@ import { Pressable, ScrollView, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
 import type { useMaison } from '../contexts/useMaison';
 import { instantaneHabitude, normaliserNom } from '../lib/session-courses';
+import { lignesDuNom } from '../lib/ecran-liste';
 import { suggestionsFrequentes } from '../lib/extras-frequents';
 import { colors } from '../lib/theme';
 import { Action, Photo, ui, type useAnnulation } from './MaisonUI';
@@ -57,7 +58,7 @@ export function AjoutDirect({maison,undo,increment,rows=false}:{
         ()=>before.forEach(x=>w.annulerHabituel(x.id,x.value)));
       return;
     }
-    const matches=lignes.filter(l=>id?l.product_id===id:!!key&&normaliserNom(l.name)===key);
+    const matches=lignesDuNom(lignes,name,id);
     const products=p.produits.filter(x=>id?x.id===id:!!key&&normaliserNom(x.name)===key);
     setText('');
     if(matches.length===1&&!matches[0].owned&&!matches[0].aPreciser){

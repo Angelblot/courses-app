@@ -13,7 +13,7 @@ import {Action,Photo,ui} from '../../components/MaisonUI';
 import {Coche} from '../../components/Coche';
 import {colors} from '../../lib/theme';
 import {PaneBar,PaneScroll} from '../../components/design/PaneScroll';
-import {shops,compare,received,invoiceDates,type Shop,type Order} from '../../lib/drive';
+import {shops,compare,empreintePaiement,received,invoiceDates,type Shop,type Order} from '../../lib/drive';
 import {construireItems,separerAilleurs} from '../../lib/consolidation';
 import {envoiExiste,envoyerListe} from '../../lib/cart-jobs';
 import {nouvelIdEnvoi} from '../../lib/id-envoi';
@@ -53,7 +53,7 @@ function Screen(){
   const payees=acheter.filter(l=>keys.includes(l.key));
 
   // Une liste partagée peut changer sous la boîte de confirmation native.
-  const check=JSON.stringify([active,order?.id,payees.map(l=>[l.key,l.absorbees])]);
+  const check=empreintePaiement(active,order?.id,payees,w.manques);
   const current=useRef<string|null>(null);
   useLayoutEffect(()=>{
     current.current=check;
