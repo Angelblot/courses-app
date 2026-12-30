@@ -1,15 +1,16 @@
 import { ajouterGroupe } from './ajout-groupe.ts';
-import { cleSiri, phrasesCatalogue } from './siri.ts';
+import { champsTicket, cleSiri, phrasesCatalogue } from './siri.ts';
 import { dater } from './dates-ajout.ts';
 import { manquesDuBrouillon } from './session-courses.ts';
 import type { Etat } from '../contexts/WizardContext';
 import type { Product } from '../stores/products';
 import type { Recipe } from '../stores/recipes';
+import type { Libelles } from './ticket.ts';
 import { nouveauxAjouts } from './ajouts-quotidiens.ts';
 import { listeMaison } from './liste-maison.ts';
 import { phraseSiri, referencePourNom, references, type ProduitClasse } from './references.ts';
 
-export function widgetProducts(state: Etat, products: Product[], recipes: Recipe[]) {
+export function widgetProducts(state: Etat, products: Product[], recipes: Recipe[], libelles?: Libelles) {
   const inList = new Set(listeMaison(state, recipes, products).filter(l => !l.owned).map(l => l.product_id));
   // Le widget propose les références : une alternative vit sous la sienne.
   return references(products).map(p => ({
@@ -19,6 +20,7 @@ export function widgetProducts(state: Etat, products: Product[], recipes: Recipe
     detail: p.volume_ml ? (p.volume_ml >= 1000 ? `${p.volume_ml / 1000} L` : `${p.volume_ml} ml`)
       : p.grammage_g ? (p.grammage_g >= 1000 ? `${p.grammage_g / 1000} kg` : `${p.grammage_g} g`)
       : p.unit || '1 article',
+    ...champsTicket(libelles?.produit(p)),
   }));
 }
 

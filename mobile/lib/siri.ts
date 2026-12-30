@@ -1,4 +1,5 @@
 import { phraseSiri, references, type ProduitClasse } from './references.ts';
+import type { Libelle } from './ticket.ts';
 
 export const cleSiri = (s:string) => phraseSiri(s).replace(/^(?:du |de la |de l |des |un |une |le |la |l )/, '').replace(/ /g,'');
 
@@ -53,6 +54,10 @@ export function motDuType(type:string,products:ProduitClasse[]) {
   return type;
 }
 
+/** Ce que le ticket affichera d'un ajout fait par Siri ou le widget. Facultatif : les versions installées l'ignorent. */
+export type ChampsTicket = { court?: string; icone?: string; rayon?: string };
+export const champsTicket = (l?: Libelle): ChampsTicket => l ? { court: l.nom, icone: l.icone, rayon: l.rayon } : {};
+
 /**
  * Les noms que Siri apprend, les plus utiles d'abord : une expression choisie,
  * les mots courants, les types du catalogue, enfin les noms de fiches assez
@@ -61,14 +66,17 @@ export function motDuType(type:string,products:ProduitClasse[]) {
  * Un mot désigne une fiche si elle est seule de ce type ; sinon il reste un
  * libellé libre (`libre:`), car un type ne choisit jamais une marque ni un lot.
  */
-export function catalogueSiri(products:ProduitClasse[]) {
+export function catalogueSiri<P extends ProduitClasse>(products:P[],libelles?:{produit(p:P):Libelle;note(texte:string):Libelle}) {
   const groups=phrasesCatalogue(products), refs=references(products);
   const member=({id,name}:ProduitClasse)=>({id,name});
+  // Comme ticketDe : seul un groupe de plusieurs produits porte le nom dit à voix haute.
+  const ticket=(mot:string,fiches:P[])=>champsTicket(!libelles?undefined:!fiches.length?libelles.note(mot)
+    :{...libelles.produit(fiches[0]),...(fiches.length>1?{nom:libelles.note(mot).nom}:{})});
   const entries=[...groups].map(([key,g])=>({
-    id:'phrase:'+key,name:g.phrase,members:g.items.map(member),synonyms:[] as string[],
+    id:'phrase:'+key,name:g.phrase,members:g.items.map(member),synonyms:[] as string[],...ticket(g.phrase,g.items),
   }));
   const connus=new Set([...groups.keys()].map(racine));
-  const parType=new Map<string,ProduitClasse[]>();
+  const parType=new Map<string,P[]>();
   for (const p of refs) if(p.product_type&&!p.siri_sans_type) {
     const cle=racine(p.product_type);
     parType.set(cle,[...(parType.get(cle)??[]),p]);
@@ -79,8 +87,8 @@ export function catalogueSiri(products:ProduitClasse[]) {
     connus.add(cle);
     const exacts=refs.filter(p=>racine(p.name)===cle);
     const fiches=exacts.length===1?exacts:parType.get(cle)??[];
-    entries.push(fiches.length===1?{id:'mot:'+cle,name:mot,members:[member(fiches[0])],synonyms:[]}
-      :{id:'libre:'+mot,name:mot,members:[],synonyms:[]});
+    entries.push(fiches.length===1?{id:'mot:'+cle,name:mot,members:[member(fiches[0])],synonyms:[],...ticket(mot,fiches)}
+      :{id:'libre:'+mot,name:mot,members:[],synonyms:[],...ticket(mot,[])});
   };
   MOTS_COURANTS.forEach(ajouter);
   for (const fiches of parType.values()) ajouter(motDuType(fiches[0].product_type!,fiches));
@@ -89,7 +97,7 @@ export function catalogueSiri(products:ProduitClasse[]) {
     // Personne ne dicte « Lait bio Bio Village Bouteille Demi-écrémé UHT - 1L ».
     if(connus.has(cle)||p.name.trim().split(/\s+/).length>3)continue;
     connus.add(cle);
-    entries.push({id:p.id,name:p.name,members:[member(p)],synonyms:[]});
+    entries.push({id:p.id,name:p.name,members:[member(p)],synonyms:[],...ticket(p.name,[p])});
   }
   return entries;
 }
