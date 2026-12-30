@@ -30,7 +30,7 @@ export function ecrirePhrase(phrase:string,ids:Set<string>,products:ProduitClass
  * phrase que des noms déclarés d'avance : sans eux, « ajoute du lait » lui fait
  * demander quel produit ajouter.
  */
-const MOTS_COURANTS = [
+export const MOTS_COURANTS = [
   'lait','œufs','beurre','pain','café','eau','fromage','yaourts','crème fraîche','jambon','pâtes','riz','sucre','farine','sel','poivre',
   'huile',"huile d'olive",'vinaigre','moutarde','tomates','salade','carottes','oignons','ail','pommes de terre','courgettes','concombre',
   'poivrons','champignons','citrons','bananes','pommes','oranges','fraises','avocats','poulet','viande hachée','steaks hachés','saumon',
@@ -38,10 +38,10 @@ const MOTS_COURANTS = [
   "jus d'orange",'bière','vin','sirop','chips','sauce tomate','ketchup','mayonnaise','papier toilette','sopalin','essuie-tout','mouchoirs',
   'sacs poubelle','lessive','adoucissant','liquide vaisselle','éponges','savon','gel douche','shampoing','dentifrice','couches','piles',
 ];
-const racine = (s:string) => cleSiri(s).replace(/[sx]$/, '');
+export const racine = (s:string) => cleSiri(s).replace(/[sx]$/, '');
 
 /** « biere » s'écrit « bière » dans le nom d'une fiche : Siri apprend cette forme-là. */
-function motDuType(type:string,products:ProduitClasse[]) {
+export function motDuType(type:string,products:ProduitClasse[]) {
   const n=type.split(' ').length, cle=racine(type);
   for (const p of products) {
     const mots=p.name.split(/\s+/);

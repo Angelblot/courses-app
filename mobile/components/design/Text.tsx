@@ -5,6 +5,7 @@ export const fonts = {
   Inter400: require('../../assets/fonts/Inter400.ttf'),
   Inter600: require('../../assets/fonts/Inter600.ttf'),
   Inter700: require('../../assets/fonts/Inter700.ttf'),
+  Hugeicons: require('../../assets/fonts/Hugeicons.ttf'),
 };
 
 export function Text({style,...props}:TextProps) {

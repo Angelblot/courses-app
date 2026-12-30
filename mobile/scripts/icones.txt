@@ -1,0 +1,107 @@
+# Icônes du ticket et de l'écran de liste : nom dans l'app = nom Hugeicons.
+#
+# Jeu gratuit « Stroke Rounded », licence MIT, Copyright (c) 2024 Halal Labs :
+#   https://hugeicons.com/license-agreement (section « Free Icons (MIT License) »)
+#   https://raw.githubusercontent.com/hugeicons/hugeicons-react/main/LICENSE.md
+# Elle autorise à modifier et à redistribuer, donc à embarquer une police réduite,
+# à condition de garder sa notice : assets/fonts/Hugeicons-LICENSE.txt.
+# Les icônes Pro ont une autre licence : ne rien ajouter ici hors du jeu gratuit.
+#
+# Noms vérifiés dans https://use.hugeicons.com/font/icons.css ; icones.py refuse un nom absent.
+# Les noms de gauche voyagent dans le ticket : ne pas les renommer, un widget installé les connaît.
+# Après une modification : voir l'en-tête de scripts/icones.py.
+
+# Frais
+lait=hgi-milk-bottle
+creme=hgi-milk-carton
+yaourt=hgi-yogurt
+fromage=hgi-cheese
+oeuf=hgi-eggs
+
+# Fruits et légumes
+legume=hgi-carrot
+salade=hgi-leafy-green
+champignon=hgi-mushroom
+avocat=hgi-avocado
+banane=hgi-banana
+pomme=hgi-apple-01
+agrume=hgi-orange
+fruit=hgi-cherry
+herbes=hgi-leaf-01
+
+# Viande et poisson
+poulet=hgi-drumstick
+viande=hgi-steak
+saucisse=hgi-sausage
+poisson=hgi-fish
+
+# Épicerie
+pain=hgi-bread-01
+farine=hgi-wheat
+patisserie=hgi-rolling-pin
+pates=hgi-spaghetti
+riz=hgi-rice-bowl-01
+soupe=hgi-soup
+plat=hgi-dish-01
+miel=hgi-honey-01
+bocal=hgi-pill-bottle
+epices=hgi-spoon
+huile=hgi-droplets
+sucre=hgi-ice-cubes
+chocolat=hgi-chocolate
+bonbon=hgi-candy
+biscuit=hgi-cookie
+gateau=hgi-cupcake-01
+aperitif=hgi-popcorn
+noix=hgi-nut
+
+# Boissons
+cafe=hgi-coffee-02
+the=hgi-tea
+eau=hgi-glass-water
+soda=hgi-soda-can
+jus=hgi-cup-soda
+alcool=hgi-drink
+
+# Surgelés
+pizza=hgi-pizza-01
+frites=hgi-french-fries-01
+glace=hgi-ice-cream-03
+surgele=hgi-snowflake
+
+# Hygiène
+deodorant=hgi-spray-can
+savon=hgi-body-soap
+dents=hgi-dental-tooth
+papier=hgi-tissue-paper
+bebe=hgi-diaper
+pharmacie=hgi-first-aid-kit
+
+# Maison
+lessive=hgi-detergent
+vaisselle=hgi-dish-washer
+eponge=hgi-cleaning-bucket
+menage=hgi-clean
+poubelle=hgi-trash
+sac=hgi-shopping-bag-02
+pile=hgi-battery-full
+ampoule=hgi-bulb
+feu=hgi-fire-02
+animal=hgi-paw-print
+stylo=hgi-pen-01
+maison=hgi-home-09
+
+# Inconnu
+autre=hgi-shopping-basket-03
+
+# Écran
+ajouter=hgi-plus-sign
+compte=hgi-user-circle
+liste=hgi-left-to-right-list-bullet
+recettes=hgi-cook-book
+drive=hgi-delivery-truck-01
+recherche=hgi-search-01
+fermer=hgi-cancel-01
+chevron=hgi-arrow-right-01
+coche=hgi-tick-02
+corbeille=hgi-delete-02
