@@ -16,7 +16,9 @@ export function useLayout(){
   const metrics=layoutMetrics(width,height,fontScale,edges);
   const {gutter,panes}=metrics;
   const inset={paddingLeft:gutter,paddingRight:gutter};
-  const primary=panes?{width:panes.first,flexGrow:0,flexShrink:0}:{flex:1};
+  // Tout est écrit dans les deux cas : replié app ouverte, l'iPhone Duo gardait la largeur du volet déplié.
+  const primary=panes?{width:panes.first,flexGrow:0,flexShrink:0,flexBasis:'auto' as const}
+    :{width:'auto' as const,flexGrow:1,flexShrink:1,flexBasis:0};
   return {...metrics,inset,primary};
 }
 
