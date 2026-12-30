@@ -5,6 +5,7 @@ import { ajouterGroupe, type Groupe } from '../lib/ajout-groupe';
 import type { Sharing } from '../lib/liste-partagee';
 import { useListePartagee } from '../hooks/useListePartagee';
 import { abandonner, cleDistinct, etapeDeReprise, manquesDuBrouillon, restaurerHabitude, rouvrirManque as rouvrir, type InstantaneHabitude, type Manque, type SessionStep } from '../lib/session-courses';
+import { choisirPour } from '../lib/liste-maison';
 import { dater, maintenantIso, redater } from '../lib/dates-ajout';
 import { retenirFrequent, type Frequent } from '../lib/extras-frequents';
 import { WidgetSync } from '../components/WidgetSync';
@@ -301,7 +302,7 @@ export function WizardProvider({ children, userId }: { children: ReactNode; user
   }, []);
 
   const choisirProduit = useCallback((cleGroupe: string, produitId: string) => {
-    setEtat((e) => ({ ...e, choixProduits: { ...e.choixProduits, [cleGroupe]: produitId } }));
+    setEtat((e) => choisirPour(e, cleGroupe, produitId));
   }, []);
 
   const oublierChoixProduit = useCallback((cleGroupe: string) => {

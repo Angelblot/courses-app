@@ -5,6 +5,7 @@ import {Feather} from '@expo/vector-icons';
 import {layoutMetrics} from '../../lib/duo';
 import {colors} from '../../lib/theme';
 import {Coche} from '../Coche';
+import {Icone} from './Icone';
 import {Text} from './Text';
 
 type Icon=ComponentProps<typeof Feather>['name'];
@@ -53,7 +54,7 @@ export function Stepper({value,label,min=1,max=99,onChange,disabled=false}:{
     accessibilityLabel={(delta<0?'Diminuer ':'Augmenter ')+label}
     disabled={disabled||value+delta<min||value+delta>max}
     style={ds.hit} onPress={()=>onChange(value+delta)}>
-    <Feather name={delta<0?'minus':'plus'} size={16} color={colors.accent}/>
+    <Icone nom={delta<0?'moins':'ajouter'} size={18} color={colors.accent}/>
   </Pressable>;
   return <View style={ds.step}>{button(-1)}<Text style={ds.name}>{value}</Text>{button(1)}</View>;
 }

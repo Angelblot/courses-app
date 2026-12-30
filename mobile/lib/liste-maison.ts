@@ -31,6 +31,15 @@ export function produitIngredient(ing:Recipe['ingredients'][number],produits:Pro
   return id?produits.find(p=>p.id===id):candidatsIngredient(ing,produits,type)[0];
 }
 
+/** Choisit le produit d'un ingrédient. Un ancien retrait ou un ancien « pris » de ce produit cacherait le besoin :
+    ils sont levés. Une quantité réglée à la main au-dessus de zéro est gardée. */
+export function choisirPour<T extends Pick<Etat, 'choixProduits' | 'ligneQuantites' | 'lignePossedees'>>(e: T, cleGroupe: string, produitId: string): T {
+  const key = `produit:${produitId}`, ligneQuantites = { ...e.ligneQuantites };
+  if (ligneQuantites[key] === 0) delete ligneQuantites[key];
+  return { ...e, choixProduits: { ...e.choixProduits, [cleGroupe]: produitId }, ligneQuantites,
+    lignePossedees: { ...e.lignePossedees, [key]: false } };
+}
+
 export function listeMaison(e: Etat, recettes: Recipe[], produits: Product[]): LigneMaison[] {
   const lignes = new Map<string, LigneMaison>();
   const groupes = new Map<string, { nom: string; qty: number; unit: string; candidats: Product[]; sources: LigneConsolidee['sources']; rayon: string; ids: string[];

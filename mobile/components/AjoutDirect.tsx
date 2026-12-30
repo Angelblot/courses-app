@@ -3,9 +3,9 @@ import {Coche} from './Coche';
 import type {Groupe} from '../lib/ajout-groupe';
 import { cleSiri, phrasesCatalogue } from '../lib/siri';
 import { useMemo, useState } from 'react';
+import { Icone } from './design/Icone';
 import { Text } from './design/Text';
 import { Pressable, ScrollView, TextInput, View } from 'react-native';
-import { Feather } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import type { useMaison } from '../contexts/useMaison';
 import { instantaneHabitude, normaliserNom } from '../lib/session-courses';
@@ -111,27 +111,27 @@ export function AjoutDirect({maison,undo,increment,rows=false}:{
         placeholder="Produit ou groupe…" accessibilityLabel="Nom du produit" returnKeyType="done" onSubmitEditing={()=>add(text)}/>
       <Pressable accessibilityRole="button" accessibilityLabel="Ajouter à ma liste" disabled={!text.trim()}
         onPress={()=>add(text)} style={[ui.avatar,{width:46,height:46,opacity:text.trim()?1:0.48}]}>
-        <Feather name="plus" color="white" size={22}/>
+        <Icone nom="ajouter" color="white" size={22}/>
       </Pressable>
       {!rows&&<Pressable accessibilityRole="button" accessibilityLabel="Scanner un produit" style={ui.iconButton}
         onPress={()=>router.push('/scan?destination=liste&manque=1')}>
-        <Feather name="maximize" color={colors.accent} size={22}/>
+        <Icone nom="scanner" color={colors.accent} size={22}/>
       </Pressable>}
     </View>
     {!!notice&&<Text accessibilityLiveRegion="polite" style={ui.detail}>{notice}</Text>}
     <Pressable accessibilityRole="button" onPress={()=>router.navigate('/favoris')}
       style={[ui.sectionRow,{minHeight:44}]}>
       <Text style={ui.link}>Parcourir le catalogue</Text>
-      <Feather name="chevron-right" size={19} color={colors.accent}/>
+      <Icone nom="chevron" size={19} color={colors.accent}/>
     </Pressable>
     {rows&&groupsToShow.length>0&&<Text style={ui.section}>Mes groupes</Text>}
     {rows&&groupsToShow.map(o=>{
       const g=groups.get(cleSiri(o.name))!;
       const count=g.items.filter(x=>lignes.some(l=>l.product_id===x.id&&!l.owned)).length;
       return <Pressable key={o.name} accessibilityRole="button" style={[ui.product,{minHeight:60}]} onPress={()=>add(o.name)}>
-        <Feather name="layers" size={21} color={colors.accent}/>
+        <Icone nom="groupes" size={21} color={colors.accent}/>
         <View style={{flex:1}}><Text style={ui.productName}>{o.name}</Text><Text style={ui.detail}>{count} sur {g.items.length} dans la liste</Text></View>
-        <Feather name="chevron-right" color={colors.accent} size={19}/>
+        <Icone nom="chevron" color={colors.accent} size={19}/>
       </Pressable>;
     })}
     {rows&&options.length>0&&<Text style={ui.section}>Mes habituels</Text>}
@@ -144,10 +144,10 @@ export function AjoutDirect({maison,undo,increment,rows=false}:{
         return <Pressable key={o.name+o.productId} accessibilityRole="button" accessibilityLabel={'Ajouter '+label}
         onPress={()=>add(o.name,o.productId)} style={{maxWidth:'100%',width:rows?'100%':undefined,flexDirection:'row',alignItems:'center',gap:5,paddingHorizontal:12,minHeight:44,borderRadius:16,backgroundColor:rows?colors.surface:colors.accentSoft}}>
         {rows?<>{product?<Photo name={product.name} url={product.image_url} style={{width:36,height:36}}/>:
-            <Feather name={group?'layers':'package'} size={22} color={colors.accent}/>}
+            <Icone nom={group?'groupes':'autre'} size={22} color={colors.accent}/>}
           <Text numberOfLines={2} style={[ui.productName,{flex:1,paddingVertical:8}]}>{label}</Text>
-          <Feather name="plus-circle" size={22} color={colors.accent}/></>:<>
-        <Feather name="plus" size={16} color={colors.accent}/><Text numberOfLines={2} style={[ui.link,{flexShrink:1}]}>{label}</Text>
+          <Icone nom="ajouter" size={22} color={colors.accent}/></>:<>
+        <Icone nom="ajouter" size={16} color={colors.accent}/><Text numberOfLines={2} style={[ui.link,{flexShrink:1}]}>{label}</Text>
         </>}
       </Pressable>})}
     </View>}

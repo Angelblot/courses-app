@@ -2,8 +2,8 @@
 process.env.TZ='Europe/Paris';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {boutonPrincipal,detailLigne,provenances,quantiteLisible,resume,sections} from './ecran-liste.ts';
-import {listeMaison} from './liste-maison.ts';
+import {annonceLigne,boutonPrincipal,detailLigne,provenances,quantiteLisible,resume,sections} from './ecran-liste.ts';
+import {choisirPour,listeMaison} from './liste-maison.ts';
 import {creerLibelles} from './ticket.ts';
 
 const ligne=(key,name,rayon='autre',extra={})=>({key,name,rayon,product_id:key.startsWith('produit:')?key.slice(8):null,ean13:null,owned:false,
@@ -103,4 +103,45 @@ test('la provenance d’une note dit par où elle est arrivée',()=>{
   assert.deepEqual(provenances(note,{}),['Noté dans la liste']);
   const habitude=ligne('produit:h','Riz','epicerie',{sources:[{type:'quotidien',label:'Habitudes',qty:1},{type:'extra',label:'Siri',qty:1}]});
   assert.deepEqual(provenances(habitude,{}),['Dans tes habitudes','Ajouté via Siri']);
+});
+
+test('une note absorbée par un repas garde sa provenance',()=>{
+  const repas=ligne('produit:p','Lait','pls',{absorbees:['extra:w','extra:r'],
+    sources:[{type:'recipe',label:'Crêpes',qty:1,unit:'l'},{type:'extra',label:'Noté',qty:1},{type:'extra',label:'Noté',qty:1}]});
+  assert.deepEqual(provenances(repas,{'extra:w':{source:'widget'},'extra:r':{source:'rappels'}}),
+    ['1 l pour Crêpes','Ajouté depuis le widget','Repris de Rappels']);
+  assert.deepEqual(provenances(repas,{'extra:w':{source:'manuel'}}),['1 l pour Crêpes','Noté dans la liste']);
+});
+test('la provenance d’une note absorbée ne remplace pas celle du produit',()=>{
+  const l=ligne('produit:p','Lait','pls',{absorbees:['extra:w'],sources:[{type:'quotidien',label:'Noté',qty:1},{type:'extra',label:'Noté',qty:1}]});
+  assert.deepEqual(provenances(l,{'produit:p':{source:'manuel'},'extra:w':{source:'widget'}}),['Noté dans la liste','Ajouté depuis le widget']);
+});
+
+const pates=id=>({id,name:`Pâtes ${id}`,unit:'unité',ean13:null,category:null,product_type:null});
+const plat={id:'r',name:'Gratin',ingredients:[{id:'i',name:'Pâtes A',quantity_per_serving:1,unit:'unité',rayon:'epicerie',product_id:'A'}]};
+const etatRepas=extra=>({selectedRecipes:{r:2},choixProduits:{},quotidien:{},quotidienQty:{},extras:[],lignePossedees:{},ligneQuantites:{},...extra});
+const apresChoix=extra=>{
+  const e=etatRepas(extra),[avant]=listeMaison(e,[plat],[pates('A'),pates('B')]).filter(l=>l.choixKey);
+  const suite=choisirPour(e,avant.choixKey,'B');
+  return {e,suite,ligne:listeMaison(suite,[plat],[pates('A'),pates('B')]).find(l=>l.key==='produit:B')};
+};
+test('choisir un produit retiré ou déjà pris remet le besoin à acheter',()=>{
+  for(const extra of [{ligneQuantites:{'produit:B':0}},{lignePossedees:{'produit:B':true}},{ligneQuantites:{'produit:B':0},lignePossedees:{'produit:B':true}},{quotidien:{B:'have'}}]){
+    const {ligne:l}=apresChoix(extra);
+    assert.ok(l,JSON.stringify(extra));
+    assert.equal(l.owned,false,JSON.stringify(extra));
+    assert.equal(l.totalQuantity,2);
+  }
+});
+test('choisir un produit garde les quantités réglées à la main et ne modifie pas l’état reçu',()=>{
+  const quantites={'produit:B':4,'portion:produit:B:2':3,'produit:Z':0},{e,suite,ligne:l}=apresChoix({ligneQuantites:quantites});
+  assert.deepEqual(suite.ligneQuantites,quantites);
+  assert.equal(l.totalQuantity,3);
+  assert.deepEqual(e.choixProduits,{});
+  assert.deepEqual(e.lignePossedees,{});
+});
+
+test('VoiceOver annonce une ligne prise juste après son nom',()=>{
+  assert.equal(annonceLigne(ligne('a','Lait'),'Lait','Lactel, 1 L'),'Lait, Lactel, 1 L, quantité 1');
+  assert.equal(annonceLigne(ligne('a','Lait','pls',{owned:true}),'Lait',''),'Lait, pris, quantité 1');
 });

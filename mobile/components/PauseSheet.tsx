@@ -12,7 +12,7 @@ import { colors } from '../lib/theme';
 /**
  * Ouverte par la pause de l'en-tête : finir plus tard (tout est gardé) ou
  * abandonner ces courses. L'abandon garde les manques notés et s'annule
- * quelques secondes depuis l'accueil.
+ * quelques secondes depuis la liste.
  */
 export function PauseSheet({ visible, onFermer }: { visible: boolean; onFermer: () => void }) {
  const insets = useSafeAreaInsets(), w = useWizard();

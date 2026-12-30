@@ -4,7 +4,7 @@ import {ds,useLayout} from './design';
 import {Icone} from './design/Icone';
 import { AssocierSiri } from './AssocierSiri';
 import {FicheLigne} from './FicheLigne';
-import {LigneListe} from './LigneListe';
+import {iconeLigne,LigneListe} from './LigneListe';
 import {Listes} from './Listes';
 import {useEffect,useMemo,useState} from 'react';
 import { Text } from './design/Text';
@@ -40,7 +40,7 @@ export default function ListeCuisine(){
 
 function Contents(){
   const maison=useMaison();
-  const {w,p,r,lignes,acheter,loading,erreur,stale}=maison;
+  const {w,p,r,lignes,loading,erreur,stale}=maison;
 
   const undo=useAnnulation();
   // Abandonner un parcours ramène ici : c'est ici qu'on l'annule, quelques secondes.
@@ -140,12 +140,13 @@ function Contents(){
       // iOS n'ouvre pas une feuille pendant que l'autre se ferme.
       onModifier={()=>{setLinkKey(null);setTimeout(()=>setOuverte(target.key),350);}}
       onAssocie={id=>{
-        const already=acheter.find(l=>l.product_id===id);
+        // Même pris, ce produit peut porter une quantité réglée à la main : elle est gardée.
+        const already=lignes.find(l=>l.product_id===id);
         w.validerManque(target.key,Math.max(target.totalQuantity,already?.totalQuantity??0),id);
         setLinkKey(null);
         void p.recharger();
       }}/>}
-    <FicheLigne ligne={detail} produit={fiche(detail)} onFermer={()=>setOuverte(null)} onSuivre={setOuverte} undo={undo}/>
+    <FicheLigne ligne={detail} produit={fiche(detail)} icone={detail&&iconeLigne(libelles.ligne(detail))} onFermer={()=>setOuverte(null)} onSuivre={setOuverte} undo={undo}/>
     {undo.toastPied}
 
   </SafeAreaView>;

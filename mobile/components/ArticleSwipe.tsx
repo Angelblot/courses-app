@@ -10,9 +10,11 @@ const threshold=64;
 
 // Le geste ne modifie la liste qu'au relâchement. Un toucher ouvre la ligne ;
 // VoiceOver, qui ne glisse pas, a la même décision en action.
-export function ArticleSwipe({label,checked,onChange,onOuvrir,appui,children}:{
+export function ArticleSwipe({label,indication,checked,onChange,onOuvrir,appui,children}:{
   /** Toute la ligne en une phrase, pour VoiceOver. */
-  label:string;checked:boolean;onChange:(value:boolean)=>void;onOuvrir:()=>void;
+  label:string;
+  /** Ce que fait un toucher, dit avant l'appui long. */
+  indication:string;checked:boolean;onChange:(value:boolean)=>void;onOuvrir:()=>void;
   /** L'appui long qui montre l'aperçu du produit, quand la ligne en désigne un. */
   appui?:ReturnType<typeof appuiLongFiche>;children:ReactNode;
 }){
@@ -38,6 +40,7 @@ export function ArticleSwipe({label,checked,onChange,onOuvrir,appui,children}:{
       </Animated.View>
       <Animated.View style={{transform:[{translateX:x}],backgroundColor:colors.surface}}>
         <Pressable accessibilityRole="button" accessibilityLabel={label} {...appui} onPress={onOuvrir}
+          accessibilityHint={[indication,appui?.accessibilityHint].filter(Boolean).join('. ')}
           accessibilityActions={[{name:'pris',label:checked?'Remettre dans la liste':'Marquer comme pris'}]}
           onAccessibilityAction={e=>{if(e.nativeEvent.actionName==='pris')onChange(!checked);}}
           style={({pressed})=>[s.ligne,pressed&&{backgroundColor:colors.bg}]}>
