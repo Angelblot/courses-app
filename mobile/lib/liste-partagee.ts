@@ -74,9 +74,14 @@ function reunir(before:Manque|undefined,mine:Manque,theirs:Manque|undefined):Man
   return dater(mine,mine.ajouteLe,theirs.ajouteLe);
 }
 
-// Redemandé depuis la dernière synchronisation : une note neuve, ou une date plus récente.
-const renote=(before:Manque|undefined,now:Manque|undefined)=>!!now &&
-  (!before || now.ajouteLe!==before.ajouteLe && plusRecente(before.ajouteLe,now.ajouteLe)===now.ajouteLe);
+/** Fusion d'une seule note : la même règle que merge, qui l'applique à chaque clé. */
+export function fusionnerNote(before:Manque|undefined,mine:Manque|undefined,theirs:Manque|undefined){
+  return JSON.stringify(before)===JSON.stringify(mine)?theirs:mine&&reunir(before,mine,theirs);
+}
+
+// Redemandé sans que l'autre le sache : une note plus récente que toutes celles qu'il connaissait.
+const renote=(now:Manque|undefined,...connues:(Manque|undefined)[])=>!!now && connues.every(n=>!n ||
+  !!now.ajouteLe && now.ajouteLe!==n.ajouteLe && plusRecente(n.ajouteLe,now.ajouteLe)===now.ajouteLe);
 
 // Three-way merge by item. Keep changes from other devices except on the
 // exact keys edited here since our last successful sync.
@@ -104,8 +109,13 @@ export function merge(base:Draft|undefined, local:Draft, remote:Draft):Draft {
   // des deux est venu en dernier. Dans le doute, le produit reste dans la liste.
   if(base)for(const [key,n] of Object.entries(combined.ligneQuantites)){
     if(n!==0||base.ligneQuantites[key]===0)continue;
-    const ici=local.ligneQuantites[key]===0,la=remote.ligneQuantites[key]===0;
-    if(ici!==la&&renote(base.manques[key],(ici?remote:local).manques[key]))delete combined.ligneQuantites[key];
+    const ici=local.ligneQuantites[key]===0;
+    if(ici===(remote.ligneQuantites[key]===0))continue;
+    const [retrait,autre]=ici?[local,remote]:[remote,local];
+    if(!renote(autre.manques[key],base.manques[key],retrait.manques[key]))continue;
+    // La quantité de celui qui l'a renoté, s'il en avait réglé une.
+    if(autre.ligneQuantites[key]===undefined)delete combined.ligneQuantites[key];
+    else combined.ligneQuantites[key]=autre.ligneQuantites[key];
   }
   if(!base){
     // Lors du premier rattachement, une ancienne suppression sur un appareil

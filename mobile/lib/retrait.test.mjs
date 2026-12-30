@@ -3,6 +3,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {ajouterGroupe} from './ajout-groupe.ts';
 import {listeMaison,remettreLigne,retirerLigne} from './liste-maison.ts';
+import {firstConflict,resolveConflict} from './foyer.ts';
 import {merge,project} from './liste-partagee.ts';
 import {importerRappels} from './rappels.ts';
 import {importerAjouts,rattacherSiri} from './widget-products.ts';
@@ -85,4 +86,49 @@ test('retirer une ligne emporte la note qu’elle a absorbée, annuler remet tou
     assert.deepEqual(cles({...apres,extras:[...apres.extras,note('neuve')]}),['extra:neuve']);
     assert.deepEqual(remettreLigne(apres,l,depart.ligneQuantites),depart);
   }
+});
+
+// L'app demande la quantité quand les deux appareils l'ont changée : la réponse doit tenir.
+const K='produit:'+A;
+const sync=(s,serveur)=>{const envoye=project(s);return merge(s.sharing.base,envoye,serveur);};
+const partage=(d,base)=>({...vide,...d,extras:Object.values(d.extras),sharing:{household:'f',base}});
+test('conflit de quantité : l’appareil qui a retiré garde le dernier mot',()=>{
+  for(const base of [avant,{...avant,ligneQuantites:{[K]:1}}]){
+    const ailleurs={...dater(avant,T2),ligneQuantites:{[K]:2}},ici=partage(retrait,base);
+    const conflit=firstConflict(base,project(ici),ailleurs);
+    assert.deepEqual([conflit.local,conflit.remote],[0,2]);
+    for(const [choix,attendu] of [['local',0],['remote',2]]){
+      const s=resolveConflict(ici,conflit,choix),lu=sync(s,ailleurs);
+      assert.equal(firstConflict(s.sharing.base,project(s),ailleurs),undefined);
+      assert.equal(lu.ligneQuantites[K],attendu,choix);
+      assert.deepEqual(lire(lu),attendu?[K]:[]);
+      // La date de la demande la plus récente n'est pas perdue.
+      assert.equal(lu.manques[K].ajouteLe,T2);
+    }
+  }
+});
+test('conflit de quantité, vu de l’appareil qui a renoté',()=>{
+  const ici=partage({...dater(avant,T2),ligneQuantites:{[K]:2}},avant),conflit=firstConflict(avant,project(ici),retrait);
+  assert.deepEqual([conflit.local,conflit.remote],[2,0]);
+  for(const [choix,attendu] of [['local',2],['remote',0]])
+    assert.equal(sync(resolveConflict(ici,conflit,choix),retrait).ligneQuantites[K],attendu,choix);
+});
+test('conflit tranché à zéro : une demande encore plus récente ramène le produit',()=>{
+  const ailleurs={...dater(avant,T2),ligneQuantites:{[K]:2}},ici=partage(retrait,avant);
+  const s=resolveConflict(ici,firstConflict(avant,project(ici),ailleurs),'local');
+  assert.deepEqual(lire(sync(s,dater(ailleurs,T3))),[K]);
+});
+test('un retrait tient face à une note plus ancienne que celle qu’il connaissait',()=>{
+  assert.deepEqual(lire(merge(avant,dater(retrait,T3),dater(avant,T2))),[]);
+  assert.deepEqual(lire(merge(avant,dater(avant,T2),dater(retrait,T3))),[]);
+  const sansNote={...avant,manques:{}};
+  assert.deepEqual(lire(merge(sansNote,dater(retrait,T3),dater(avant,T2))),[]);
+  assert.deepEqual(lire(merge(sansNote,dater(retrait,T2),dater(avant,T3))),[K]);
+});
+test('renoté par un groupe après un retrait ailleurs : la quantité réglée revient',()=>{
+  const quatre={...avant,ligneQuantites:{[K]:4}};
+  const groupe=project(ajouterGroupe(partage(quatre,quatre),{phrase:'lait',items:un},1,'manuel',T2));
+  assert.equal(groupe.ligneQuantites[K],4);
+  for(const lu of [merge(quatre,retrait,groupe),merge(quatre,groupe,retrait)])
+    assert.equal(lu.ligneQuantites[K],4);
 });

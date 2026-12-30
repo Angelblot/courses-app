@@ -1,5 +1,6 @@
 import type {Etat} from '../contexts/WizardContext';
-import {project,restore,type Draft} from './liste-partagee.ts';
+import type {Manque} from './session-courses.ts';
+import {fusionnerNote,project,restore,type Draft} from './liste-partagee.ts';
 
 // Siri, le widget et Rappels utilisent la même destination sur tous les appareils.
 // La navigation reste locale et ne modifie jamais la destination d’un ajout en transit.
@@ -16,7 +17,7 @@ export function importPrimary(s:Etat,apply:(draft:Etat)=>Etat):Etat{
 }
 
 type QuantityField='ligneQuantites'|'quotidienQty'|'selectedRecipes'|'enPlus';
-export type Conflict={list:string; field:QuantityField; key:string; local:number; remote:number; label:string; listName:string};
+export type Conflict={list:string; note?:Manque; field:QuantityField; key:string; local:number; remote:number; label:string; listName:string};
 export function firstConflict(base:Draft|undefined,local:Draft,remote:Draft):Conflict|undefined{
   if(!base)return;
   for(const list of ['main',...Object.keys(local.lists??{})]){
@@ -30,7 +31,7 @@ export function firstConflict(base:Draft|undefined,local:Draft,remote:Draft):Con
         const productKey=key.startsWith('produit:')?key:'produit:'+key;
         const label=mine.manques[productKey]?.name??mine.extras[key.replace(/^extra:/,'')]?.name??
           (field==='selectedRecipes'?'Portions du repas':'Quantité modifiée');
-        return {list,field,key,local:value,remote:theirs,label,listName:local.lists?.[list]?.name??'Cette semaine'};
+        return {list,field,key,note:other.manques[key],local:value,remote:theirs,label,listName:local.lists?.[list]?.name??'Cette semaine'};
       }
     }
   }
@@ -45,6 +46,13 @@ export function resolveConflict(s:Etat,c:Conflict,choice:'remote'|'local'):Etat{
   const previous=c.list==='main'?base:base.lists?.[c.list]?.content;
   if(!local||!previous||local[c.field][c.key]!==c.local)return s;
   previous[c.field][c.key]=c.remote;
+  // Retrait confirmé en voyant la demande de l'autre : sa note est connue, elle ne le contredit plus.
+  // Pour une autre réponse, la note suit la fusion ordinaire.
+  if(c.field==='ligneQuantites'&&choice==='local'&&c.local===0&&c.note){
+    const note=fusionnerNote(previous.manques[c.key],local.manques[c.key],c.note);
+    if(note)local.manques[c.key]=note;
+    previous.manques[c.key]=c.note;
+  }
   if(choice==='remote')local[c.field][c.key]=c.remote;
   return restore({...s,sharing:{...s.sharing,base}},draft,s.activeList??'main');
 }
