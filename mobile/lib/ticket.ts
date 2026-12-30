@@ -31,7 +31,7 @@ const forme = (s: string) => phraseSiri(s).replace(/shampooing/g, 'shampoing').s
  * Dans le doute, deux lignes plutôt qu'une, car un produit caché ne s'achète pas : tout mot de la
  * fiche reste dans le nom, sauf ces variétés qui ne changent pas le besoin. Partout, puis par type.
  */
-const NEUTRES = liste('bio nature naturel naturelle uht tout un');
+const NEUTRES = liste('bio nature naturel naturelle uht tout un bouteille brique classique');
 const VARIETES = new Map(Object.entries({
   cafe: 'moulu grain dosette capsule arabica espresso expresso intense intensite lungo',
   lait: 'demiecreme ecreme entier frais',
@@ -95,7 +95,7 @@ const CONTENANCES = [
   String.raw`(?:lot|bo[iî]te|paquet|pack|sachet|carton)s?\s+de\s+\d+`,
   String.raw`(?:x\s*)?${NOMBRE}(?:\s*[x×]\s*${NOMBRE})*\s*(?:kg|mg|g|gr|cl|ml|l|litres?|m|cm|mm|m²|%|°|pi[eè]ces?|pcs|unit[eé]s?|rouleaux|lavages?|doses?|dosettes?|capsules?|pastilles?|tablettes?|sachets?|feuilles?|tranches?|parts?|personnes?|cubes?)`,
   String.raw`[x×]\s*\d+`, String.raw`\d+\s*[x×]`, String.raw`n°\s*\d+`, String.raw`\d+\s+en\s+\d+`,
-].map(m => new RegExp(String.raw`(?<![\p{L}\d])${m}(?![\p{L}\d])`, 'giu'));
+].map(m => new RegExp(String.raw`(?<![\p{L}\d])${m}(?!['’]?[\p{L}\d])`, 'giu'));
 
 const cleMot = (s: string) => phraseSiri(s).replace(/ /g, '');
 

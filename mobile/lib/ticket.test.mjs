@@ -45,6 +45,13 @@ test('un type qui ne veut rien dire laisse place à la fiche, sans marque ni con
   // Une coupe ne casse pas un complément.
   assert.equal(nom('Purée de pommes de terre 520g','pomme de terre','epicerie'),'Purée de pommes de terre');
 });
+test('une marque après un chiffre n’est pas une contenance, et l’emballage ne change pas le besoin',()=>{
+  assert.equal(nom("Café capsules Lungo profondo intensité 8 L'OR x20",'cafe','epicerie',"L'Or"),'Café profondo');
+  assert.equal(nom('Café capsules Lungo profondo intensité 8 L’OR x20','cafe','epicerie','L’Or'),'Café profondo');
+  assert.equal(nom('Lait demi-écrémé bouteille 1 L','lait','pls'),'Lait');
+  assert.equal(nom('Lait entier brique 6 x 1L','lait','pls'),'Lait');
+  assert.equal(nom('Moutarde classique 370 g','moutarde','epicerie'),'Moutarde');
+});
 test('un type trop large, ou cité comme un simple ingrédient, ne trompe pas sur le produit',()=>{
   assert.equal(nom('Shampooing Nutrition 250 ml','gel douche','parfumerie'),'Shampoing Nutrition');
   assert.equal(nom('Elsève Huile Extraordinaire','elseve','parfumerie','Elsève'),'Huile Extraordinaire');
