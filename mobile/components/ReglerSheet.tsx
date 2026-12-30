@@ -289,9 +289,9 @@ function PreciserManque({ titre, progression, lineKey, manque, products, onFerme
  const ck = ingredient?.choixKey ?? '';
  const lier = (productId: string) => { w.choisirProduit(ck, productId); rattacher(ingredient?.ingredientIds ?? [], productId, ingredient?.rayon); };
  const delier = (productId: string) => { void productId; w.oublierChoixProduit(ck); rattacher(ingredient?.ingredientIds ?? [], null, ingredient?.rayon); };
- const retirer = () => { const avant = w.ligneQuantites[lineKey];
-  onRegle([{ qui: 'Retiré', quoi: 'de ta liste', vide: true }], () => w.restaurerLigne(lineKey, avant));
-  w.modifierLigne(lineKey, 0); onRetrait(`${nom} retiré de ta liste`, () => w.restaurerLigne(lineKey, avant)); };
+ const retirer = () => { const remettre = w.retirerLigne(ingredient ?? { key: lineKey });
+  onRegle([{ qui: 'Retiré', quoi: 'de ta liste', vide: true }], remettre);
+  onRetrait(`${nom} retiré de ta liste`, remettre); };
  const garderSansProduit = () => {
   if (ingredient) { onRegle([{ qui: 'Gardé', quoi: 'sans produit, cherché par son nom', vide: true }], () => w.garderIngredient(ck, false)); w.garderIngredient(ck, true); return; }
   onRegle([{ qui: 'Gardé', quoi: 'sans produit, cherché par son nom', vide: true }], () => w.rouvrirManque(lineKey, w)); w.validerManque(lineKey, qty); };
@@ -390,16 +390,15 @@ function PreciserManque({ titre, progression, lineKey, manque, products, onFerme
 /** Un doublon possible (DB1) : « Garder celui-ci » sous chaque photo ; l'autre est retiré, annulable. */
 function GarderUn({ titre, progression, doublon, products, onFermer, onRetrait, toast, onPrecedent, libellePrecedent, onRegle }: { titre: string; progression: ReactNode; doublon: Doublon; products: Product[]; onFermer: () => void; onRetrait: (texte: string, annuler: () => void) => void; toast?: ReactNode; onPrecedent: (() => void) | null; libellePrecedent: string; onRegle: OnRegle }) {
  const w = useWizard(), insets = useSafeAreaInsets();
- const retirer = (l: LigneMaison, garde: LigneMaison) => { const avant = w.ligneQuantites[l.key];
-  onRegle([{ qui: 'Gardé', quoi: garde.name }, { qui: 'Retiré', quoi: l.name, vide: true }], () => w.restaurerLigne(l.key, avant));
-  w.modifierLigne(l.key, 0); onRetrait(`${l.name} retiré de ta liste`, () => w.restaurerLigne(l.key, avant)); };
+ const retirer = (l: LigneMaison, garde: LigneMaison) => { const remettre = w.retirerLigne(l);
+  onRegle([{ qui: 'Gardé', quoi: garde.name }, { qui: 'Retiré', quoi: l.name, vide: true }], remettre);
+  onRetrait(`${l.name} retiré de ta liste`, remettre); };
  const { a, b } = doublon;
  // Ni l'un ni l'autre : les deux lignes quittent la liste, « Annuler » les remet.
  const retirerLesDeux = () => {
-  const avantA = w.ligneQuantites[a.key], avantB = w.ligneQuantites[b.key];
-  const remettre = () => { w.restaurerLigne(a.key, avantA); w.restaurerLigne(b.key, avantB); };
+  const remettreA = w.retirerLigne(a), remettreB = w.retirerLigne(b);
+  const remettre = () => { remettreA(); remettreB(); };
   onRegle([{ qui: 'Retirés', quoi: `${a.name} et ${b.name}`, vide: true }], remettre);
-  w.modifierLigne(a.key, 0); w.modifierLigne(b.key, 0);
   onRetrait(`${a.name} et ${b.name} retirés de ta liste`, remettre);
  };
  const tuile = (garde: LigneMaison, autre: LigneMaison) => {

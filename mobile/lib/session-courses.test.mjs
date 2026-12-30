@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { manquesDuBrouillon, manquesAPreciser, doublonsPossibles, instantaneHabitude, restaurerHabitude, resumeBilan, lignesSimilaires, abandonner, cleDistinct, etapeDeReprise } from './session-courses.ts';
-import { listeMaison } from './liste-maison.ts';
+import {listeMaison,retirerLigne} from './liste-maison.ts';
 import { importerAjouts } from './widget-products.ts';
 const base={selectedRecipes:{},quotidien:{},quotidienQty:{},extras:[],choixProduits:{},drives:[],ligneQuantites:{},lignePossedees:{}};
 const p={id:'11111111-1111-4111-8111-111111111111',name:'Pommes de terre',unit:'unité',grammage_g:1000,ean13:'1234567890123',category:'fruits_legumes'};
@@ -41,7 +41,7 @@ test('un manque déjà possédé ou retiré ne bloque pas la suite',()=>{
 test('retirer une ligne fusionnée ne fait pas réapparaître son ajout manuel',()=>{
  const e={...base,quotidien:{[p.id]:'needed'},extras:[{id:'x',name:p.name,quantity:1,unit:'unité',rayon:'fruits_legumes'}]};
  const lines=listeMaison(e,[],[p]);assert.equal(lines.length,1);
- assert.deepEqual(listeMaison({...e,ligneQuantites:{[lines[0].key]:0}},[],[p]),[]);
+ assert.deepEqual(listeMaison(retirerLigne(e,lines[0]),[],[p]),[]);
 });
 test('annuler une décision Habitudes rend exactement l’état d’avant',()=>{
  const e={...base,quotidien:{o:'needed'},quotidienQty:{o:3},habitudesVues:{}};

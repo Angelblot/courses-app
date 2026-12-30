@@ -5,7 +5,7 @@ import { ajouterGroupe, type Groupe } from '../lib/ajout-groupe';
 import type { Sharing } from '../lib/liste-partagee';
 import { useListePartagee } from '../hooks/useListePartagee';
 import { abandonner, cleDistinct, etapeDeReprise, manquesDuBrouillon, restaurerHabitude, rouvrirManque as rouvrir, type InstantaneHabitude, type Manque, type SessionStep } from '../lib/session-courses';
-import { choisirPour } from '../lib/liste-maison';
+import { choisirPour, remettreLigne, retirerLigne as retirer, type LigneMaison } from '../lib/liste-maison';
 import { dater, maintenantIso, redater } from '../lib/dates-ajout';
 import { retenirFrequent, type Frequent } from '../lib/extras-frequents';
 import { WidgetSync } from '../components/WidgetSync';
@@ -94,6 +94,8 @@ type Contexte = Etat & {
   modifierLigne: (key: string, n: number) => void;
   /** Remet la quantité d'une ligne telle qu'elle était, pour annuler un retrait. */
   restaurerLigne: (key: string, avant: number | undefined) => void;
+  /** Retire une ligne et les notes qu'elle a absorbées ; rend de quoi tout remettre. */
+  retirerLigne: (l: Pick<LigneMaison, 'key' | 'absorbees'>) => () => void;
   possederLigne: (key: string, owned: boolean) => void;
   /** Remet en tête un produit redemandé, s'il a une note. */
   redaterLigne: (key: string) => void;
@@ -227,6 +229,11 @@ export function WizardProvider({ children, userId }: { children: ReactNode; user
   }, [userId, stockagePret]);
   const modifierLigne = useCallback((key: string, n: number) => setEtat(e => ({ ...e, ligneQuantites: { ...e.ligneQuantites, [key]: Math.max(0, Math.ceil(n)) } })), []);
   const restaurerLigne = useCallback((key: string, avant: number | undefined) => setEtat(e => { const ligneQuantites = { ...e.ligneQuantites }; if (avant === undefined) delete ligneQuantites[key]; else ligneQuantites[key] = avant; return { ...e, ligneQuantites }; }), []);
+  const retirerLigne = useCallback((l: Pick<LigneMaison, 'key' | 'absorbees'>) => {
+    const avant = etatRef.current.ligneQuantites;
+    setEtat(e => retirer(e, l));
+    return () => setEtat(e => remettreLigne(e, l, avant));
+  }, []);
   const possederLigne = useCallback((key: string, owned: boolean) => setEtat(e => ({ ...e, lignePossedees: { ...e.lignePossedees, [key]: owned } })), []);
   const redaterLigne = useCallback((key: string) => { const quand = maintenantIso(); setEtat(e => redater(e, key, quand)); }, []);
   const ajouterSelection = useCallback((group:Groupe, qty:number) =>
@@ -370,12 +377,12 @@ export function WizardProvider({ children, userId }: { children: ReactNode; user
   const chooseList=useCallback((key:string,name?:string)=>setEtat(e=>switchList(e,key,name)),[]);
   const saveOrder=useCallback((order?:Order)=>setEtat(e=>({...e,order})),[]);
   const valeur = useMemo<Contexte>(() => ({
-    ...etat, chooseList, saveOrder, share, problem, syncNow, syncing, lastSync, demarrerSession, allerEtape, validerManque, rouvrirManque, oublierDistinct, accepterDoublon, declarerDistinct, pret, sauvegardeErreur, modifierLigne, restaurerLigne, possederLigne, redaterLigne, ajouterSelection, ajouterProduitListe, deciderHabituel, annulerHabituel, retenirExtra, revoirHabitudes,
+    ...etat, chooseList, saveOrder, share, problem, syncNow, syncing, lastSync, demarrerSession, allerEtape, validerManque, rouvrirManque, oublierDistinct, accepterDoublon, declarerDistinct, pret, sauvegardeErreur, modifierLigne, restaurerLigne, retirerLigne, possederLigne, redaterLigne, ajouterSelection, ajouterProduitListe, deciderHabituel, annulerHabituel, retenirExtra, revoirHabitudes,
     toggleRecette, setParts, marquerProduit, setQuantite,
     ajouterExtra, retirerExtra, choisirProduit, oublierChoixProduit, marquerVues, ajouterEnPlus, garderIngredient, basculerDrive, reinitialiser, retenirEnvoi,
     abandonnerSession, abandonEnAttente: avantAbandon !== null, annulerAbandon, oublierAbandon, voirReprise, annulerRepriseRappels, actualiserAjouts, compte: userId,
   }), [
-    etat, chooseList, saveOrder, share, problem, syncNow, syncing, lastSync, demarrerSession, allerEtape, validerManque, rouvrirManque, oublierDistinct, accepterDoublon, declarerDistinct, pret, sauvegardeErreur, modifierLigne, restaurerLigne, possederLigne, redaterLigne, ajouterSelection, ajouterProduitListe, deciderHabituel, annulerHabituel, retenirExtra, revoirHabitudes, toggleRecette, setParts, marquerProduit, setQuantite,
+    etat, chooseList, saveOrder, share, problem, syncNow, syncing, lastSync, demarrerSession, allerEtape, validerManque, rouvrirManque, oublierDistinct, accepterDoublon, declarerDistinct, pret, sauvegardeErreur, modifierLigne, restaurerLigne, retirerLigne, possederLigne, redaterLigne, ajouterSelection, ajouterProduitListe, deciderHabituel, annulerHabituel, retenirExtra, revoirHabitudes, toggleRecette, setParts, marquerProduit, setQuantite,
     ajouterExtra, retirerExtra, choisirProduit, oublierChoixProduit, marquerVues, ajouterEnPlus, garderIngredient, basculerDrive, reinitialiser, retenirEnvoi,
     abandonnerSession, avantAbandon, annulerAbandon, oublierAbandon, voirReprise, annulerRepriseRappels, actualiserAjouts, userId,
   ]);

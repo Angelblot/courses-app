@@ -45,9 +45,7 @@ export function FicheLigne({ligne,produit,icone,onFermer,onSuivre,undo}:{
   }
   function retirer(l:LigneMaison){
     if(!ligne)return;
-    const avant=w.ligneQuantites[l.key];
-    w.modifierLigne(l.key,0);
-    undo.proposer(`${l.name} retiré de ta liste`,()=>w.restaurerLigne(l.key,avant));
+    undo.proposer(`${l.name} retiré de ta liste`,w.retirerLigne(l));
     onFermer();
   }
   function posseder(l:LigneMaison){

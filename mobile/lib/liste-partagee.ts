@@ -2,7 +2,7 @@ import { z } from 'zod';
 import type { Etat } from '../contexts/WizardContext';
 import { RAYONS, type CleRayon } from './rayons.ts';
 import { manquesDuBrouillon, type Manque } from './session-courses.ts';
-import { dater } from './dates-ajout.ts';
+import { dater, plusRecente } from './dates-ajout.ts';
 
 const id = z.string().min(1).max(1024).refine(k=>!Object.hasOwn(Object.prototype,k) && k!=='prototype');
 const number = z.number().finite().nonnegative();
@@ -74,6 +74,10 @@ function reunir(before:Manque|undefined,mine:Manque,theirs:Manque|undefined):Man
   return dater(mine,mine.ajouteLe,theirs.ajouteLe);
 }
 
+// Redemandé depuis la dernière synchronisation : une note neuve, ou une date plus récente.
+const renote=(before:Manque|undefined,now:Manque|undefined)=>!!now &&
+  (!before || now.ajouteLe!==before.ajouteLe && plusRecente(before.ajouteLe,now.ajouteLe)===now.ajouteLe);
+
 // Three-way merge by item. Keep changes from other devices except on the
 // exact keys edited here since our last successful sync.
 export function merge(base:Draft|undefined, local:Draft, remote:Draft):Draft {
@@ -96,6 +100,13 @@ export function merge(base:Draft|undefined, local:Draft, remote:Draft):Draft {
   }
   if(Object.keys(lists).length)result.lists=lists;
   const combined=sharedSchema.parse(result);
+  // Retiré sur un appareil pendant qu'il était renoté sur l'autre : rien ne dit lequel
+  // des deux est venu en dernier. Dans le doute, le produit reste dans la liste.
+  if(base)for(const [key,n] of Object.entries(combined.ligneQuantites)){
+    if(n!==0||base.ligneQuantites[key]===0)continue;
+    const ici=local.ligneQuantites[key]===0,la=remote.ligneQuantites[key]===0;
+    if(ici!==la&&renote(base.manques[key],(ici?remote:local).manques[key]))delete combined.ligneQuantites[key];
+  }
   if(!base){
     // Lors du premier rattachement, une ancienne suppression sur un appareil
     // ne doit pas masquer un achat encore demandé sur l'autre.
