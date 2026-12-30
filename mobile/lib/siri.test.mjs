@@ -17,7 +17,7 @@ test('Siri reçoit une seule entrée pour le café, même avec une alternative e
   assert.equal(hits.length,1);
   assert.deepEqual(hits[0].members.map(m=>m.id),[id(0),id(1)]);
   assert.equal(entries.find(e=>e.name==='arabica').members.length,1);
-  assert.ok(catalogueSiri(products.map(p=>({...p,phrases_siri:[]}))).every(e=>e.members.length===1));
+  assert.ok(catalogueSiri(products.map(p=>({...p,phrases_siri:[]}))).every(e=>e.members.length<=1));
 });
 test('les reçus natifs et la dictée libre ajoutent les deux cafés sans doubler une ligne existante',()=>{
   const start={...state,quotidien:{[id(0)]:'needed'},quotidienQty:{[id(0)]:3}};
@@ -80,4 +80,39 @@ test('café conserve trois références distinctes sur les deux appareils et leu
   const start={...state,quotidien:{[id(1)]:'needed'}};
   const undo=annulerReprise(rattacherSiri(importerRappels(start,'Courses',[{id:'two',titre:'café'}]),catalogue));
   assert.deepEqual(undo.quotidien,start.quotidien);
+});
+
+const fiche=(n,name,product_type,extra={})=>({id:id(n),name,product_type,phrases_siri:[],alternatives:[],...extra});
+const nomme=(entries,mot)=>entries.filter(e=>cleSiri(e.name)===cleSiri(mot));
+
+test('« lait » est un mot connu de Siri, même quand plusieurs fiches portent ce type',()=>{
+  const entries=catalogueSiri([fiche(0,'Lait bio Bio Village Bouteille Demi-écrémé UHT - 1L','lait'),fiche(1,'Roquefort au Lait Cru','lait')]);
+  // Un libellé libre : build 127 ajoute « lait » sans choisir une marque.
+  assert.deepEqual(nomme(entries,'lait'),[{id:'libre:lait',name:'lait',members:[],synonyms:[]}]);
+  assert.ok(entries.every(e=>!e.synonyms.some(s=>cleSiri(s)==='lait')));
+});
+test('un mot courant désigne la fiche quand une seule porte ce type',()=>{
+  const entries=catalogueSiri([fiche(0,'Beurre Extra fin Les Croisés Doux','beurre')]);
+  assert.deepEqual(nomme(entries,'beurre')[0].members.map(m=>m.id),[id(0)]);
+});
+test('un mot courant absent du catalogue reste ajoutable en une phrase',()=>{
+  assert.deepEqual(nomme(catalogueSiri([]),'tomates')[0].id,'libre:tomates');
+});
+test('un type du catalogue garde ses accents et une expression choisie passe avant lui',()=>{
+  const entries=catalogueSiri([fiche(0,'Houmous extra au basilic','houmous'),fiche(1,'Pâte de Curry Rouge','pate de curry'),fiche(2,'Lait Lactel','lait',{phrases_siri:['lait']})]);
+  assert.equal(entries[0].id,'phrase:lait');
+  assert.equal(nomme(entries,'lait').length,1);
+  assert.equal(nomme(entries,'pate de curry')[0].name,'pâte de curry');
+});
+test('les mots courts passent avant les noms de fiches et aucun nom ne se répète',()=>{
+  const catalogue=[fiche(0,'Beurre Extra fin Les Croisés Doux','beurre'),fiche(1,'Avocat','avocat'),fiche(2,'Avocats bio','avocat')];
+  const entries=catalogueSiri(catalogue);
+  const cles=entries.map(e=>cleSiri(e.name));
+  assert.equal(new Set(cles).size,cles.length);
+  assert.equal(new Set(entries.map(e=>e.id)).size,entries.length);
+  assert.ok(!entries.some(e=>e.name===catalogue[0].name),'un nom trop long à dicter prend la place des autres');
+});
+test('un grand catalogue laisse à Siri la place de « … dans Courses »',()=>{
+  const catalogue=Array.from({length:400},(_,i)=>({...fiche(0,`Biscuits Marque ${i} chocolat au lait 200 g`,'biscuit'),id:`fiche-${i}`}));
+  assert.ok(catalogueSiri(catalogue).length*5<=1000);
 });

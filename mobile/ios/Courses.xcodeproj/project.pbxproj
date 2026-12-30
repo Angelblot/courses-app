@@ -14,13 +14,13 @@
 		266C5718420C460FA0FF61D5 /* TableeStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5228C27999CA410C9DEFDD08 /* TableeStore.swift */; };
 		290B2DAF3A5541CB80290593 /* TableeInboxBridge.m in Sources */ = {isa = PBXBuildFile; fileRef = DA68AD9AA81A448D8D98738A /* TableeInboxBridge.m */; };
 		312EFC89C75A4ED8B7C9FC6E /* TableeStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5228C27999CA410C9DEFDD08 /* TableeStore.swift */; };
-		A1E0D1EC70000000000000B1 /* TableeEnvoi.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1E0D1EC70000000000000F1 /* TableeEnvoi.swift */; };
-		A1E0D1EC70000000000000B2 /* TableeEnvoi.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1E0D1EC70000000000000F1 /* TableeEnvoi.swift */; };
 		3E461D99554A48A4959DE609 /* SplashScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = AA286B85B6C04FC6940260E9 /* SplashScreen.storyboard */; };
 		4D6C772FBCDA62AE1B5A53F9 /* libPods-Courses.a in Frameworks */ = {isa = PBXBuildFile; fileRef = B5725BECE4E819DC4AB7C2E6 /* libPods-Courses.a */; };
 		4E9D3A6E9BE645FC8284C472 /* TableeWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 240B758369274E6DB8976EC1 /* TableeWidget.swift */; };
 		733825D6132E296BE7BA77A8 /* ExpoModulesProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF0651BAC59143ACB9D93AE8 /* ExpoModulesProvider.swift */; };
 		9616269633BDC960032D730A /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 4BDF713290DD350CD32A02F9 /* PrivacyInfo.xcprivacy */; };
+		A1E0D1EC70000000000000B1 /* TableeEnvoi.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1E0D1EC70000000000000F1 /* TableeEnvoi.swift */; };
+		A1E0D1EC70000000000000B2 /* TableeEnvoi.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1E0D1EC70000000000000F1 /* TableeEnvoi.swift */; };
 		BB2F792D24A3F905000567C9 /* Expo.plist in Resources */ = {isa = PBXBuildFile; fileRef = BB2F792C24A3F905000567C9 /* Expo.plist */; };
 		F11748422D0307B40044C1D9 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = F11748412D0307B40044C1D9 /* AppDelegate.swift */; };
 /* End PBXBuildFile section */
@@ -49,8 +49,8 @@
 		46FC33DADA9D4E4CF4710777 /* Pods-Courses.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Courses.debug.xcconfig"; path = "Target Support Files/Pods-Courses/Pods-Courses.debug.xcconfig"; sourceTree = "<group>"; };
 		4BDF713290DD350CD32A02F9 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; includeInIndex = 1; name = PrivacyInfo.xcprivacy; path = Courses/PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		5228C27999CA410C9DEFDD08 /* TableeStore.swift */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 4; includeInIndex = 0; lastKnownFileType = sourcecode.swift; name = TableeStore.swift; path = TableeShared/TableeStore.swift; sourceTree = "<group>"; };
-		A1E0D1EC70000000000000F1 /* TableeEnvoi.swift */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 4; includeInIndex = 0; lastKnownFileType = sourcecode.swift; name = TableeEnvoi.swift; path = TableeShared/TableeEnvoi.swift; sourceTree = "<group>"; };
 		9B1BC4DCC69D4B688B68D913 /* TableeInbox.swift */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 4; includeInIndex = 0; lastKnownFileType = sourcecode.swift; name = TableeInbox.swift; path = Courses/TableeInbox.swift; sourceTree = "<group>"; };
+		A1E0D1EC70000000000000F1 /* TableeEnvoi.swift */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 4; includeInIndex = 0; lastKnownFileType = sourcecode.swift; name = TableeEnvoi.swift; path = TableeShared/TableeEnvoi.swift; sourceTree = "<group>"; };
 		AA286B85B6C04FC6940260E9 /* SplashScreen.storyboard */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.storyboard; name = SplashScreen.storyboard; path = Courses/SplashScreen.storyboard; sourceTree = "<group>"; };
 		AF0651BAC59143ACB9D93AE8 /* ExpoModulesProvider.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ExpoModulesProvider.swift; path = "Pods/Target Support Files/Pods-Courses/ExpoModulesProvider.swift"; sourceTree = "<group>"; };
 		B5725BECE4E819DC4AB7C2E6 /* libPods-Courses.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = "libPods-Courses.a"; sourceTree = BUILT_PRODUCTS_DIR; };

@@ -1,2 +1,2 @@
 # Fingerprint iOS du build installé (lu dans EXUpdates.bundle/fingerprint du .app). À remettre à jour après chaque build TestFlight.
-17b307f020e5743cbd038247c4ae97ff10d96a41
+55de90136f56cf5b498470f60c86de48f2e4eb01
