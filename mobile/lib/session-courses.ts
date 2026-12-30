@@ -20,7 +20,8 @@ export function etapeDeReprise(v: string | undefined): SessionStep | undefined {
  if (v === 'recettes' || v === 'recap') return v;
  return CORRECTIONS.some(c => c.cle === v) ? 'recap' : undefined;
 }
-export type Manque = { groupLabel?: string; name: string; source: 'widget' | 'siri' | 'rappels' | 'manuel' | 'precedent'; valide?: boolean };
+/** `ajouteLe` : date ISO UTC de la demande. Absente des notes anciennes ; on n'en invente pas. */
+export type Manque = { groupLabel?: string; name: string; source: 'widget' | 'siri' | 'rappels' | 'manuel' | 'precedent'; valide?: boolean; ajouteLe?: string };
 export const normaliserNom = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/œ/g,'oe').replace(/[^a-z0-9]+/g,' ').trim();
 
 /** Old drafts did not retain the source. Keep them, without inventing a widget origin. */
@@ -119,7 +120,7 @@ export function lignesSimilaires(nom: string, lignes: LigneMaison[]): LigneMaiso
  * restent, tout ce que la session a ajouté ou décidé disparaît.
  */
 export function abandonner(e: Etat): Etat {
- const manques = Object.fromEntries(Object.entries(manquesDuBrouillon(e)).filter(([key]) => manqueActif(e, key)).map(([key, m]) => [key, { name: m.name, source: m.source, ...(m.groupLabel?{groupLabel:m.groupLabel}:{}) }]));
+ const manques = Object.fromEntries(Object.entries(manquesDuBrouillon(e)).filter(([key]) => manqueActif(e, key)).map(([key, m]) => [key, { name: m.name, source: m.source, ...(m.groupLabel?{groupLabel:m.groupLabel}:{}), ...(m.ajouteLe?{ajouteLe:m.ajouteLe}:{}) }]));
  const produits = Object.keys(manques).filter(k => k.startsWith('produit:')).map(k => k.slice(8));
  const garder = <T,>(table: Record<string, T>) => Object.fromEntries(Object.entries(table).filter(([id]) => produits.includes(id)));
  return {

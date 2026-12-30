@@ -1,5 +1,6 @@
 import { ajouterGroupe } from './ajout-groupe.ts';
 import { cleSiri, phrasesCatalogue } from './siri.ts';
+import { dater } from './dates-ajout.ts';
 import { manquesDuBrouillon } from './session-courses.ts';
 import type { Etat } from '../contexts/WizardContext';
 import type { Product } from '../stores/products';
@@ -32,8 +33,9 @@ export function importerAjouts(state: Etat, pending: unknown): Etat {
     if (item.productID) {
       const id = item.productID;
       const groupLabel = item.source === 'siri' && typeof item.groupLabel === 'string' ? item.groupLabel.trim() : '';
-      next.manques[`produit:${id}`] = {name:item.name,source:item.source === 'siri' ? 'siri' : 'widget',valide:false,
-        ...(groupLabel && groupLabel.length <= 120 ? {groupLabel} : {})};
+      // L'heure de la demande, même livrée plus tard, sans faire reculer une demande plus récente.
+      next.manques[`produit:${id}`] = dater({name:item.name,source:item.source === 'siri' ? 'siri' : 'widget',valide:false,
+        ...(groupLabel && groupLabel.length <= 120 ? {groupLabel} : {})}, next.manques[`produit:${id}`]?.ajouteLe, item.createdAt);
       // An add from a stale widget must not double an item added in the app meanwhile.
       next.quotidien[id] = 'needed';
       next.quotidienQty[id] = Math.max(next.quotidienQty[id] ?? 0, item.quantity);
@@ -41,7 +43,7 @@ export function importerAjouts(state: Etat, pending: unknown): Etat {
       if (next.ligneQuantites[`produit:${id}`] === 0) delete next.ligneQuantites[`produit:${id}`];
     } else {
       next.extras.push({ id: `siri-${item.id}`, name: item.name, quantity: item.quantity, unit: 'unité', rayon: 'autre' });
-      next.manques[`extra:siri-${item.id}`] = {name:item.name,source:'siri',valide:false};
+      next.manques[`extra:siri-${item.id}`] = dater({name:item.name,source:'siri',valide:false}, item.createdAt);
     }
   }
   return next;
@@ -82,7 +84,7 @@ export function rattacherSiri(state: Etat, produits: ProduitClasse[]): Etat {
     if (next.derniereReprise?.cles.includes(key)) next.derniereReprise = { ...next.derniereReprise,
       cles: next.derniereReprise.cles.flatMap(c => c===key?targets.filter(p=>!state.quotidien[p.id]).map(p=>'produit:'+p.id):[c]) };
     next=ajouterGroupe(next,explicit??{phrase:m.name,items:targets},state.ligneQuantites[key]??extra.quantity,
-      manual?'manuel':key.startsWith('extra:rappel-')?'rappels':'siri');
+      manual?'manuel':key.startsWith('extra:rappel-')?'rappels':'siri',m.ajouteLe??null);
   }
   return next ?? state;
 }

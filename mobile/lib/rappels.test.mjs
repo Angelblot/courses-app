@@ -21,14 +21,14 @@ test('quantité notée dans le titre', () => {
 
 test('reprise : une seule fois par article, source Rappels, puis rattachée au produit', () => {
  const articles = [{ id: 'r1', titre: 'Crème fraîche' }, { id: 'r2', titre: '2 laits' }];
- const e1 = importerRappels(vide, 'Achats Courses', articles);
+ const e1 = importerRappels(vide, 'Achats Courses', articles, '2026-12-30T12:00:00Z');
  assert.equal(e1.extras.length, 2);
- assert.deepEqual(e1.manques['extra:rappel-r1'], { name: 'Crème fraîche', source: 'rappels', valide: false });
+ assert.deepEqual(e1.manques['extra:rappel-r1'], { name: 'Crème fraîche', source: 'rappels', valide: false, ajouteLe: '2026-12-30T12:00:00Z' });
  assert.deepEqual(e1.derniereReprise, { liste: 'Achats Courses', ids: ['r1', 'r2'], cles: ['extra:rappel-r1', 'extra:rappel-r2'] });
  assert.equal(importerRappels(e1, 'Achats Courses', articles), e1);
  const lait = { id: 'lait', name: 'Lait demi-écrémé', brand: null, product_type: 'lait' };
  const e2 = rattacherSiri(e1, [lait]);
- assert.deepEqual(e2.manques['produit:lait'], { name: 'Lait demi-écrémé', source: 'rappels', valide: false });
+ assert.deepEqual(e2.manques['produit:lait'], { name: 'Lait demi-écrémé', source: 'rappels', valide: false, ajouteLe: '2026-12-30T12:00:00Z' });
  assert.equal(e2.quotidienQty.lait, 2);
  assert.deepEqual(e2.derniereReprise.cles, ['extra:rappel-r1', 'produit:lait']);
  const e3 = annulerReprise(e2);

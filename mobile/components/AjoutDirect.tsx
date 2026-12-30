@@ -50,7 +50,7 @@ export function AjoutDirect({maison,undo,increment,rows=false}:{
       const before=group.items.map(x=>({id:x.id,value:instantaneHabitude(w,x.id)}));
       const count=group.items.filter(x=>!lignes.some(l=>l.product_id===x.id&&!l.owned)).length;
       setText('');
-      if(!count){setNotice('Déjà dans la liste');return;}
+      if(!count){group.items.forEach(x=>w.redaterLigne('produit:'+x.id));setNotice('Déjà dans la liste');return;}
       w.ajouterSelection(group,1);
       w.retenirExtra({name:group.phrase});
       undo.proposer(count===1?'1 référence ajoutée':count+' références ajoutées',
@@ -62,11 +62,13 @@ export function AjoutDirect({maison,undo,increment,rows=false}:{
     setText('');
     if(matches.length===1&&!matches[0].owned&&!matches[0].aPreciser){
       increment(matches[0]);
+      w.redaterLigne(matches[0].key);
       return;
     }
     if(matches.length===1&&matches[0].owned){
       const line=matches[0];
       w.possederLigne(line.key,false);
+      w.redaterLigne(line.key);
       undo.proposer(line.name+' remis à acheter',()=>w.possederLigne(line.key,true));
       return;
     }

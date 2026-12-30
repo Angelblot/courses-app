@@ -4,6 +4,7 @@
  * ouverture, comme un ajout Siri, puis les coche dans Rappels.
  */
 import { manquesDuBrouillon } from './session-courses.ts';
+import { dater, maintenantIso } from './dates-ajout.ts';
 import type { Etat } from '../contexts/WizardContext';
 
 export type ArticleRappel = { id: string; titre: string };
@@ -36,7 +37,7 @@ export const cleRappel = (id: string) => `rappel:${id}`;
  * « rappels ») ; le rattachement aux produits se fait ensuite, comme pour
  * Siri. Un article déjà repris ne revient jamais, même décoché dans Rappels.
  */
-export function importerRappels(state: Etat, liste: string, articles: ArticleRappel[]): Etat {
+export function importerRappels(state: Etat, liste: string, articles: ArticleRappel[], quand = maintenantIso()): Etat {
  const deja = new Set(state.importsExternes ?? []);
  const nouveaux = articles.filter(a => !deja.has(cleRappel(a.id)));
  if (!nouveaux.length) return state;
@@ -46,7 +47,7 @@ export function importerRappels(state: Etat, liste: string, articles: ArticleRap
   const { name, quantity } = quantiteEtNom(a.titre);
   const id = `rappel-${a.id}`.slice(0, 150);
   extras.push({ id, name, quantity, unit: 'unité', rayon: 'autre' });
-  manques[`extra:${id}`] = { name, source: 'rappels', valide: false };
+  manques[`extra:${id}`] = dater({ name, source: 'rappels', valide: false }, quand);
   cles.push(`extra:${id}`);
  }
  return { ...state, manques, extras,

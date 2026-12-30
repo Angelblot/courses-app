@@ -1,7 +1,8 @@
 import { z } from 'zod';
 import type { Etat } from '../contexts/WizardContext';
 import { RAYONS, type CleRayon } from './rayons.ts';
-import { manquesDuBrouillon } from './session-courses.ts';
+import { manquesDuBrouillon, type Manque } from './session-courses.ts';
+import { dater } from './dates-ajout.ts';
 
 const id = z.string().min(1).max(1024).refine(k=>!Object.hasOwn(Object.prototype,k) && k!=='prototype');
 const number = z.number().finite().nonnegative();
@@ -12,6 +13,8 @@ const extra = z.object({
 const manque = z.object({
   groupLabel:z.string().min(1).max(120).optional(),
   name:z.string(), source:z.enum(['widget','siri','rappels','manuel','precedent']), valide:z.boolean().optional(),
+  // Dans la note, jamais à la racine : elle est stricte, une ancienne app rejetterait la liste.
+  ajouteLe:z.string().max(40).optional().catch(undefined),
 });
 
 // Accept only the fields needed to reconstruct listeMaison. Never share
@@ -64,6 +67,13 @@ export function switchList(s:Etat,key:string,name?:string):Etat{
     ingredientsSansProduit:[],distincts:[]},draft,key);
 }
 
+// Notre note l'emporte, à la date la plus récente. Si ailleurs la date n'a pas
+// bougé, la nôtre fait foi : une annulation peut la faire reculer.
+function reunir(before:Manque|undefined,mine:Manque,theirs:Manque|undefined):Manque{
+  if(!theirs || before&&before.ajouteLe===theirs.ajouteLe)return mine;
+  return dater(mine,mine.ajouteLe,theirs.ajouteLe);
+}
+
 // Three-way merge by item. Keep changes from other devices except on the
 // exact keys edited here since our last successful sync.
 export function merge(base:Draft|undefined, local:Draft, remote:Draft):Draft {
@@ -73,7 +83,8 @@ export function merge(base:Draft|undefined, local:Draft, remote:Draft):Draft {
     const next:Record<string,unknown>={...remote[field]};
     for(const key of new Set([...Object.keys(previous),...Object.keys(now)])){
       if(JSON.stringify(previous[key])===JSON.stringify(now[key]))continue;
-      if(Object.hasOwn(now,key))next[key]=now[key];
+      if(Object.hasOwn(now,key))next[key]=field==='manques'
+        ?reunir(base?.manques[key],local.manques[key],remote.manques[key]):now[key];
       else delete next[key];
     }
     result[field]=next;
@@ -99,7 +110,7 @@ export function merge(base:Draft|undefined, local:Draft, remote:Draft):Draft {
       if(combined.ligneQuantites[key]!==undefined)combined.ligneQuantites[key]=qty;
       if(combined.quotidienQty[id]!==undefined)combined.quotidienQty[id]=qty;
       const group=active.find(d=>d.manques[key]?.groupLabel);
-      if(group)combined.manques[key]=group.manques[key];
+      if(group)combined.manques[key]=dater(group.manques[key],group.manques[key].ajouteLe,combined.manques[key]?.ajouteLe);
     }
   }
   return combined;

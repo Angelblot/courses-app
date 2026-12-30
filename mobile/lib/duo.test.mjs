@@ -136,8 +136,8 @@ test('seul le foyer du compte est eligible, pas de réactivation après désacti
 test('groupe manuel, double tap, catalogue absent sur iPad et annulation',()=>{
  const g=groupePourNom('DU CAFE',cafe);
  const start={...empty,manques:{},habitudesVues:{},ligneQuantites:{'produit:c1':0,'produit:c2':4},lignePossedees:{'produit:c1':true}};
- const next=ajouterGroupe(start,g,1);
- assert.deepEqual(ajouterGroupe(next,g,1),next);
+ const quand='2026-12-30T12:00:00Z',next=ajouterGroupe(start,g,1,'manuel',quand);
+ assert.deepEqual(ajouterGroupe(next,g,1,'manuel',quand),next);
  const ipad=accept({...empty,sharing:{household:'f'}},project(empty),project(next),'1');
  const rows=listeMaison(ipad,[],[]);
  assert.deepEqual(rows.map(x=>x.name).sort(),cafe.map(x=>x.name).sort());
