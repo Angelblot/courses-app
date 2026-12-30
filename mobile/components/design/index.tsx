@@ -20,7 +20,8 @@ export function useLayout(){
   return {...metrics,inset,primary};
 }
 
-export function IconButton({icon,signe,label,onPress,disabled}:{icon?:Icon;/** Hugeicons, sur les écrans déjà repris. */signe?:NomIcone;label:string;onPress:()=>void;disabled?:boolean}){
+export function IconButton({icon,signe,label,onPress,disabled}:{label:string;onPress:()=>void;disabled?:boolean}&(
+  {icon:Icon;signe?:never}|/** Hugeicons, sur les écrans déjà repris. */{signe:NomIcone;icon?:never})){
   return <Pressable accessibilityRole="button" accessibilityLabel={label} disabled={disabled}
     style={({pressed})=>[ds.icon,{opacity:disabled?.45:pressed?.7:1}]} onPress={onPress}>
     {signe?<Icone nom={signe} size={22} color={colors.accent}/>:<Feather name={icon} size={21} color={colors.accent}/>}

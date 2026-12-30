@@ -6,7 +6,7 @@ import {EtatExtension} from '../../components/EtatExtension';
 import {useExtension} from '../../stores/extension';
 import {useLayoutEffect,useRef,useState} from 'react';
 import { Text } from '../../components/design/Text';
-import {Alert,Image,Linking,Pressable,StyleSheet,View} from 'react-native';
+import {AccessibilityInfo,Alert,Image,Linking,Pressable,StyleSheet,View} from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
 import {router} from 'expo-router';
 import {useMaison} from '../../contexts/useMaison';
@@ -15,7 +15,7 @@ import {Action,Photo,ui,useAnnulation} from '../../components/MaisonUI';
 import {Coche} from '../../components/Coche';
 import {colors} from '../../lib/theme';
 import {PaneBar,PaneScroll} from '../../components/design/PaneScroll';
-import {shops,compare,empreintePaiement,received,invoiceDates,type Shop,type Order} from '../../lib/drive';
+import {shops,compare,empreintePaiement,raisonExclusion,received,invoiceDates,type Shop,type Order} from '../../lib/drive';
 import {pointsAPreciser} from '../../lib/session-courses';
 import {construireItems,separerAilleurs} from '../../lib/consolidation';
 import {envoiExiste,envoyerListe} from '../../lib/cart-jobs';
@@ -39,7 +39,7 @@ function Screen(){
   const [chosen,setShop]=useState<Shop>();
   const shop=chosen??shops.find(k=>k===w.drives[0]);
   const [busy,setBusy]=useState(false),[error,setError]=useState('');
-  const [regler,setRegler]=useState(false),[verifier,setVerifier]=useState(false);
+  const [regler,setRegler]=useState(false),[verifier,setVerifier]=useState(false),[nonRecu,setNonRecu]=useState(false);
   const undo=useAnnulation();
   const lock=useRef(false);
   const active=w.activeList??'main',order=w.order;
@@ -47,9 +47,10 @@ function Screen(){
   const {travail:accountJob}=useTravailActif();
   const job=travail?.id===order?.id?travail:null;
   const eligible=separerAilleurs(acheter,p.produits).drive.filter(l=>!l.aPreciser&&l.product_id&&p.produits.some(x=>x.id===l.product_id));
-  const excluded=acheter.filter(l=>!eligible.includes(l));
+  const catalogue=new Set(p.produits.map(x=>x.id));
+  const excluded=acheter.filter(l=>!eligible.includes(l)).map(l=>({name:l.name,raison:raisonExclusion(l,catalogue)}));
   // Les mêmes points que le bilan, dans la même feuille.
-  const {manques,doublons,ingredients,noms}=pointsAPreciser(w,acheter,p.produits.map(x=>x.id));
+  const {manques,doublons,ingredients,noms}=pointsAPreciser(w,acheter,catalogue);
   const points=manques.length+doublons.length+ingredients.length;
   const selected=eligible.filter(l=>!skip.includes(l.key));
   const offers=compare(selected,parDrive);
@@ -68,12 +69,12 @@ function Screen(){
     current.current=check;
     return ()=>{current.current=null;};
   },[check]);
-  useLayoutEffect(()=>{setSkip([]);setShop(undefined);setError('');},[active]);
+  useLayoutEffect(()=>{setSkip([]);setShop(undefined);setError('');setNonRecu(false);},[active]);
 
   async function send(snapshot:Order){
     if(lock.current)return;
     lock.current=true;
-    setBusy(true);setError('');
+    setBusy(true);setError('');setNonRecu(false);
     w.saveOrder({...snapshot,pending:true});
     try{
       const answer=await envoyerListe(snapshot.items,[snapshot.shop],snapshot.id,{annulerAnciennes:false});
@@ -124,8 +125,9 @@ function Screen(){
     {!order&&<>
       <Section title={selected.length+' sur '+eligible.length+' pour le drive'} action={eligible.length>0&&<IconButton signe={skip.length?'case':'casecochee'} label={skip.length?'Tout sélectionner':'Tout désélectionner'} onPress={()=>setSkip(skip.length?[]:eligible.map(l=>l.key))}/>}/>
       {w.envoiEnDoute&&<Action secondary onPress={()=>setVerifier(true)}>Vérifier le dernier envoi</Action>}
+      {nonRecu&&<Text style={ui.detail}>Envoi non reçu, tu peux le refaire.</Text>}
       {!!(erreur||stale)&&<Text style={ui.error}>{erreur||'Une recette manque. Vérifie ta liste.'}</Text>}
-      {!!excluded.length&&<Notice warning title="Restent sur ta liste" detail={excluded.map(l=>l.name+' · '+(!l.product_id?'à associer':l.aPreciser?'quantité à préciser':!p.produits.some(x=>x.id===l.product_id)?'fiche indisponible':'hors drive')).join('\n')}/>}
+      {!!excluded.length&&<Notice warning title="Restent sur ta liste" detail={excluded.map(x=>x.name+' · '+x.raison).join('\n')}/>}
       {!acheter.length&&<Action onPress={()=>router.navigate('/ma-liste')}>Compléter ma liste</Action>}
       {eligible.map(l=><View key={l.key} style={s.line}>
         <Pressable accessibilityRole="checkbox" accessibilityState={{checked:!skip.includes(l.key)}}
@@ -138,7 +140,7 @@ function Screen(){
       </View>)}
       {/* La feuille règle les noms, doublons et ingrédients ; un conditionnement ou une note gardée se règle sur sa ligne. */}
       {points>0?<Action secondary disabled={loading||!!erreur} onPress={()=>{setRegler(true);if(noms.length)void preparerRecherches(noms);}}>Préciser les produits</Action>
-        :excluded.length>0&&<Action secondary onPress={()=>router.navigate('/ma-liste')}>Préciser dans ma liste</Action>}
+        :excluded.length>0&&<Action secondary onPress={()=>router.navigate('/ma-liste')}>{excluded.some(x=>x.raison!=='hors drive')?'Préciser dans ma liste':'Voir ma liste'}</Action>}
     </>}
   </>;
   const follow=order?<View style={s.card}>
@@ -195,7 +197,11 @@ function Screen(){
     </View>
     {undo.toastPied}
     <ReglerSheet visible={regler} onFermer={()=>setRegler(false)} manques={manques} doublons={doublons} ingredients={ingredients} products={p.produits} onRetrait={undo.proposer} toast={undo.toastPied}/>
-    <EnvoiSheet visible={verifier} onFermer={()=>setVerifier(false)}/>
+    <EnvoiSheet visible={verifier} onFermer={()=>setVerifier(false)} onNonRecu={()=>{
+      setNonRecu(true);
+      // iOS n'a pas de région live, et la feuille qui se ferme couvrirait l'annonce.
+      setTimeout(()=>AccessibilityInfo.announceForAccessibility('Envoi non reçu, tu peux le refaire.'),600);
+    }}/>
   </SafeAreaView>;
 }
 

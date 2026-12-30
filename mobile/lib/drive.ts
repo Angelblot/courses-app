@@ -38,6 +38,10 @@ export function compare(rows:Row[],prices:Record<string,Prices>){
   return shops.map(shop=>({shop,common:estimate(common,prices[shop]),known:estimate(rows,prices[shop])}));
 }
 
+/** Pourquoi une ligne ne part pas au drive. « hors drive » est un choix : rien à y préciser. */
+export const raisonExclusion=(l:Pick<LigneMaison,'product_id'|'aPreciser'>,produits:Set<string>)=>
+  !l.product_id?'à associer':l.aPreciser?'quantité à préciser':!produits.has(l.product_id)?'fiche indisponible':'hors drive';
+
 /** Ce que l'utilisateur confirme en payant : une note redemandée entre-temps change sa date, donc l'empreinte. */
 export const empreintePaiement=(active:string,orderId:string|undefined,payees:Pick<LigneMaison,'key'|'absorbees'>[],manques:Etat['manques'])=>
   JSON.stringify([active,orderId,payees.map(l=>[l.key,l.absorbees,[l.key,...l.absorbees??[]].map(k=>manques?.[k]?.ajouteLe)])]);

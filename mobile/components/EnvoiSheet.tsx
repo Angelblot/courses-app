@@ -9,7 +9,9 @@ import {Notice} from './design';
 
 // Reprise des installations qui avaient un envoi incertain avant la V4.
 // Ne jamais reconstituer un ancien panier à partir de la liste d’aujourd’hui.
-export function EnvoiSheet({visible,onFermer}:{visible:boolean;onFermer:()=>void}){
+export function EnvoiSheet({visible,onFermer,onNonRecu}:{visible:boolean;onFermer:()=>void;
+  /** Ouverte depuis Drive : on y reste, et un parcours en cours garde son étape. */
+  onNonRecu?:()=>void}){
   const w=useWizard();
   const [busy,setBusy]=useState(false),[error,setError]=useState(false);
   async function check(){
@@ -20,9 +22,10 @@ export function EnvoiSheet({visible,onFermer}:{visible:boolean;onFermer:()=>void
       const exists=await envoiExiste(id);
       if(exists===null){setError(true);return;}
       w.retenirEnvoi();
-      w.allerEtape();
+      if(!onNonRecu)w.allerEtape();
       onFermer();
       if(exists)router.push({pathname:'/suivi/envoye',params:{id}});
+      else if(onNonRecu)onNonRecu();
       else router.dismissTo('/drive');
     }catch{setError(true);}
     finally{setBusy(false);}

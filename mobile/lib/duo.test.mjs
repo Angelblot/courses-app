@@ -301,3 +301,12 @@ test('trois onglets : le menu latéral raccourcit, les seuils ne bougent pas',()
   assert.equal(bookMenu(948,479,1,{...edges,bottom:24}),null);
   assert.ok(bookMenu(948,480,1,{...edges,bottom:24}));
 });
+
+import {raisonExclusion} from './drive.ts';
+test('une ligne hors drive n’a rien à préciser, les autres exclues si',()=>{
+  const l=(product_id,aPreciser=false)=>({product_id,aPreciser}),ids=new Set(['x']);
+  assert.equal(raisonExclusion(l(null),ids),'à associer');
+  assert.equal(raisonExclusion(l('x',true),ids),'quantité à préciser');
+  assert.equal(raisonExclusion(l('parti'),ids),'fiche indisponible');
+  assert.equal(raisonExclusion(l('x'),ids),'hors drive');
+});
