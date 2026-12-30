@@ -1,4 +1,6 @@
 import {ds} from './design';
+import {Icone} from './design/Icone';
+import type {NomIcone} from '../lib/glyphes';
 import { useState, useEffect, useCallback, useRef, type ReactNode } from 'react';
 import { Text } from './design/Text';
 import { AccessibilityInfo, Image, Keyboard, Platform, Pressable, TextInput, View, StyleSheet, type ImageStyle, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollView, type StyleProp } from 'react-native';
@@ -10,7 +12,9 @@ import { photoSecours } from '../lib/photos-maison';
 import { teinteAplat } from '../lib/image-produit';
 import { SESSION_STEPS, type SessionStep } from '../lib/session-courses';
 // Une illustration générique ne doit jamais passer pour la référence achetée.
-export function Photo({name,url,style,recipe=false}:{name:string;url?:string|null;style?:StyleProp<ImageStyle>;recipe?:boolean}) {
+export function Photo({name,url,style,recipe=false,icone}:{name:string;url?:string|null;style?:StyleProp<ImageStyle>;recipe?:boolean;
+  /** L'icône Hugeicons à montrer sans photo, sur les écrans qui y sont passés. */
+  icone?:NomIcone}) {
   const [failed,setFailed] = useState(false);
   useEffect(()=>setFailed(false),[url,name]);
   const source=!failed&&url?.trim()?{uri:url}:photoSecours(name);
@@ -18,11 +22,13 @@ export function Photo({name,url,style,recipe=false}:{name:string;url?:string|nul
     resizeMode={recipe?'cover':'contain'} onError={()=>setFailed(true)}/>;
   const icon=recipe?'image':/caf[ée]|capsules|thé /i.test(name)?'coffee':'package';
   return <View style={[ui.photo,style as any,ui.placeholder,!recipe&&{backgroundColor:teinteAplat(name)}]}>
-    <Feather name={icon} size={23} color={colors.accent}/>
+    {icone?<Icone nom={icone} size={24} color={colors.accent}/>:<Feather name={icon} size={23} color={colors.accent}/>}
   </View>;
 }
 /** Principal plein, secondaire à contour, désactivé gris neutre : trois formes qu'on ne confond pas. */
-export function Action({children,onPress,secondary=false,disabled=false}:{children:ReactNode;onPress:()=>void;secondary?:boolean;disabled?:boolean}) {return <Pressable accessibilityRole="button" accessibilityState={{disabled}} disabled={disabled} onPress={onPress} style={[ui.button,secondary&&ui.secondary,disabled&&ui.disabled]}><Text style={[ui.buttonText,secondary&&{color:colors.accent},disabled&&{color:colors.offText}]}>{children}</Text></Pressable>}
+export function Action({children,onPress,secondary=false,disabled=false,grand=false}:{children:ReactNode;onPress:()=>void;secondary?:boolean;disabled?:boolean;
+  /** L'action principale d'un écran, sous le pouce. */
+  grand?:boolean}) {return <Pressable accessibilityRole="button" accessibilityState={{disabled}} disabled={disabled} onPress={onPress} style={[ui.button,grand&&{minHeight:54,borderRadius:16},secondary&&ui.secondary,disabled&&ui.disabled]}><Text style={[ui.buttonText,grand&&{fontSize:17},secondary&&{color:colors.accent},disabled&&{color:colors.offText}]}>{children}</Text></Pressable>}
 /** La raison d'un bouton bloqué, sous le bouton, avec le geste qui le débloque. */
 export function Raison({children,action,onPress}:{children:ReactNode;action?:string;onPress?:()=>void}) {return <View accessibilityLiveRegion="polite" style={ui.raison}><Text style={[ui.detail,{marginTop:0,textAlign:'center'}]}>{children}</Text>{!!action&&!!onPress&&<Pressable accessibilityRole="button" onPress={onPress} hitSlop={10}><Text style={ui.link}>{action}</Text></Pressable>}</View>}
 /** Fin d'une liste défilante : de quoi dégager la barre d'accueil de l'iPhone. */

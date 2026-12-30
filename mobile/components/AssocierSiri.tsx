@@ -1,9 +1,9 @@
 import { phrasesCatalogue, cleSiri } from '../lib/siri';
 import { useEffect, useState } from 'react';
+import { Icone } from './design/Icone';
 import { Text } from './design/Text';
 import { Modal, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Feather } from '@expo/vector-icons';
 import { produitsProbables, retenirPhrase } from '../lib/references';
 import { libelleRayon, rayonDepuisLibelle } from '../lib/rayons';
 import { enregistrerReglages, type Product } from '../stores/products';
@@ -17,7 +17,7 @@ import { colors } from '../lib/theme';
  * choisit le produit, et la phrase est retenue pour la fois suivante. Les
  * produits les plus probables viennent en tête, le premier déjà coché.
  */
-export function AssocierSiri({ visible, nom, produits, onFermer, onAssocie, onNote }: {
+export function AssocierSiri({ visible, nom, produits, onFermer, onAssocie, onNote, onModifier }: {
   visible: boolean;
   /** La phrase dite à Siri, telle qu'elle est arrivée. */
   nom: string;
@@ -27,6 +27,8 @@ export function AssocierSiri({ visible, nom, produits, onFermer, onAssocie, onNo
   onAssocie: (id: string) => void;
   /** Garder la ligne comme une note libre. */
   onNote: () => void;
+  /** Changer la quantité de la note, ou la retirer, sans lui choisir de produit. */
+  onModifier?: () => void;
 }) {
   const insets = useSafeAreaInsets();
   const probables = produitsProbables(nom, produits);
@@ -56,7 +58,7 @@ export function AssocierSiri({ visible, nom, produits, onFermer, onAssocie, onNo
     <View style={[s.panneau, { paddingBottom: 12 + insets.bottom }]} accessibilityViewIsModal onAccessibilityEscape={onFermer}>
       <View style={s.entete}>
         <Text style={s.titre} accessibilityRole="header">« {nom} », c’est lequel ?</Text>
-        <Pressable accessibilityRole="button" accessibilityLabel="Fermer" onPress={onFermer} hitSlop={6} style={s.fermer}><Feather name="x" size={22} color={colors.text} /></Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel="Fermer" onPress={onFermer} hitSlop={6} style={s.fermer}><Icone nom="fermer" size={22} /></Pressable>
       </View>
       <Text style={[ui.detail, s.marge]}>Siri s’en souviendra la prochaine fois.</Text>
       {lignes.length > 0 && <Text style={[s.etiquette, s.marge]}>Tes produits</Text>}
@@ -75,12 +77,15 @@ export function AssocierSiri({ visible, nom, produits, onFermer, onAssocie, onNo
         })}
       </View>
       <Pressable accessibilityRole="button" onPress={() => setRecherche(true)} style={({ pressed }) => [s.ligne, s.chercher, pressed && { opacity: .85 }]}>
-        <Feather name="search" size={18} color={colors.accent} /><Text style={ui.link}>{lignes.length ? 'Chercher un autre produit' : 'Chercher le produit'}</Text>
+        <Icone nom="recherche" color={colors.accent} /><Text style={ui.link}>{lignes.length ? 'Chercher un autre produit' : 'Chercher le produit'}</Text>
       </Pressable>
       {!!erreur && <Text accessibilityLiveRegion="polite" style={[ui.error, s.marge]}>{erreur}</Text>}
       <View style={{ gap: 4 }}>
         <Action disabled={!choisi || envoi} onPress={() => { void associer(); }}>{envoi ? 'Enregistrement…' : `Associer « ${nom} »`}</Action>
-        <Pressable accessibilityRole="button" onPress={onNote} style={s.secondaire}><Text style={ui.link}>Laisser comme note</Text></Pressable>
+        <View style={s.notes}>
+          <Pressable accessibilityRole="button" onPress={onNote} style={s.secondaire}><Text style={ui.link}>Laisser comme note</Text></Pressable>
+          {onModifier && <Pressable accessibilityRole="button" onPress={onModifier} style={s.secondaire}><Text style={ui.link}>Modifier ou retirer</Text></Pressable>}
+        </View>
       </View>
     </View>
     <Modal visible={recherche} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setRecherche(false)}>
@@ -102,5 +107,6 @@ const s = StyleSheet.create({
   radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: colors.traitControle },
   radioCoche: { borderWidth: 7, borderColor: colors.accent },
   chercher: { minHeight: 48 },
-  secondaire: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+  notes: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-evenly' },
+  secondaire: { minHeight: 44, paddingHorizontal: 8, alignItems: 'center', justifyContent: 'center' },
 });

@@ -14,7 +14,9 @@ import { normalizeProductType } from './typology.ts';
 import { rayonDepuisLibelle, RAYONS, type CleRayon } from './rayons.ts';
 import { classement, enseigneExclusive, estAilleurs, type Enseigne, type ProduitClasse } from './references.ts';
 
-export type Source = { type: 'recipe' | 'quotidien' | 'extra'; label: string; qty: number };
+export type Source = { type: 'recipe' | 'quotidien' | 'extra'; label: string; qty: number;
+  /** L'unité de la recette, pour dire « 320 g pour Galette forestière ». */
+  unit?: string };
 
 export type LigneConsolidee = {
   key: string;

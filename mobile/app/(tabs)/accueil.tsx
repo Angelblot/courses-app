@@ -3,7 +3,7 @@ import { Repere } from '../../components/Repere';
 import { Progression } from '../../components/ListeCuisine';
 import { bookPanes } from '../../lib/duo';
 
-import { useEffect, useMemo } from 'react';
+import { useMemo } from 'react';
 import { Text } from '../../components/design/Text';
 import { Image, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Feather } from '@expo/vector-icons';
@@ -36,8 +36,6 @@ export default function Maison() {
   const maintenant = new Date();
   // Des pistes d'économie ou de meilleure note : un rappel discret, une ligne.
   const { pistes } = usePistes(w.compte), gainAn = pistes.reduce((t, x) => t + Math.max(0, x.economieAn ?? 0), 0);
-  // Des courses abandonnées depuis la pause s'annulent ici, quelques secondes.
-  useEffect(() => { if (!w.abandonEnAttente) return; annulation.proposer('Courses abandonnées. Tes manques restent notés.', w.annulerAbandon); w.oublierAbandon(); }, [w.abandonEnAttente]);
 
   const derniere = commandes.find(c => c.total != null);
   const budget = useMemo(() => resumeBudget(commandes), [commandes]);

@@ -86,6 +86,7 @@ export default function Ajout({session=false}:{session?:boolean}){
   {fiche&&<View style={ui.notice}><Text style={ui.productName}>{qty} × {fiche.name}</Text><Text style={ui.detail}>Code-barres : {fiche.ean13||'non renseigné'}</Text><Action disabled={busy||!/^(?:\d{8}|\d{12}|\d{13}|\d{14})$/.test(fiche.ean13)} onPress={importer}>Confirmer l’ajout à ma liste</Action></View>}
  </>:<>
   <Text style={ui.detail}>Tape ou dicte un nom avec le micro du clavier. Pour une référence précise, scanne son code-barres.</Text>
+  {!session&&<Pressable accessibilityRole="button" onPress={()=>router.navigate('/favoris')} style={[ui.sectionRow,{minHeight:44}]}><Text style={ui.link}>Parcourir le catalogue</Text><Feather name="chevron-right" size={19} color={colors.accent}/></Pressable>}
   {frequents.length>0&&<><Text style={ui.section}>Souvent ajoutés</Text><View style={a.puces}>{frequents.map(f=><Pressable key={f.name} accessibilityRole="button" accessibilityLabel={`Ajouter ${f.name}`} onPress={()=>choisirFrequent(f)} style={({pressed})=>[a.puce,pressed&&{opacity:.7}]}><Feather name="plus" size={16} color={colors.accent}/><Text style={ui.link}>{f.name}</Text></Pressable>)}</View></>}
  </>}
  {!!erreur&&<Text accessibilityLiveRegion="polite" style={ui.error}>{erreur}</Text>}

@@ -336,7 +336,9 @@ export function WizardProvider({ children, userId }: { children: ReactNode; user
   const accepterDoublon = useCallback((id: string) => setEtat(e=>({...e,doublonsValides:[...(e.doublonsValides??[]),id]})),[]);
   const validerManque = useCallback((key: string, quantity: number, productId?: string) => setEtat(e => {
     const qty = Math.max(1, Math.round(quantity));
-    const manques = { ...manquesDuBrouillon(e) }, manque = manques[key];
+    const manques = { ...manquesDuBrouillon(e) };
+    // Un extra noté pendant un parcours reste dans la liste sans note : on peut lui choisir un produit comme aux autres.
+    const extra = e.extras.find(x => `extra:${x.id}` === key), manque: Manque | undefined = manques[key] ?? (extra && { name: extra.name, source: 'manuel' });
     if (!manque) return e;
     const quotidien = {...e.quotidien}, quotidienQty = {...e.quotidienQty}, ligneQuantites = {...e.ligneQuantites}, lignePossedees = {...e.lignePossedees};
     let extras = [...e.extras];

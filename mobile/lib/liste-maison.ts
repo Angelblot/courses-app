@@ -53,7 +53,7 @@ export function listeMaison(e: Etat, recettes: Recipe[], produits: Product[]): L
       if (g.petites) g.petites = petite && g.petites.unit === ing.unit.trim() ? { ...g.petites, qty: g.petites.qty + q } : null;
       if (ing.id) g.ids.push(ing.id);
       g.qty += normal?.valeur ?? q;
-      g.sources.push({ type: 'recipe', label: recette.name, qty: q });
+      g.sources.push({ type: 'recipe', label: recette.name, qty: q, unit: ing.unit });
     }
   }
   for (const [choixKey,g] of groupes) {
