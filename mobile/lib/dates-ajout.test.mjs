@@ -6,7 +6,7 @@ import {ajouterGroupe} from './ajout-groupe.ts';
 import {importerAjouts,rattacherSiri} from './widget-products.ts';
 import {importerRappels} from './rappels.ts';
 import {abandonner,instantaneHabitude,restaurerHabitude} from './session-courses.ts';
-import {accept,merge,project,restore,sharedSchema} from './liste-partagee.ts';
+import {accept,aReprendre,memeContenu,merge,project,restore,sharedSchema} from './liste-partagee.ts';
 
 const T1='2026-12-30T08:00:00.000Z', T2='2026-12-30T12:00:00Z';
 const vide={selectedRecipes:{},quotidien:{},quotidienQty:{},lignePossedees:{},ligneQuantites:{},choixProduits:{},extras:[],drives:[],manques:{}};
@@ -135,4 +135,27 @@ test('un schéma sans ajouteLe lit la liste',()=>{
   choixProduits:table,enPlus:table,manques:z.record(z.string(),ancienneNote),extras:table}).strict();
  const lu=ancien.parse(JSON.parse(JSON.stringify(brouillon({ajouteLe:T1}))));
  assert.deepEqual(lu.manques['produit:a'],{name:'Café',source:'manuel'});
+});
+test('dates déjà enregistrées pour le foyer : reprises une fois à la même révision, puis plus rien',()=>{
+ // L'ancienne app a retenu la révision courante en retirant les dates.
+ let s={...avec({}),sharing:{household:'f',base:brouillon({}),revision:'r'}};
+ // Postgres rend les clés dans un autre ordre que l'app.
+ const {name,...note}=brouillon({ajouteLe:T1}).manques['produit:a'];
+ const serveur=sharedSchema.parse({...brouillonAvec({}),manques:{'produit:a':{...note,name}}});
+ const tour=()=>{
+  const envoye=project(s),lu=merge(s.sharing.base,envoye,serveur);
+  assert.ok(memeContenu(lu,serveur),'rien à écrire');
+  if(!aReprendre(envoye,lu,'r',s.sharing.revision))return false;
+  s=accept(s,envoye,lu,'r');
+  return true;
+ };
+ assert.equal(tour(),true);
+ assert.equal(dateDe(s),T1);
+ assert.equal(tour(),false);
+ assert.equal(aReprendre(project(s),project(s),'r2','r'),true);
+});
+test('même contenu : ni l’ordre des clés ni un champ indéfini ne comptent',()=>{
+ assert.ok(memeContenu({a:1,b:{c:[1,2],d:undefined}},{b:{c:[1,2]},a:1}));
+ assert.ok(!memeContenu({a:[1,2]},{a:[2,1]}));
+ assert.ok(!memeContenu({a:1},undefined));
 });

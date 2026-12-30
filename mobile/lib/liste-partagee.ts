@@ -116,6 +116,16 @@ export function merge(base:Draft|undefined, local:Draft, remote:Draft):Draft {
   return combined;
 }
 
+// Postgres ne garde pas l'ordre des clés.
+const trie=(x:unknown)=>JSON.stringify(x,(_,v)=>v&&typeof v==='object'&&!Array.isArray(v)
+  ?Object.fromEntries(Object.entries(v).sort(([a],[b])=>a<b?-1:1)):v);
+export const memeContenu=(a:unknown,b:unknown)=>trie(a)===trie(b);
+
+/** Faut-il reprendre ici le résultat de la fusion ? Oui aussi à révision égale : une ancienne
+ * version de l'app a pu retenir cette révision en retirant les dates d'ajout. */
+export const aReprendre=(sent:Draft,merged:Draft,version:string,revision?:string)=>
+  version!==revision||!memeContenu(sent,merged);
+
 export function accept(s:Etat, sent:Draft, saved:Draft, revision:string):Etat {
   if(!s.sharing)return s;
   // Include local edits made while the network request was running.

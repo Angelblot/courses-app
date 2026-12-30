@@ -5,7 +5,7 @@ import type { Etat } from '../contexts/WizardContext';
 import { supabase } from '../lib/supabase';
 import { nativeInbox } from '../lib/native-inbox';
 import { useEnvoiDirect } from './useEnvoiDirect';
-import { accept, merge, project, rattachement, sharedSchema } from '../lib/liste-partagee';
+import { accept, aReprendre, merge, project, rattachement, sharedSchema } from '../lib/liste-partagee';
 
 export function useListePartagee(state:Etat, set:Dispatch<SetStateAction<Etat>>, ready:boolean,userId:string|null) {
   const [problem,setProblem]=useState(false);
@@ -108,9 +108,10 @@ export function useListePartagee(state:Etat, set:Dispatch<SetStateAction<Etat>>,
         }
         if(!active)return;
         setProblem(false);setLastSync(Date.now());
+        const neuf=aReprendre(sent,merged,version,revision);
         // Rien de neuf : la liste affichée ici contient déjà les ajouts livrés avant cette lecture.
-        if(version===revision&&userId)void nativeInbox?.listeRelue?.(userId,startedAt).catch(()=>{});
-        if(version!==revision){
+        if(!neuf&&userId)void nativeInbox?.listeRelue?.(userId,startedAt).catch(()=>{});
+        if(neuf){
           // A queued poll must not re-submit the pre-merge snapshot.
           if(latest.current.sharing?.household===household)
             latest.current=accept(latest.current,sent,merged,version);
