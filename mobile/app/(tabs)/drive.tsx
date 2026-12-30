@@ -50,8 +50,10 @@ function Screen(){
   const done=job?.status==='done';
   const keys=order&&done?received(order,active,acheter,results):[];
 
+  const payees=acheter.filter(l=>keys.includes(l.key));
+
   // Une liste partagée peut changer sous la boîte de confirmation native.
-  const check=JSON.stringify([active,order?.id,keys]);
+  const check=JSON.stringify([active,order?.id,payees.map(l=>[l.key,l.absorbees])]);
   const current=useRef<string|null>(null);
   useLayoutEffect(()=>{
     current.current=check;
@@ -85,7 +87,7 @@ function Screen(){
           setError('La liste a changé. Vérifie les articles avant de confirmer à nouveau.');
           return;
         }
-        if(paid)keys.forEach(k=>w.possederLigne(k,true));
+        if(paid)payees.forEach(l=>w.possederLigne(l,true));
         w.saveOrder();setSkip([]);setShop(undefined);setError('');router.navigate('/ma-liste');
       }}]);
   }

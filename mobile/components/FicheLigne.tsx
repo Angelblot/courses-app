@@ -50,8 +50,7 @@ export function FicheLigne({ligne,produit,icone,onFermer,onSuivre,undo}:{
   }
   function posseder(l:LigneMaison){
     if(!ligne)return;
-    w.possederLigne(l.key,!l.owned);
-    undo.proposer(l.owned?`${l.name} remis à acheter`:`${l.name} : déjà chez moi`,()=>w.possederLigne(l.key,l.owned));
+    undo.proposer(l.owned?`${l.name} remis à acheter`:`${l.name} : déjà chez moi`,w.possederLigne(l,!l.owned));
     onFermer();
   }
   return <Feuille visible={!!ligne} nom={l.name} onFermer={onFermer}>

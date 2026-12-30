@@ -14,6 +14,7 @@ import { router } from 'expo-router';
 import {useWizard} from '../contexts/WizardContext';
 import { useMaison } from '../contexts/useMaison';
 import {boutonPrincipal,resume,sections} from '../lib/ecran-liste';
+import {quantiteAssociee} from '../lib/liste-maison';
 import {manquesDuBrouillon} from '../lib/session-courses';
 import {creerLibelles} from '../lib/ticket';
 import { colors } from '../lib/theme';
@@ -115,7 +116,7 @@ function Contents(){
         <View style={styles.card}>
           {g.lignes.map((l,i)=><View key={l.key} style={i>0&&styles.border}>
             <LigneListe ligne={l} libelle={libelles.ligne(l)} groupe={g.groupe} produit={fiche(l)}
-              onOuvrir={()=>setOuverte(l.key)} onAssocier={()=>setLinkKey(l.key)} onPris={value=>w.possederLigne(l.key,value)}/>
+              onOuvrir={()=>setOuverte(l.key)} onAssocier={()=>setLinkKey(l.key)} onPris={value=>w.possederLigne(l,value)}/>
           </View>)}
         </View>
       </View>)}
@@ -140,9 +141,7 @@ function Contents(){
       // iOS n'ouvre pas une feuille pendant que l'autre se ferme.
       onModifier={()=>{setLinkKey(null);setTimeout(()=>setOuverte(target.key),350);}}
       onAssocie={id=>{
-        // Même pris, ce produit peut porter une quantité réglée à la main : elle est gardée.
-        const already=lignes.find(l=>l.product_id===id);
-        w.validerManque(target.key,Math.max(target.totalQuantity,already?.totalQuantity??0),id);
+        w.validerManque(target.key,quantiteAssociee(lignes,id,target.totalQuantity),id);
         setLinkKey(null);
         void p.recharger();
       }}/>}

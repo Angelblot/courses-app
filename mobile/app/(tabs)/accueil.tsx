@@ -58,8 +58,7 @@ export default function Maison() {
   const preview=<View>
         {acheter.slice(0,wide?4:2).map(l=><Pressable accessibilityRole="checkbox" accessibilityState={{checked:false}}
           key={l.key} style={[ui.row,{minHeight:48}]} onPress={()=>{
-            w.possederLigne(l.key,true);
-            annulation.proposer('Produit coché',()=>w.possederLigne(l.key,false));
+            annulation.proposer('Produit coché',w.possederLigne(l,true));
           }}>
           <Coche checked={false}/>
           <Photo name={l.name} url={p.produits.find(product=>product.id===l.product_id)?.image_url} style={{width:34,height:34,borderRadius:9}}/>

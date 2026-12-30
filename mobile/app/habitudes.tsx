@@ -52,7 +52,12 @@ export default function Habitudes({session=false}:{session?:boolean}){
  // Cocher, c'est ajouter à la liste tout de suite ; décocher, c'est « déjà
  // chez moi ». « Rayon suivant » ne fait que classer le reste du rayon.
  const choix:Record<string,number>=Object.fromEntries(items.filter(x=>!parRepas(x.id)&&w.quotidien[x.id]==='needed'&&!w.lignePossedees[`produit:${x.id}`]).map(x=>[x.id,nombreArticles(w.quotidienQty[x.id]??1)]));
- const basculer=(id:string)=>w.deciderHabituel(id,nombreArticles(w.quotidienQty[id]??1),!(id in choix));
+ const basculer=(id:string)=>{
+  const acheter=!(id in choix),ligne=ligneDe(id);
+  w.deciderHabituel(id,nombreArticles(w.quotidienQty[id]??1),acheter);
+  // Les notes absorbées par la ligne suivent sa décision.
+  if(ligne)w.possederLigne(ligne,!acheter);
+ };
  const quantite=(id:string,n:number)=>w.deciderHabituel(id,nombreArticles(n),true);
  // Rayon suivant encore à passer, sinon le premier resté en arrière.
  const index=categories.findIndex(c=>c.cle===cat?.cle),aPasser=categories.filter(c=>c.cle!==cat?.cle&&!fini(c.cle));
@@ -141,7 +146,7 @@ function LigneRepas({ligne,nom,image,appui,onVue,dansCarte=false,recette}:{ligne
  const recettes=[...new Set(ligne.sources.filter(x=>x.type==='recipe').map(x=>x.label))].join(', ');
  const autresRecettes=[...new Set(ligne.sources.filter(x=>x.type==='recipe').map(x=>x.label))].filter(x=>x!==recette);
  const origine=dansCarte?(autresRecettes.length?`Aussi pour ${autresRecettes.join(', ')}`:''):repas?`Repas : ${repas} · ${recettes}`:[...new Set(ligne.sources.map(x=>x.label))].join(' · ');
- const basculer=()=>{w.possederLigne(ligne.key,pris);onVue?.();};
+ const basculer=()=>{w.possederLigne(ligne,pris);onVue?.();};
  const changer=(n:number)=>{if(produitRepas)w.ajouterEnPlus(ligne.product_id!,n-repas);else w.modifierLigne(ligne.key,n);onVue?.();};
  // Au plancher des repas, « − » ne retire rien : on décoche pour dire « déjà chez moi ».
  const plancher=Math.max(1,repas),auPlancher=total<=plancher;

@@ -5,7 +5,7 @@ import { ajouterGroupe, type Groupe } from '../lib/ajout-groupe';
 import type { Sharing } from '../lib/liste-partagee';
 import { useListePartagee } from '../hooks/useListePartagee';
 import { abandonner, cleDistinct, etapeDeReprise, manquesDuBrouillon, restaurerHabitude, rouvrirManque as rouvrir, type InstantaneHabitude, type Manque, type SessionStep } from '../lib/session-courses';
-import { choisirPour, remettreLigne, retirerLigne as retirer, type LigneMaison } from '../lib/liste-maison';
+import { choisirPour, possederLigne as posseder, remettreLigne, remettrePossession, retirerLigne as retirer, type Entiere } from '../lib/liste-maison';
 import { dater, maintenantIso, redater } from '../lib/dates-ajout';
 import { retenirFrequent, type Frequent } from '../lib/extras-frequents';
 import { WidgetSync } from '../components/WidgetSync';
@@ -95,8 +95,9 @@ type Contexte = Etat & {
   /** Remet la quantité d'une ligne telle qu'elle était, pour annuler un retrait. */
   restaurerLigne: (key: string, avant: number | undefined) => void;
   /** Retire une ligne et les notes qu'elle a absorbées ; rend de quoi tout remettre. */
-  retirerLigne: (l: Pick<LigneMaison, 'key' | 'absorbees'>) => () => void;
-  possederLigne: (key: string, owned: boolean) => void;
+  retirerLigne: (l: Entiere) => () => void;
+  /** Marque une ligne et ses notes absorbées comme prises, ou les remet ; rend de quoi annuler. */
+  possederLigne: (l: Entiere, owned: boolean) => () => void;
   /** Remet en tête un produit redemandé, s'il a une note. */
   redaterLigne: (key: string) => void;
   ajouterSelection: (group:Groupe, qty:number) => void;
@@ -229,12 +230,16 @@ export function WizardProvider({ children, userId }: { children: ReactNode; user
   }, [userId, stockagePret]);
   const modifierLigne = useCallback((key: string, n: number) => setEtat(e => ({ ...e, ligneQuantites: { ...e.ligneQuantites, [key]: Math.max(0, Math.ceil(n)) } })), []);
   const restaurerLigne = useCallback((key: string, avant: number | undefined) => setEtat(e => { const ligneQuantites = { ...e.ligneQuantites }; if (avant === undefined) delete ligneQuantites[key]; else ligneQuantites[key] = avant; return { ...e, ligneQuantites }; }), []);
-  const retirerLigne = useCallback((l: Pick<LigneMaison, 'key' | 'absorbees'>) => {
+  const retirerLigne = useCallback((l: Entiere) => {
     const avant = etatRef.current.ligneQuantites;
     setEtat(e => retirer(e, l));
     return () => setEtat(e => remettreLigne(e, l, avant));
   }, []);
-  const possederLigne = useCallback((key: string, owned: boolean) => setEtat(e => ({ ...e, lignePossedees: { ...e.lignePossedees, [key]: owned } })), []);
+  const possederLigne = useCallback((l: Entiere, owned: boolean) => {
+    const avant = etatRef.current.lignePossedees;
+    setEtat(e => posseder(e, l, owned));
+    return () => setEtat(e => remettrePossession(e, l, avant));
+  }, []);
   const redaterLigne = useCallback((key: string) => { const quand = maintenantIso(); setEtat(e => redater(e, key, quand)); }, []);
   const ajouterSelection = useCallback((group:Groupe, qty:number) =>
     setEtat(e=>ajouterGroupe(e,group,qty)),[]);

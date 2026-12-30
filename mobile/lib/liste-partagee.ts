@@ -117,6 +117,17 @@ export function merge(base:Draft|undefined, local:Draft, remote:Draft):Draft {
     if(autre.ligneQuantites[key]===undefined)delete combined.ligneQuantites[key];
     else combined.ligneQuantites[key]=autre.ligneQuantites[key];
   }
+  // De même pour un achat coché sur un appareil pendant qu'il était renoté sur l'autre.
+  if(base)for(const [key,pris] of Object.entries(combined.lignePossedees)){
+    if(!pris||base.lignePossedees[key])continue;
+    const ici=!!local.lignePossedees[key];
+    if(ici===!!remote.lignePossedees[key])continue;
+    const [coche,autre]=ici?[local,remote]:[remote,local];
+    if(!renote(autre.manques[key],base.manques[key],coche.manques[key]))continue;
+    combined.lignePossedees[key]=false;
+    const id=key.replace(/^produit:/,'');
+    if(combined.quotidien[id]==='have'&&autre.quotidien[id]==='needed')combined.quotidien[id]='needed';
+  }
   if(!base){
     // Lors du premier rattachement, une ancienne suppression sur un appareil
     // ne doit pas masquer un achat encore demandé sur l'autre.

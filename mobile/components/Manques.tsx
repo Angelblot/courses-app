@@ -25,9 +25,9 @@ export const sources:Record<string,string>={widget:'Widget',siri:'Siri',rappels:
  * touche seulement pour changer la quantité ou le format. Un libellé libre
  * ou un produit disparu s'ouvre directement pour être précisé.
  */
-export function ManqueRow({lineKey,manque,products,aPreciser,onRetrait,onProduitsChange}:{lineKey:string;manque:Manque;products:Product[];aPreciser:boolean;onRetrait?:(texte:string,annuler:()=>void)=>void;onProduitsChange?:()=>void}) {
+export function ManqueRow({lineKey,manque,products,aPreciser,onRetirer,onProduitsChange}:{lineKey:string;manque:Manque;products:Product[];aPreciser:boolean;onRetirer?:()=>void;onProduitsChange?:()=>void}) {
  if(aPreciser&&(lineKey.startsWith('extra:siri-')||lineKey.startsWith('extra:rappel-')))return <ManqueSiri lineKey={lineKey} manque={manque} products={products} onProduitsChange={onProduitsChange}/>;
- return <ManqueCatalogue lineKey={lineKey} manque={manque} products={products} aPreciser={aPreciser} onRetrait={onRetrait}/>;
+ return <ManqueCatalogue lineKey={lineKey} manque={manque} products={products} aPreciser={aPreciser} onRetirer={onRetirer}/>;
 }
 /**
  * Un besoin dicté à Siri, ou rangé par Siri dans Rappels, que l'app n'a pas
@@ -48,7 +48,7 @@ function ManqueSiri({lineKey,manque,products,onProduitsChange}:{lineKey:string;m
   onNote={()=>{setOuvert(false);w.validerManque(lineKey,quantite);}}/>
  </View>;
 }
-function ManqueCatalogue({lineKey,manque,products,aPreciser,onRetrait}:{lineKey:string;manque:Manque;products:Product[];aPreciser:boolean;onRetrait?:(texte:string,annuler:()=>void)=>void}) {
+function ManqueCatalogue({lineKey,manque,products,aPreciser,onRetirer}:{lineKey:string;manque:Manque;products:Product[];aPreciser:boolean;onRetirer?:()=>void}) {
  const w=useWizard(),id=lineKey.startsWith('produit:')?lineKey.slice(8):undefined;
  const product=products.find(p=>p.id===id),extra=w.extras.find(x=>`extra:${x.id}`===lineKey);
  const [qty,setQty]=useState(id?w.quotidienQty[id]??1:extra?.quantity??1),[chosen,setChosen]=useState(id),[search,setSearch]=useState(''),[edit,setEdit]=useState(false);
@@ -70,12 +70,12 @@ function ManqueCatalogue({lineKey,manque,products,aPreciser,onRetrait}:{lineKey:
  {search.trim().length>=2&&!products.some(p=>p.name.toLowerCase().includes(search.trim().toLowerCase()))&&<Text style={ui.detail}>Aucun produit trouvé. Essaie un autre nom.</Text>}
  {!!id&&!product&&!selected&&<Text style={ui.error}>Ce produit n’est plus dans le catalogue. Choisis un remplacement ou retire ce manque.</Text>}
  <Action disabled={!!chosen&&!selected} onPress={()=>{w.validerManque(lineKey,qty,chosen);setEdit(false);}}>{aPreciser?selected&&chosen!==id?`Choisir ${qty} × ${name}`:`Laisser « ${name} » tel quel`:'Enregistrer'}</Action>
- <Pressable accessibilityRole="button" accessibilityLabel={`Je n’en ai plus besoin : ${name}`} style={ui.iconButton} onPress={()=>{const avant=w.ligneQuantites[lineKey];w.modifierLigne(lineKey,0);onRetrait?.(`${name} retiré de tes manques`,()=>w.restaurerLigne(lineKey,avant));}}><Text style={ui.detail}>Je n’en ai plus besoin</Text></Pressable></>}
+ <Pressable accessibilityRole="button" accessibilityLabel={`Je n’en ai plus besoin : ${name}`} style={ui.iconButton} onPress={onRetirer}><Text style={ui.detail}>Je n’en ai plus besoin</Text></Pressable></>}
  </View>;
 }
 export function Manques({session=false}:{session?:boolean}) {
  const {inset}=useLayout();
- const {w,p,r,loading,erreur}=useMaison();
+ const {w,p,r,lignes,loading,erreur}=useMaison();
  const entries=Object.entries(manquesDuBrouillon(w)).filter(([key])=>manqueActif(w,key));
  const annulation=useAnnulation(),champ=useChampVisible();
  const nomManque=(key:string,m:Manque)=>{const id=key.startsWith('produit:')?key.slice(8):undefined;return p.produits.find(x=>x.id===id)?.name??w.extras.find(x=>`extra:${x.id}`===key)?.name??m.name;};
@@ -88,8 +88,8 @@ export function Manques({session=false}:{session?:boolean}) {
  {!loading&&entries.length>0&&<Repere icon="clipboard" title={`${prets} sur ${entries.length} prêts`} progress={prets/entries.length}
    detail={pending.length?'Choisis les références manquantes en premier.':'Tous les produits sont identifiés.'}/>}
  {loading&&<ActivityIndicator/>}{erreur&&<><Text style={ui.error}>{erreur}</Text><Action secondary onPress={()=>{p.recharger();r.recharger();}}>Réessayer</Action></>}{w.sauvegardeErreur&&<Text style={ui.error}>{w.sauvegardeErreur}</Text>}
- {!loading&&[...entries].sort(([a],[b])=>Number(aPreciser.has(b))-Number(aPreciser.has(a))).map(([key,m])=>{const nom=nomManque(key,m);return <GlisserRetirer key={key} nom={nom} onRetirer={()=>{const avant=w.ligneQuantites[key];w.modifierLigne(key,0);annulation.proposer(`${nom} retiré de tes manques`,()=>w.restaurerLigne(key,avant));}}>
-  <ManqueRow lineKey={key} manque={m} products={p.produits} aPreciser={aPreciser.has(key)} onRetrait={annulation.proposer} onProduitsChange={p.recharger}/>
+ {!loading&&[...entries].sort(([a],[b])=>Number(aPreciser.has(b))-Number(aPreciser.has(a))).map(([key,m])=>{const nom=nomManque(key,m),retirer=()=>annulation.proposer(`${nom} retiré de tes manques`,w.retirerLigne(lignes.find(l=>l.key===key)??{key}));return <GlisserRetirer key={key} nom={nom} onRetirer={retirer}>
+  <ManqueRow lineKey={key} manque={m} products={p.produits} aPreciser={aPreciser.has(key)} onRetirer={retirer} onProduitsChange={p.recharger}/>
  </GlisserRetirer>;})}
  {!loading&&entries.length>0&&<Text style={ui.detail}>Touche un produit pour changer son format ou sa quantité ; glisse-le vers la gauche pour le retirer.</Text>}
  {!entries.length&&!loading&&!erreur&&<View style={ui.notice}><Text style={ui.productName}>Rien ne manque pour le moment.</Text><Text style={ui.subtitle}>Ajoute un produit dès que tu remarques qu’il manque à la maison.</Text></View>}

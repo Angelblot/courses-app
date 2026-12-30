@@ -40,18 +40,33 @@ export function choisirPour<T extends Pick<Etat, 'choixProduits' | 'ligneQuantit
     lignePossedees: { ...e.lignePossedees, [key]: false } };
 }
 
-type Retirable = Pick<LigneMaison, 'key' | 'absorbees'>;
+/** De quoi agir sur une ligne entière : elle et les notes qu'elle a absorbées. */
+export type Entiere = Pick<LigneMaison, 'key' | 'absorbees'>;
 
 /** Retire la ligne et les notes qu'elle a absorbées. Une note de même nom sans retrait à elle est donc une demande neuve. */
-export const retirerLigne = <T extends Pick<Etat, 'ligneQuantites'>>(e: T, l: Retirable): T =>
-  ({ ...e, ligneQuantites: { ...e.ligneQuantites, ...Object.fromEntries([l.key, ...l.absorbees ?? []].map(k => [k, 0])) } });
+export const retirerLigne = <T extends Pick<Etat, 'ligneQuantites'>>(e: T, l: Entiere): T =>
+  ({ ...e, ligneQuantites: { ...e.ligneQuantites, ...Object.fromEntries(cles(l).map(k => [k, 0])) } });
 
-/** Annule ce retrait : chaque clé retrouve sa quantité d'avant. */
-export function remettreLigne<T extends Pick<Etat, 'ligneQuantites'>>(e: T, l: Retirable, avant: Etat['ligneQuantites']): T {
-  const ligneQuantites = { ...e.ligneQuantites };
-  for (const k of [l.key, ...l.absorbees ?? []]) { if (avant[k] === undefined) delete ligneQuantites[k]; else ligneQuantites[k] = avant[k]; }
-  return { ...e, ligneQuantites };
+const cles = (l: Entiere) => [l.key, ...l.absorbees ?? []];
+function remettre<V>(table: Record<string, V>, l: Entiere, avant: Record<string, V>) {
+  const suite = { ...table };
+  for (const k of cles(l)) { if (avant[k] === undefined) delete suite[k]; else suite[k] = avant[k]; }
+  return suite;
 }
+/** Annule ce retrait : chaque clé retrouve sa quantité d'avant. */
+export const remettreLigne = <T extends Pick<Etat, 'ligneQuantites'>>(e: T, l: Entiere, avant: Etat['ligneQuantites']): T =>
+  ({ ...e, ligneQuantites: remettre(e.ligneQuantites, l, avant) });
+
+/** Marque la ligne et ses notes absorbées comme prises, ou les remet à acheter. */
+export const possederLigne = <T extends Pick<Etat, 'lignePossedees'>>(e: T, l: Entiere, pris: boolean): T =>
+  ({ ...e, lignePossedees: { ...e.lignePossedees, ...Object.fromEntries(cles(l).map(k => [k, pris])) } });
+/** Annule ce choix : chaque clé retrouve son état d'avant. */
+export const remettrePossession = <T extends Pick<Etat, 'lignePossedees'>>(e: T, l: Entiere, avant: Etat['lignePossedees']): T =>
+  ({ ...e, lignePossedees: remettre(e.lignePossedees, l, avant) });
+
+/** La quantité d'une note associée à un produit. Déjà à acheter : la plus grande des deux. Déjà pris : c'est un besoin neuf. */
+export const quantiteAssociee = (lignes: LigneMaison[], produitId: string, quantite: number) =>
+  Math.max(quantite, lignes.find(l => l.product_id === produitId && !l.owned)?.totalQuantity ?? 0);
 
 export function listeMaison(e: Etat, recettes: Recipe[], produits: Product[]): LigneMaison[] {
   const lignes = new Map<string, LigneMaison>();
@@ -119,8 +134,9 @@ export function listeMaison(e: Etat, recettes: Recipe[], produits: Product[]): L
   }
   for (const extra of e.extras) {
     const key = `extra:${extra.id}`;
-    // Une ligne retirée n'absorbe rien : la note disparaîtrait avec elle.
-    const matches = [...lignes.values()].filter(l=>e.ligneQuantites[l.key]!==0&&normaliserNom(l.name)===normaliserNom(extra.name)&&l.unit===extra.unit&&!l.owned&&!e.lignePossedees[key]&&e.ligneQuantites[key]!==0);
+    // Une ligne retirée n'absorbe rien : la note disparaîtrait avec elle. Une ligne prise n'absorbe que
+    // les notes prises avec elle : une autre est un besoin neuf.
+    const matches = [...lignes.values()].filter(l=>e.ligneQuantites[l.key]!==0&&(e.lignePossedees[l.key]??l.owned)===!!e.lignePossedees[key]&&normaliserNom(l.name)===normaliserNom(extra.name)&&l.unit===extra.unit&&e.ligneQuantites[key]!==0);
     if (matches.length===1) {
       const l=matches[0]; l.totalQuantity=Math.max(l.totalQuantity,e.ligneQuantites[key]??extra.quantity);
       l.sources.push({type:'extra',label:extra.id.startsWith('siri-')?'Siri':'Noté',qty:extra.quantity}); (l.absorbees??=[]).push(key); continue;

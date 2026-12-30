@@ -48,8 +48,8 @@ export default function Liste({session=false}:{session?:boolean}){
  // La feuille Préciser se ferme d'elle-même quand elle n'a plus rien à montrer (récapitulatif compris).
  const vide=!acheter.length;
  // Tout retrait depuis la liste s'annule, comme ailleurs dans la session.
- const diminuer=(l:LigneMaison)=>{if(l.totalQuantity>1){w.modifierLigne(l.quantityKey??l.key,l.totalQuantity-1);return;}const avant=w.ligneQuantites[l.key];w.modifierLigne(l.key,0);annulation.proposer(`${l.name} retiré de ta liste`,()=>w.restaurerLigne(l.key,avant));};
- const posseder=(l:LigneMaison)=>{w.possederLigne(l.key,!l.owned);annulation.proposer(l.owned?`${l.name} remis à acheter`:`${l.name} : déjà chez moi`,()=>w.possederLigne(l.key,l.owned));};
+ const diminuer=(l:LigneMaison)=>{if(l.totalQuantity>1){w.modifierLigne(l.quantityKey??l.key,l.totalQuantity-1);return;}annulation.proposer(`${l.name} retiré de ta liste`,w.retirerLigne(l));};
+ const posseder=(l:LigneMaison)=>{annulation.proposer(l.owned?`${l.name} remis à acheter`:`${l.name} : déjà chez moi`,w.possederLigne(l,!l.owned));};
  // Seules les lignes qui ont une vraie photo figurent dans la frise du bilan.
  const vignettes=acheter.filter(l=>p.produits.find(x=>x.id===l.product_id)?.image_url||photoSecours(l.name)).slice(0,6);
  // Tout ce qui est noté à la main (manque ou extra) part par son nom.

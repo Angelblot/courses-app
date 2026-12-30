@@ -67,9 +67,9 @@ export function AjoutDirect({maison,undo,increment,rows=false}:{
     }
     if(matches.length===1&&matches[0].owned){
       const line=matches[0];
-      w.possederLigne(line.key,false);
+      const reprendre=w.possederLigne(line,false);
       w.redaterLigne(line.key);
-      undo.proposer(line.name+' remis à acheter',()=>w.possederLigne(line.key,true));
+      undo.proposer(line.name+' remis à acheter',reprendre);
       return;
     }
     if(matches.length){
