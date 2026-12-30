@@ -22,10 +22,10 @@ const nom=(...f)=>{const p=fiche(...f);return creerLibelles([p]).produit(p).nom;
 
 test('un produit porte son type, bien écrit',()=>{
   assert.equal(L.produit(deo).nom,'Déodorant');
-  assert.equal(L.produit(crepes).nom,'Crêpes chocolat');
+  assert.equal(L.produit(crepes).nom,'Crêpes fourrées chocolat');
   assert.equal(L.produit(cafe2).nom,'Café');
   assert.equal(L.produit(lait).nom,'Lait');
-  assert.equal(nom('Miel de fleurs 500g','miel','epicerie','Lune de Miel'),'Miel');
+  assert.equal(nom('Miel de fleurs 500g','miel','epicerie','Lune de Miel'),'Miel de fleurs');
   assert.equal(nom('Allume-feu naturel 48 cubes','allume-feu','maison'),'Allume-feu');
   assert.equal(nom('Pommes de terre à purée 2,5 kg','pomme de terre','fruits_legumes'),'Pommes de terre');
   assert.equal(nom('Œufs plein air x12','oeuf','charcuterie'),'Œufs');
@@ -35,7 +35,7 @@ test('un type qui ne veut rien dire laisse place à la fiche, sans marque ni con
   assert.equal(nom('Papier aluminium Albal 30 m','papier','maison','Albal'),'Papier aluminium');
   assert.equal(nom('12 x Tablettes lave-vaisselle tout en un - 40 lavages','tablettes','droguerie','Sun'),'Tablettes lave-vaisselle');
   assert.equal(nom('Sacs poubelle 50L à lien coulissant','sac','maison'),'Sacs poubelle');
-  assert.equal(nom('LIQUIDE VAISSELLE CITRON 1,5 L','liquide','droguerie'),'Liquide vaisselle');
+  assert.equal(nom('LIQUIDE VAISSELLE CITRON 1,5 L','liquide','droguerie'),'Liquide vaisselle citron');
   // Tout retirer ne laisse jamais un nom vide.
   assert.equal(nom('Bic 4 pièces','pointe','maison','Bic'),'Bic');
   assert.equal(nom('6 x 1 L','voir','boissons'),'6 x 1 L');
@@ -45,21 +45,21 @@ test('un type qui ne veut rien dire laisse place à la fiche, sans marque ni con
   assert.equal(nom('Purée de pommes de terre 520g','pomme de terre','epicerie'),'Purée de pommes de terre');
 });
 test('un type trop large, ou cité comme un simple ingrédient, ne trompe pas sur le produit',()=>{
-  assert.equal(nom('Shampooing Nutrition 250 ml','gel douche','parfumerie'),'Shampoing');
+  assert.equal(nom('Shampooing Nutrition 250 ml','gel douche','parfumerie'),'Shampoing Nutrition');
   assert.equal(nom('Elsève Huile Extraordinaire','elseve','parfumerie','Elsève'),'Huile Extraordinaire');
   assert.equal(nom('Spaghetti n°5 500 g','pate','epicerie','Barilla'),'Spaghetti');
-  assert.equal(nom('Pâtes Penne Rigate 500g','pate','epicerie'),'Pâtes');
-  assert.equal(nom('Pâte feuilletée pur beurre 230g','pate','pls'),'Pâte feuilletée');
+  assert.equal(nom('Pâtes Penne Rigate 500g','pate','epicerie'),'Pâtes Penne Rigate');
+  assert.equal(nom('Pâte feuilletée pur beurre 230g','pate','pls'),'Pâte feuilletée pur beurre');
   assert.equal(nom('Pâté de campagne 180 g','pate','charcuterie'),'Pâté de campagne');
   assert.equal(nom("Thon à l'huile de tournesol 140 g",'huile','epicerie'),"Thon à l'huile de tournesol");
   // Le type déduit du nom attrape parfois un bout de mot : « bœuf » contient « œuf », « croquette » contient « roquette ».
-  assert.equal(nom('Steaks hachés pur boeuf x2','oeuf','pls'),'Steaks hachés');
+  assert.equal(nom('Steaks hachés pur boeuf x2','oeuf','pls'),'Steaks hachés pur boeuf');
   assert.equal(nom('Croquettes pour chat au saumon 3kg','salade','autre'),'Croquettes pour chat au saumon');
   assert.equal(nom('Lessive capsules fraîcheur','cafe','droguerie'),'Lessive capsules fraîcheur');
   // Déduit de la catégorie, il en sait plus que le nom.
   assert.equal(nom('Menthe Verte 75 cl','sirop','boissons'),'Sirop menthe verte');
-  assert.equal(nom('Chips saveur poulet rôti 135 g','poulet','epicerie'),'Chips');
-  assert.equal(nom('Brosses à dents souples x3','brosses','parfumerie'),'Brosses à dents');
+  assert.equal(nom('Chips saveur poulet rôti 135 g','poulet','epicerie'),'Chips saveur poulet rôti');
+  assert.equal(nom('Brosses à dents souples x3','brosses','parfumerie'),'Brosses à dents souples');
   assert.equal(nom('Lait de coco 40 cl','lait','epicerie'),'Lait de coco');
 });
 /** Les fiches qui finissent sur la même ligne que la première. */
@@ -80,8 +80,7 @@ test('le type cité après un autre produit ne le désigne pas',()=>{
   assert.deepEqual(reunies(['Glace vanille','surgeles'],['Thé glacé pêche','boissons']),[]);
   assert.deepEqual(reunies(['Sucre','epicerie'],['Lait concentré sucré','epicerie']),[]);
   assert.deepEqual(reunies(['Riz basmati','epicerie'],['Vinaigre de riz','epicerie'],['Nouilles de riz','epicerie'],['Lait de riz','epicerie']),[]);
-  // Une découpe ou un contenant devant le type ne change pas le besoin.
-  assert.deepEqual(reunies(['Poulet fermier 1kg','pls'],['Filets de poulet x2','pls'],['Cuisses de poulet','pls'],['Bouillon de poulet','epicerie'],['Nuggets de poulet','surgeles']),['Filets de poulet x2','Cuisses de poulet']);
+  assert.deepEqual(reunies(['Poulet fermier 1kg','pls'],['Filets de poulet x2','pls'],['Cuisses de poulet','pls'],['Bouillon de poulet','epicerie'],['Nuggets de poulet','surgeles']),[]);
   assert.deepEqual(reunies(['Œufs x6','charcuterie'],["Blancs d'œufs 50cl",'charcuterie']),[]);
 });
 test('un complément ou un adjectif qui change le besoin garde sa ligne',()=>{
@@ -96,8 +95,7 @@ test('un complément ou un adjectif qui change le besoin garde sa ligne',()=>{
   assert.deepEqual(reunies(['Lingettes x20','droguerie'],['Lingettes bébé','parfumerie'],['Lingettes désinfectantes','droguerie']),[]);
   assert.equal(nom('Lait demi-écrémé en poudre 300g','lait','epicerie'),'Lait en poudre');
   assert.equal(nom('Pains au chocolat x8','pain','epicerie'),'Pains au chocolat');
-  // Hors alimentaire, un parfum ne change rien.
-  assert.equal(nom("Déodorant à l'aloe vera",'deodorant','parfumerie'),'Déodorant');
+  assert.equal(nom("Déodorant à l'aloe vera",'deodorant','parfumerie'),"Déodorant à l'aloe vera");
 });
 test('d’autres réunions abusives trouvées en relecture',()=>{
   assert.deepEqual(reunies(['Yaourt nature x4','pls'],['Yaourt vanille','pls'],['Yaourt sans lactose','pls']),[]);
@@ -114,11 +112,38 @@ test('d’autres réunions abusives trouvées en relecture',()=>{
   assert.deepEqual(reunies(['Pain complet','epicerie'],['Pain hot dog','epicerie'],['Pain azyme','epicerie'],['Pain perdu','epicerie']),[]);
   assert.deepEqual(reunies(['Poulet entier','pls'],['Poulet curry','pls'],['Poulet basquaise','pls']),[]);
   assert.deepEqual(reunies(['Lait entier','pls'],['Lait maternisé','parfumerie']),[]);
-  assert.equal(nom('Gel douche vanille','gel douche','parfumerie'),'Gel douche');
+  assert.equal(nom('Gel douche vanille','gel douche','parfumerie'),'Gel douche vanille');
+  assert.deepEqual(reunies(['Fromage blanc','pls'],['Fromage blanc aux fruits','pls'],['Fromage','pls']),[]);
+});
+test('un mot inconnu après le type garde sa ligne, qu’il soit en majuscule ou non',()=>{
+  for(const [type,rayon,...mots] of [['Café','epicerie','zorglub','Zorglub','ZORGLUB','liégeois'],['Poulet','pls','flixou','tikka massala'],['Pain','epicerie','brimbelé','viennois'],
+    ['Lait','pls','quazou'],['Jambon','charcuterie','Parme','vrindu'],['Bière','boissons','IPA','plomique'],['Shampoing','parfumerie','antipoux','grobule'],
+    ['Lingettes','droguerie','sol','tarvines'],['Piles','maison','auditives','snorf'],['Huile','epicerie','sésame','de glubine'],['Jus','boissons','ananas'],['Sirop','boissons','agave'],['Couches','parfumerie','adultes']])
+    assert.deepEqual(reunies([type,rayon],...mots.map(m=>[`${type} ${m}`,rayon])),[],type);
+  assert.equal(nom('Café zorglub 250g','cafe','epicerie'),'Café zorglub');
+  // La marque est connue par la fiche ; sans elle, le mot reste.
+  assert.equal(nom('Café Zorglub 250g','cafe','epicerie','Zorglub'),'Café');
+  assert.equal(nom('Poulet tikka massala épicé doux 300g','poulet','pls'),'Poulet tikka massala');
+  assert.equal(nom('Biscuits fourrés chocolat sans gluten','biscuit','epicerie'),'Biscuits fourrés chocolat sans gluten');
+  assert.equal(nom('Couches taille 4 x30','couches','parfumerie'),'Couches taille 4');
+});
+test('chaque découpe garde sa ligne',()=>{
+  assert.deepEqual(reunies(['Poulet','pls'],['Filets de poulet x2','pls'],['Cuisses de poulet','pls'],['Aiguillettes de poulet','pls']),[]);
+  assert.equal(nom('Filets de poulet x2','poulet','pls'),'Filets de poulet');
+});
+test('les variétés neutres restent réunies',()=>{
+  for(const [simple,...autres] of [
+    [['Café','epicerie'],['Café moulu 250g','epicerie'],['Café en grains','epicerie'],['Dosettes de café x36','epicerie'],['Capsules espresso x10','epicerie']],
+    [['Lait','pls'],['Lait entier 1L','pls'],['Lait demi-écrémé UHT','pls'],['LAIT DEMI ECREME','pls'],['Lait bio','pls']],
+    [['Riz','epicerie'],['Riz basmati 1kg','epicerie'],['Riz long grain','epicerie']],
+    [['Beurre','pls'],['Beurre doux','pls'],['Beurre demi-sel','pls']],
+    [['Déodorant','parfumerie'],['Déodorant bille','parfumerie'],['Déodorant spray anti-transpirant 48h','parfumerie']],
+    [['Essuie-tout','droguerie'],['Essuie-tout triple épaisseur x6','droguerie']]])
+    assert.deepEqual(reunies(simple,...autres),autres.map(a=>a[0]));
 });
 test('fromages, vins, huiles de cuisine et piles restent réunis',()=>{
   assert.equal(reunies(['Fromage de chèvre','pls'],['Fromage à raclette','pls']).length,1);
-  assert.equal(reunies(['Vin rouge Bordeaux','boissons'],['Vin blanc Chardonnay','boissons'],['Vin sans alcool','boissons']).length,1);
+  assert.deepEqual(reunies(['Vin rouge Bordeaux','boissons'],['Vin blanc Chardonnay','boissons'],['Vin sans alcool','boissons']),['Vin blanc Chardonnay']);
   assert.equal(reunies(['Huile de tournesol','epicerie'],['Huile de colza','epicerie'],["Huile d'olive",'epicerie']).length,1);
   assert.equal(reunies(['Piles LR6','maison'],['Piles LR03','maison']).length,1);
 });
@@ -138,6 +163,8 @@ test('le rayon d’une note vient du catalogue, puis des mots courants',()=>{
   const mais=['epicerie','surgeles','surgeles'].map(r=>fiche('Quinoa','quinoa',r));
   assert.equal(creerLibelles(mais).note('quinoa').rayon,'surgeles');
   assert.equal(creerLibelles(mais.toReversed()).note('quinoa').rayon,'surgeles');
+  // Un pâté ne dit rien du rayon des pâtes.
+  assert.equal(creerLibelles([fiche('Pâté de campagne','pate','charcuterie')]).note('pâtes').rayon,'epicerie');
   // Une sauce n'est pas rangée avec les tomates.
   const tomates=fiche('Tomates grappe','tomate','fruits_legumes');
   assert.equal(creerLibelles([tomates]).note('sauce tomate').rayon,'epicerie');
@@ -231,6 +258,8 @@ test('l’icône suit le premier mot reconnu, sinon le rayon',()=>{
   assert.equal(iconeDe('Brosse WC','maison'),'menage');
   assert.equal(iconeDe('Brosse à cheveux','parfumerie'),'savon');
   assert.equal(iconeDe('Lingettes bébé','parfumerie'),'bebe');
+  assert.equal(iconeDe("Sardines à l'huile d'olive",'epicerie'),'bocal');
+  assert.equal(iconeDe('Capsules Nespresso','epicerie'),'cafe');
   // Un gel au citron ne se range pas avec les agrumes.
   assert.equal(iconeDe('Gel WC citron','droguerie'),SECOURS.droguerie);
 });

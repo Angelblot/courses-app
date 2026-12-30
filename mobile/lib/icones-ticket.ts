@@ -37,7 +37,7 @@ export const ICONES_DES_MOTS: Partial<Record<NomIcone, readonly [CleRayon, strin
   soupe: ['epicerie', 'soupe, veloute, bouillon'],
   plat: ['charcuterie', 'plat, plat cuisine, quiche, houmous, taboule, sandwich, hachi parmentier'],
   miel: ['epicerie', 'miel'],
-  bocal: ['epicerie', 'conserve, sauce, sauce tomate, sauce soja, concentre de tomate, puree de tomate, pulpe de tomate, coulis de tomate, tomate pelee, tomate sechee, moutarde, ketchup, mayonnaise, condiment, pesto, cornichon, olive, capre, confiture, gelee, compote, pate a tartiner, beurre de cacahuete, puree, puree de pomme de terre, thon, sardine, maquereau, anchois, lentille, pois chiches, haricot rouge, haricot blanc, maïs, lait de coco, creme de coco, creme de marron, aide culinaire'],
+  bocal: ['epicerie', 'conserve, sauce, sauce tomate, sauce soja, concentre de tomate, puree de tomate, pulpe de tomate, coulis de tomate, tomate pelee, tomate sechee, moutarde, ketchup, mayonnaise, condiment, pesto, cornichon, olive, capre, confiture, gelee, compote, pate a tartiner, beurre de cacahuete, puree, puree de pomme de terre, thon, sardine, maquereau, anchois, lentille, pois chiches, haricot rouge, haricot blanc, maïs, lait de coco, creme de coco, creme de marron, aide culinaire, a l huile, a l huile d olive'],
   epices: ['epicerie', 'epice, sel, poivre, curry, paprika, cumin, curcuma, cannelle, muscade, origan, herbe de provence'],
   huile: ['epicerie', 'huile, huile d olive, vinaigre, vinaigrette'],
   sucre: ['epicerie', 'sucre, sucre vanille, edulcorant'],
@@ -48,7 +48,7 @@ export const ICONES_DES_MOTS: Partial<Record<NomIcone, readonly [CleRayon, strin
   aperitif: ['epicerie', 'aperitif, chip, cracker, bretzel, pop corn, popcorn, tuc'],
   noix: ['epicerie', 'noix, noisette, amande, pistache, cacahuete, cajou, graine, pignon, fruit sec'],
 
-  cafe: ['epicerie', 'cafe, dosette, capsule de cafe, expresso, espresso, filtre a cafe, chicoree'],
+  cafe: ['epicerie', 'cafe, dosette, capsule de cafe, expresso, espresso, filtre a cafe, chicoree, nespresso, nescafe, senseo, cappuccino'],
   the: ['epicerie', 'the, tisane, infusion, rooibos'],
   eau: ['boissons', 'eau, eau minerale, eau gazeuse'],
   soda: ['boissons', 'soda, coca, cola, limonade, boisson, tonic, the glace, boisson gazeuse'],

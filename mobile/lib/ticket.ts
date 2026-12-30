@@ -22,122 +22,68 @@ const EXCLUS = new Set([...`
   filet pave cuisse escalope tranches plat haricots fruits legumes graines nettoyant concentre brosse
   pate charcuterie condiment aperitif briquet sac lardon`.trim().split(/\s+/), 'gel douche', 'fromage rape', 'recharge gaz'].map(racine));
 
-/** Pour un type, les mots de la fiche qui disent mieux le produit, écrits comme on les affiche. */
-const PRECISIONS = new Map(Object.entries({
-  pate: ['Pâtes', 'Spaghetti', 'Penne', 'Coquillettes', 'Tagliatelles', 'Macaroni', 'Fusilli', 'Farfalle', 'Gnocchi', 'Ravioles', 'Tortellini',
-    'Pâte feuilletée', 'Pâte brisée', 'Pâte sablée', 'Pâte à pizza', 'Pâte à tartiner', 'Muffins'],
-  'gel douche': ['Gel douche', 'Après-shampoing', 'Shampoing', 'Savon noir', 'Savon'],
-  condiment: ['Ketchup', 'Mayonnaise'],
-  charcuterie: ['Chorizo', 'Saucisson', 'Saucisses', 'Rosette', 'Coppa', 'Pancetta'],
-  aperitif: ['Chips', 'Cacahuètes'],
-  lardon: ['Lardons', 'Bacon'],
-  sac: ['Sacs poubelle', 'Sacs congélation'],
-  brosse: ['Brosses à dents'],
-  liquide: ['Liquide vaisselle', 'Liquide de rinçage'],
-  tablettes: ['Tablettes lave-vaisselle'],
-  haricots: ['Haricots verts', 'Haricots rouges', 'Haricots blancs'],
-  minerale: ['Eau minérale'],
-  source: ['Eau de source'],
-  steak: ['Steaks hachés'],
-  gazeuse: ['Eau gazeuse'],
-  javel: ['Gel WC', 'Eau de javel'],
-  'fromage rape': ['Fromage râpé', 'Emmental râpé', 'Gruyère râpé', 'Comté', 'Emmental', 'Gruyère'],
-  fromage: ['Fromage blanc', 'Feta', 'Cheddar', 'Gorgonzola'],
-  yaourt: ['Fromage blanc', 'Petits suisses', 'Skyr'],
-  'creme liquide': ['Crème fraîche'],
-  oignon: ['Échalotes', 'Cébettes'],
-  tomate: ['Sauce tomate', 'Concentré de tomate', 'Purée de tomate', 'Pulpe de tomate', 'Coulis de tomate', 'Jus de tomate',
-    'Tomates pelées', 'Tomates séchées', 'Tomates cerises'],
-  lait: ['Lait de coco', "Lait d'amande", "Lait d'avoine", 'Lait infantile', 'Lait corporel'],
-  beurre: ['Beurre de cacahuète'],
-  huile: ["Huile d'olive"],
-  pain: ['Pain de mie', 'Baguette', "Pain d'épices"],
-  riz: ['Riz au lait', 'Galettes de riz'],
-  pomme: ['Compote'],
-  sucre: ['Sucre vanillé', 'Sauce soja'],
-  vin: ['Vinaigre blanc'],
-  cafe: ['Filtres à café'],
-  salade: ['Roquette', 'Mâche'],
-}).map(([type, noms]) => [racine(type), noms]));
+const singulier = (m: string) => m.length > 3 ? m.replace(/[sx]$/, '') : m;
+const liste = (s: string) => new Set(s.trim().split(/\s+/).map(singulier));
+// « Shampooing » et « shampoing » sont le même mot.
+const forme = (s: string) => phraseSiri(s).replace(/shampooing/g, 'shampoing').split(' ').map(singulier).join(' ');
 
 /**
- * Un produit ne prend le nom de son type que si rien, dans sa fiche, n'annonce un autre
- * besoin : dans le doute, deux lignes plutôt qu'une, car un produit caché ne s'achète pas.
+ * Dans le doute, deux lignes plutôt qu'une, car un produit caché ne s'achète pas : tout mot de la
+ * fiche reste dans le nom, sauf ces variétés qui ne changent pas le besoin. Partout, puis par type.
  */
-const liste = (s: string) => new Set(s.trim().split(/\s+/).map(m => singulier(m)));
-const singulier = (m: string) => m.length > 3 ? m.replace(/[sx]$/, '') : m;
-/** Ce qui peut précéder le type sans être le produit : « capsules de café », « filets de poulet ». */
-const CONTENANTS = liste('capsule dosette sachet tranche botte barquette bouteille brique paquet pot boite lot pack bio de d du des');
-const DECOUPES = liste('filet cuisse blanc escalope pave aiguillette emince haut pilon dos');
-/** Un de ces mots change ce qu'on achète, à la différence d'une marque ou d'une variété. */
-const CHANGENT = liste(`
-  gazeuse petillante bebe enfant junior infantile croissance desinfectant desinfectante demaquillant demaquillante nettoyant nettoyante
-  homme femme wc vaisselle antipelliculaire laine rechargeable jetable reutilisable plantain mimosa guacamole grelot vichy ribot fermente stevia
-  burger pita naan bagnat grille grillee toaste surprise dauphine duchesse rissolee sautee piemontaise composee cesar nicoise macedoine
-  concentre concassee pelee sechee confit confite farci farcie marine marinee pane panee fume fumee roti rotie cru crue cuit cuite rape rapee frit frite
-  soluble instantane decafeine glace roux morceau gelifiant souffle cantonais gluant balsamique regenerant sec seche surgele
-  vegetal vegetale vegetarien vegan tortilla aperitif patissier dessert cuisine menager menagere culotte bouton humide magique metallique
-  liquide light zero dur brouille hot azyme perdu micro curry basquaise persille maternise clarifie`);
-/** Un goût fait un autre aliment ; hors alimentaire, ce n'est qu'un parfum. */
-const GOUTS = liste('chocolat chocolate vanille fraise framboise citron peche caramel cafe menthe pistache noisette amande coco soja avoine miel');
-const COULEURS = liste('blanc blanche noir noire rouge rose vert verte jaune blond blonde brun brune ambree corail');
-/** Après « de », « à », « en »… : une origine ou un emballage, pas un autre produit. */
-const NEUTRES = liste('dijon guerande paris camargue bretagne normandie france table ble fleur grain bouteille brique sachet tube spray stick vrac barquette puree four vapeur plein air poule plat fromage');
-/** Entre le type et son complément : « lait demi-écrémé en poudre ». */
-const DISCRETS = liste('demi ecreme entier uht frais fraiche bio doux sel nature complet extra fin fine pur moulu naturelle');
-const ARTICLES = new Set(['l', 'la', 'le', 'les']), PREPOSITIONS = new Set(['de', 'd', 'du', 'des', 'a', 'au', 'aux', 'en', 'pour']);
-const SANS = new Set(['gluten', 'lactose', 'alcool']), PARFUM = new Set(['saveur', 'gout', 'parfum', 'sans', 'avec', 'zero']);
-/** Réunis pour l'instant, quels que soient leur couleur, leur origine ou leur lait. */
+const NEUTRES = liste('bio nature naturel naturelle uht tout un');
+const VARIETES = new Map(Object.entries({
+  cafe: 'moulu grain dosette capsule arabica espresso expresso intense intensite lungo',
+  lait: 'demiecreme ecreme entier frais',
+  beurre: 'doux demisel',
+  riz: 'basmati long grain',
+  farine: 'ble',
+  sucre: 'poudre',
+  sel: 'fin',
+  huile: 'tournesol colza arachide friture',
+  oeuf: 'frais plein air poule elevee',
+  haricots: 'extra fin extrafin',
+  pile: 'alcaline lr6 lr03 aa aaa',
+  sac: 'lien coulissant',
+  deodorant: 'bille spray stick antitranspirant protection 24h 48h 72h alcool',
+  'pomme de terre': 'puree four vapeur',
+  'papier toilette': 'triple double epaisseur',
+  'essuie tout': 'triple double epaisseur decore',
+}).map(([type, mots]) => [forme(type), liste(mots)]));
+/** Réunis pour l'instant, quels que soient leur couleur, leur origine ou leur lait. Le fromage blanc est un autre produit. */
 const REUNIS = new Set(['fromage', 'vin']);
-const HUILES = liste('tournesol colza friture arachide pepin'), EN_POUDRE = new Set(['sucre', 'lessive']);
+/** Ce qui peut précéder le type sans être le produit : « capsules de café ». */
+const CONTENANTS = liste('capsule dosette sachet botte barquette bouteille brique paquet pot boite lot pack');
+/** Ces mots ne comptent pas seuls : ils suivent le sort du mot d'après. */
+const LIAISON = new Set('a au aux de du des d la le les l en et ou pour avec sans sur pur pure saveur gout parfum'.split(' '));
+/** Ce qu'un mot de la fiche dit, liaisons ôtées : « d'amande » donne « amande », « à » rien. */
+const contenu = (brut: string) => singulier(phraseSiri(brut).split(' ').filter(m => !LIAISON.has(m)).join(''));
+const chiffres = (brut: string) => /^\d+$/.test(phraseSiri(brut));
 
-/** Un mot comparable, et le rang du mot de la fiche dont il vient : « d'amande » en donne deux. */
-type Mot = { mot: string; brut: number };
-// « Shampooing » et « shampoing » sont le même mot.
-const plat = (s: string) => phraseSiri(s).replace(/shampooing/g, 'shampoing');
-const decouper = (bruts: string[]): Mot[] => bruts.flatMap((b, brut) => plat(b).split(' ').filter(Boolean).map(mot => ({ mot, brut })));
-
-/** Où commence `cherche` s'il est en tête, contenants et découpes passés ; sinon -1. */
-function enTete(cherche: string, mots: Mot[]): number {
-  const voulus = plat(cherche).split(' '), viande = ['poulet', 'viande', 'poisson'].includes(iconeConnue(cherche) ?? '');
-  // « Pâtes » et « pâte » sont deux produits.
-  const egal = (a: string, b?: string) => a === b || (cherche !== 'Pâtes' && b !== undefined && singulier(a) === singulier(b));
-  for (let i = 0; i < mots.length; i++) {
-    if (voulus.every((v, k) => egal(v, mots[i + k]?.mot))) return i;
-    const m = singulier(mots[i].mot);
-    if (!/^\d+$/.test(m) && !CONTENANTS.has(m) && !(viande && DECOUPES.has(m))) return -1;
+/** Début et fin du type s'il est en tête de la fiche, contenants passés. */
+function enTete(type: string, bruts: string[]): [number, number] | undefined {
+  const voulu = forme(type);
+  for (let i = 0; i < bruts.length; i++) {
+    for (let n = 1; n <= 4 && i + n <= bruts.length; n++) if (forme(bruts.slice(i, i + n).join(' ')) === voulu) return [i, i + n];
+    const c = contenu(bruts[i]);
+    if (c && !chiffres(bruts[i]) && !CONTENANTS.has(c) && !NEUTRES.has(c)) return undefined;
   }
-  return -1;
 }
 
-/** Les mots, après le type, qui en font un autre besoin : « en poudre », « au chocolat », « gazeuse ». Deux au plus, et « sans gluten » toujours. */
-function changement(type: string, suite: Mot[], mange: boolean): Mot[] {
-  const t = singulier(plat(type)), garde: Mot[][] = [];
-  const sans = mange ? suite.findIndex((x, i) => x.mot === 'sans' && SANS.has(suite[i + 1]?.mot)) : -1;
-  const fini = () => [...garde.slice(0, 2).flat(), ...(sans >= 0 ? suite.slice(sans, sans + 2) : [])];
-  let proche = true;
-  for (let j = 0; j < suite.length; j++) {
-    const m = singulier(suite[j].mot);
-    if (REUNIS.has(t) || j === sans || (sans >= 0 && j === sans + 1)) continue;
-    if (CHANGENT.has(m) || (mange && (GOUTS.has(m) || COULEURS.has(m)) && t !== 'poulet')) { garde.push([suite[j]]); continue; }
-    if (PARFUM.has(suite[j].mot)) break;
-    if (PREPOSITIONS.has(suite[j].mot)) {
-      let k = j + 1;
-      while (k < suite.length && ARTICLES.has(suite[k].mot)) k++;
-      const nom = suite[k] && singulier(suite[k].mot);
-      if (!nom) break;
-      const neutre = NEUTRES.has(nom) || (t === 'huile' && HUILES.has(nom)) || (nom === 'poudre' && EN_POUDRE.has(t))
-        // Une lessive « à la lavande » reste de la lessive.
-        || (!mange && ['a', 'au', 'aux'].includes(m));
-      if (!neutre && (proche || m === 'pour' || nom === 'poudre')) {
-        const debut = j;
-        if (['de', 'd'].includes(suite[k + 1]?.mot)) k = Math.min(k + 2, suite.length - 1);
-        garde.push(suite.slice(debut, k + 1));
-      }
-      j = k;
-    } else if (!DISCRETS.has(m) && !/^\d+$/.test(m)) proche = false;
+/** Les mots à garder après `tete` : trois en tout, sans couper un complément ni perdre un « sans gluten ». */
+function suite(tete: string[], reste: string[], type: string): string[] {
+  const varietes = VARIETES.get(forme(type)), garde: string[] = [];
+  const reuni = REUNIS.has(type) && !(type === 'fromage' && contenu(reste[0] ?? '') === 'blanc');
+  let compte = reuni ? 3 : tete.filter(contenu).length, attente: string[] = [];
+  for (const brut of reste) {
+    const c = contenu(brut);
+    if (!c || chiffres(brut)) { attente.push(brut); continue; }
+    if (!NEUTRES.has(c) && !varietes?.has(c) && (compte < 3 || attente.some(m => phraseSiri(m) === 'sans'))) { garde.push(...attente, brut); compte++; }
+    attente = [];
   }
-  return fini();
+  // « Couches taille 4 » : ce chiffre-là se lit avec le mot d'avant.
+  if (attente.length && contenu(garde[garde.length - 1] ?? '') === 'taille') garde.push(attente[0]);
+  return garde;
 }
 
 const majuscule = (s: string) => { const t = s.trim().replace(/\s+/g, ' '); return t.charAt(0).toLocaleUpperCase('fr') + t.slice(1); };
@@ -147,45 +93,37 @@ const borner = (s: string) => [...s].slice(0, 120).join('');
 const NOMBRE = String.raw`\d+(?:[.,]\d+)?`;
 const CONTENANCES = [
   String.raw`(?:lot|bo[iî]te|paquet|pack|sachet|carton)s?\s+de\s+\d+`,
-  String.raw`(?:x\s*)?${NOMBRE}(?:\s*[x×]\s*${NOMBRE})*\s*(?:kg|mg|g|gr|cl|ml|l|litres?|m|cm|mm|m²|%|°|pi[eè]ces?|pcs|unit[eé]s?|rouleaux|lavages?|doses?|dosettes?|capsules?|pastilles?|tablettes?|sachets?|feuilles?|tranches?|parts?|personnes?)`,
+  String.raw`(?:x\s*)?${NOMBRE}(?:\s*[x×]\s*${NOMBRE})*\s*(?:kg|mg|g|gr|cl|ml|l|litres?|m|cm|mm|m²|%|°|pi[eè]ces?|pcs|unit[eé]s?|rouleaux|lavages?|doses?|dosettes?|capsules?|pastilles?|tablettes?|sachets?|feuilles?|tranches?|parts?|personnes?|cubes?)`,
   String.raw`[x×]\s*\d+`, String.raw`\d+\s*[x×]`, String.raw`n°\s*\d+`, String.raw`\d+\s+en\s+\d+`,
 ].map(m => new RegExp(String.raw`(?<![\p{L}\d])${m}(?![\p{L}\d])`, 'giu'));
-// Un nom coupé ne finit pas sur « à » ni sur « de ».
-const LIAISON = new Set(['a', 'au', 'aux', 'de', 'du', 'des', 'd', 'la', 'le', 'les', 'l', 'en', 'et', 'pour', 'avec', 'sans', 'sur', 'tout', 'pur', 'pure', '']);
 
 const cleMot = (s: string) => phraseSiri(s).replace(/ /g, '');
 
 /** Les mots de la fiche, sans marque ni contenance. */
 function motsDeFiche({ name, brand }: Pick<Product, 'name' | 'brand'>): string[] {
-  const entier = CONTENANCES.reduce((s, r) => s.replace(r, ' '), name).split(/[\s,;:()/+®™]+/).filter(m => /[\p{L}\d]/u.test(m));
-  const suite = [...entier];
-  for (const marque of (brand ?? '').split(',').map(cleMot).filter(Boolean)) for (let i = 0; i < suite.length; i++)
+  const entier = CONTENANCES.reduce((s, r) => s.replace(r, ' '), name.replace(/(?<!\p{L})demi\s+(?=sel|[eé]cr[eé]m)/giu, 'demi-')).split(/[\s,;:()/+®™]+/).filter(m => /[\p{L}\d]/u.test(m));
+  const mots = [...entier];
+  for (const marque of (brand ?? '').split(',').map(cleMot).filter(Boolean)) for (let i = 0; i < mots.length; i++)
     // « L'Oréal Paris » : la fiche et la marque ne se découpent pas pareil, on compare sans les espaces.
-    for (let n = 1; i + n <= suite.length && n <= 5; n++)
-      if (cleMot(suite.slice(i, i + n).join(' ')) === marque) { suite.splice(i--, n); break; }
+    for (let n = 1; i + n <= mots.length && n <= 5; n++)
+      if (cleMot(mots.slice(i, i + n).join(' ')) === marque) { mots.splice(i--, n); break; }
   // « Coca-Cola zéro sucres » : la marque est ici le nom du produit.
-  return suite.length && !PARFUM.has(phraseSiri(suite[0])) ? suite : entier;
+  return mots.length && contenu(mots[0]) && contenu(mots[0]) !== 'zero' ? mots : entier;
 }
 
 const minuscules = (s: string) => s === s.toUpperCase() ? s.toLocaleLowerCase('fr') : s;
 
-function nomDeFiche(p: Product): string {
-  const mots = motsDeFiche(p);
-  // On coupe à « saveur » ou à « sans », sauf quand la suite change le besoin.
-  const parfum = mots.findIndex((m, i) => i > 0 && PARFUM.has(phraseSiri(m)) && phraseSiri(m) !== 'zero' && !SANS.has(phraseSiri(mots[i + 1] ?? '')));
-  let fin = Math.min(3, parfum > 0 ? parfum : mots.length);
-  // « Purée de pommes de terre », « sauce pour pâtes au pesto » : un complément va jusqu'au bout, à cinq mots près.
-  const lie = (i: number) => PREPOSITIONS.has(phraseSiri(mots[i] ?? '')) || ARTICLES.has(phraseSiri(mots[i] ?? ''));
-  if (phraseSiri(mots[fin] ?? '') === 'sans' && fin !== parfum) fin += 2;
-  while (fin < Math.min(5, mots.length) && fin !== parfum && (lie(fin - 1) || lie(fin))) fin++;
-  const court = mots.slice(0, fin);
-  while (court.length && (LIAISON.has(phraseSiri(court[court.length - 1])) || /^\d+$/.test(court[court.length - 1]))) court.pop();
-  return minuscules(court.join(' ') || p.name);
+function nomDeFiche(p: Product, type = ''): string {
+  const bruts = motsDeFiche(p), n = bruts.findIndex(m => contenu(m) && !chiffres(m)) + 1, tete = bruts.slice(0, n).filter(m => !chiffres(m));
+  return minuscules([...tete, ...suite(tete, n ? bruts.slice(n) : [], type)].join(' ') || p.name);
 }
 
 // Mêmes besoins, autres mots. Une clé est une `racine` : sans accents, ni espaces, ni pluriel final.
-const SYNONYMES: Record<string, string> = { eaumineralegazeuse: 'eaugazeuse', eaumineralepetillante: 'eaugazeuse', eaugazeusepetillante: 'eaugazeuse', eaupetillante: 'eaugazeuse', sopalin: 'essuietout', pommesdeterre: 'pommedeterre', shampooing: 'shampoing', papierhygienique: 'papiertoilette', pq: 'papiertoilette' };
-const cleDe = (nom: string) => { const r = racine(distinguerPate(nom, 'pate viande')); return SYNONYMES[r] ?? (r || nom.toLowerCase()); };
+const SYNONYMES: Record<string, string> = {
+  eaumineralegazeuse: 'eaugazeuse', eaumineralepetillante: 'eaugazeuse', eaugazeusepetillante: 'eaugazeuse', eaupetillante: 'eaugazeuse',
+  sopalin: 'essuietout', papierhygienique: 'papiertoilette', pq: 'papiertoilette',
+};
+const cleDe = (nom: string) => { const r = racine(forme(distinguerPate(nom, 'pate viande'))); return SYNONYMES[r] ?? (r || nom.toLowerCase()); };
 
 export function creerLibelles(produits: Product[]): Libelles {
   const parId = new Map(produits.map(p => [p.id, p])), parType = new Map<string, Product[]>(), faits = new Map<string, Libelle>();
@@ -197,29 +135,25 @@ export function creerLibelles(produits: Product[]): Libelles {
   /** Le nom d'après le type, ou rien si seule la fiche dit ce qu'est le produit. */
   const nomDuType = (p: Product, type: string, rayon: CleRayon): string | undefined => {
     // Des capsules de lessive ne sont pas du café.
-    if (!type || (iconeConnue(type) && !iconeConnue(type, rayon))) return undefined;
-    const bruts = motsDeFiche(p), mots = decouper(bruts);
-    const precis = PRECISIONS.get(racine(type))?.find(x => enTete(x, mots) >= 0), tete = precis ?? type, debut = enTete(tete, mots);
-    if (debut >= 0 && (precis || !EXCLUS.has(racine(type)))) {
-      const fin = debut + plat(tete).split(' ').length, autre = changement(precis && !REUNIS.has(type) ? precis : type, mots.slice(fin), mangeable(rayon));
-      if (!autre.length) return precis ?? ecrire(p, type);
-      const rangs = [...mots.slice(debut, fin), ...autre].map(m => m.brut);
-      return minuscules([...new Set(rangs)].map(i => bruts[i]).join(' '));
+    if (!type || EXCLUS.has(racine(type)) || (iconeConnue(type) && !iconeConnue(type, rayon))) return undefined;
+    const bruts = motsDeFiche(p), place = enTete(type, bruts);
+    if (place) {
+      const tete = bruts.slice(...place), garde = suite(tete, bruts.slice(place[1]), type);
+      return garde.length ? minuscules([...tete, ...garde].join(' ')) : ecrire(p, type);
     }
-    if (debut >= 0 || EXCLUS.has(racine(type)) || enTete(type, mots) >= 0) return undefined;
-    // Le type n'est pas en tête. S'il vient du nom, il y désigne un ingrédient ou un bout de mot (« bœuf » contient
-    // « œuf ») ; « Nescafé » et « capsules » sont les seuls à dire autrement leur produit.
-    if (type === 'cafe') return [undefined, 'cafe'].includes(iconeConnue(bruts.join(' '))) ? 'Café' : undefined;
+    // « Capsules espresso » : rien d'autre que des variétés du type.
+    if (bruts.every(m => !contenu(m) || chiffres(m) || NEUTRES.has(contenu(m)) || VARIETES.get(forme(type))?.has(contenu(m)))) return ecrire(p, type);
+    // Tiré du nom sans y être en tête, le type y désigne un ingrédient ou un bout de mot (« bœuf » contient « œuf »).
     if (phraseSiri(normalizeProductType(p.name) ?? '') === type) return undefined;
     // Sinon il vient de la catégorie ou d'un choix, et en sait plus que le nom : « Menthe verte » est un sirop.
-    if (['sirop', 'jus'].includes(type)) return `${type} ${nomDeFiche(p).toLocaleLowerCase('fr')}`;
-    return ['fromage', 'vin', 'biere'].includes(type) && iconeConnue(p.name) === undefined ? ecrire(p, type) : undefined;
+    if (['sirop', 'jus', 'biere'].includes(type)) return `${ecrire(p, type)} ${nomDeFiche(p).toLocaleLowerCase('fr')}`;
+    return REUNIS.has(type) && iconeConnue(p.name) === undefined ? ecrire(p, type) : undefined;
   };
   const produit = (p: Product): Libelle => {
     const fait = faits.get(p.id);
     if (fait && parId.get(p.id) === p) return fait;
     const rayon = rayonDepuisLibelle(p.category), duType = nomDuType(p, typeDe(p), rayon);
-    const nom = borner(majuscule(duType ?? nomDeFiche(p)).replace(/^oeuf/i, 'Œuf'));
+    const nom = borner(majuscule(duType ?? nomDeFiche(p, EXCLUS.has(racine(typeDe(p))) ? typeDe(p) : '')).replace(/^oeuf/i, 'Œuf').replace(/shampooing/i, m => m[0] + 'hampoing'));
     const libelle = { nom, rayon, icone: iconeConnue(nom, rayon) ?? (duType ? iconeConnue(typeDe(p), rayon) : undefined) ?? iconeDe(p.name, rayon) };
     if (parId.get(p.id) === p) faits.set(p.id, libelle);
     return libelle;
@@ -234,12 +168,11 @@ export function creerLibelles(produits: Product[]): Libelles {
     }
     return new Map([...comptes].map(([c, n]) => [c, [...n].sort((a, b) => b[1] - a[1])[0][0]]));
   };
-  const rayonParCle = compter(p => [cleDe(typeDe(p)), cleDe(produit(p).nom)]), rayonParType = compter(p => [typeDe(p)]);
+  const rayonParCle = compter(p => [cleDe(produit(p).nom), ...(EXCLUS.has(racine(typeDe(p))) ? [] : [cleDe(typeDe(p))])]), rayonParType = compter(p => [typeDe(p)]);
   const rayonNote = (texte: string): CleRayon => {
-    const type = phraseSiri(normalizeProductType(texte) ?? ''), mots = decouper(texte.split(/\s+/)), debut = type ? enTete(type, mots) : -1;
+    const type = phraseSiri(normalizeProductType(texte) ?? ''), bruts = texte.split(/\s+/), place = type && !EXCLUS.has(racine(type)) ? enTete(type, bruts) : undefined;
     // « Sauce tomate » n'est pas une tomate, ni « lait en poudre » du lait : leur rayon ne se déduit pas du type.
-    const simple = debut >= 0 && !EXCLUS.has(racine(type)) && !PRECISIONS.get(racine(type))?.some(x => enTete(x, mots) >= 0)
-      && !changement(type, mots.slice(debut + type.split(' ').length), true).length;
+    const simple = place && !suite(bruts.slice(...place), bruts.slice(place[1]), type).length;
     return rayonParCle.get(cleDe(texte)) ?? (simple ? rayonParType.get(type) : undefined) ?? rayonCourant(texte);
   };
   const libelleNote = (texte: string, connu: CleRayon = 'autre'): Libelle => {
