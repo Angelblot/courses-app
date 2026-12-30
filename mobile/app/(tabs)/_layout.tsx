@@ -1,16 +1,16 @@
-import {Navigation,TabletRail} from '../../components/Navigation';
+import {annonceOnglet,destinations,Navigation,TabletRail} from '../../components/Navigation';
 import {PaneBackground} from '../../components/design/PaneBackground';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BottomTabBar } from 'expo-router/js-tabs';
 import { bookMenu, portraitMenu } from '../../lib/duo';
 import { View, useWindowDimensions } from 'react-native';
 import { router, Tabs, usePathname } from 'expo-router';
-import { Feather } from '@expo/vector-icons';
+import { Icone } from '../../components/design/Icone';
 import { BandeauSuivi } from '../../components/BandeauSuivi';
 import { colors } from '../../lib/theme';
 
 /**
- * Les quatre onglets. Tout écran ouvert depuis l'un d'eux (Mes
+ * Les trois onglets. Tout écran ouvert depuis l'un d'eux (Mes
  * produits, une commande, l'assistant…) vit dans la pile racine, au-dessus :
  * revenir en arrière y ramène à l'écran précédent, pas au premier onglet.
  */
@@ -30,7 +30,7 @@ export default function TabsLayout() {
         <>
           <View style={{backgroundColor:colors.bg,paddingLeft:insets.left,paddingRight:insets.right,
             paddingBottom:path==="/recettes"&&menu&&width>height?0:menu||tablet?insets.bottom:0}}>
-            {(['/ma-liste','/recettes','/drive','/cuisine','/compte'].includes(path)||path.endsWith('/modifier'))&&<PaneBackground/>}
+            {(['/ma-liste','/recettes','/drive','/compte'].includes(path)||path.endsWith('/modifier'))&&<PaneBackground/>}
             {path!=='/drive'&&<BandeauSuivi masquerSucces/>}
             {!menu&&!tablet&&<BottomTabBar {...props} insets={{...props.insets,left:0,right:0}}/>}
           </View>
@@ -60,10 +60,9 @@ export default function TabsLayout() {
         boxShadow: '0 4px 16px rgba(38,51,32,0.12)',
       },
     }}>
-    <Tabs.Screen name="ma-liste" options={{title:"Liste",tabBarIcon:({color,size})=><Feather name="check-square" color={color} size={size}/>}}/>
-    <Tabs.Screen name="recettes" options={{title:"Recettes",tabBarIcon:({color,size})=><Feather name="book-open" color={color} size={size}/>}}/>
-    <Tabs.Screen name="drive" options={{title:"Drive",tabBarIcon:({color,size})=><Feather name="shopping-bag" color={color} size={size}/>}}/>
-    <Tabs.Screen name="cuisine" options={{title:"Cuisine",tabBarIcon:({color,size})=><Feather name="home" color={color} size={size}/>}}/>
+    {destinations.map(([name,title,icone])=><Tabs.Screen key={name} name={name} options={{title,
+      tabBarAccessibilityLabel:annonceOnglet(name),tabBarIcon:({color,size})=><Icone nom={icone} color={String(color)} size={size}/>}}/>)}
+    <Tabs.Screen name="cuisine" options={{href:null}}/>
     <Tabs.Screen name="index" options={{href:null}}/>
     <Tabs.Screen name="accueil" options={{href:null}}/>
     <Tabs.Screen name="compte" options={{href:null}}/>

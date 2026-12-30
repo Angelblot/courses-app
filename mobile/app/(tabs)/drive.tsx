@@ -1,5 +1,7 @@
 import {PaneBackground} from '../../components/design/PaneBackground';
 import {ds,useLayout,Notice,Section,Stepper,IconButton} from '../../components/design';
+import {EnvoiSheet} from '../../components/EnvoiSheet';
+import {ReglerSheet} from '../../components/ReglerSheet';
 import {EtatExtension} from '../../components/EtatExtension';
 import {useExtension} from '../../stores/extension';
 import {useLayoutEffect,useRef,useState} from 'react';
@@ -9,16 +11,18 @@ import {SafeAreaView} from 'react-native-safe-area-context';
 import {router} from 'expo-router';
 import {useMaison} from '../../contexts/useMaison';
 import {useWizard} from '../../contexts/WizardContext';
-import {Action,Photo,ui} from '../../components/MaisonUI';
+import {Action,Photo,ui,useAnnulation} from '../../components/MaisonUI';
 import {Coche} from '../../components/Coche';
 import {colors} from '../../lib/theme';
 import {PaneBar,PaneScroll} from '../../components/design/PaneScroll';
 import {shops,compare,empreintePaiement,received,invoiceDates,type Shop,type Order} from '../../lib/drive';
+import {pointsAPreciser} from '../../lib/session-courses';
 import {construireItems,separerAilleurs} from '../../lib/consolidation';
 import {envoiExiste,envoyerListe} from '../../lib/cart-jobs';
 import {nouvelIdEnvoi} from '../../lib/id-envoi';
 import {libelleDrive,libelleEtat,resume,etapesEnvoi} from '../../lib/suivi-libelles';
 import {useDerniersPrix} from '../../stores/historique';
+import {preparerRecherches} from '../../stores/recherches-drive';
 import {useSuiviTravail,useTravailActif} from '../../stores/suivi';
 
 export default function Drive(){
@@ -35,6 +39,8 @@ function Screen(){
   const [chosen,setShop]=useState<Shop>();
   const shop=chosen??shops.find(k=>k===w.drives[0]);
   const [busy,setBusy]=useState(false),[error,setError]=useState('');
+  const [regler,setRegler]=useState(false),[verifier,setVerifier]=useState(false);
+  const undo=useAnnulation();
   const lock=useRef(false);
   const active=w.activeList??'main',order=w.order;
   const {travail,chargement}=useSuiviTravail(order?.id??null);
@@ -42,6 +48,9 @@ function Screen(){
   const job=travail?.id===order?.id?travail:null;
   const eligible=separerAilleurs(acheter,p.produits).drive.filter(l=>!l.aPreciser&&l.product_id&&p.produits.some(x=>x.id===l.product_id));
   const excluded=acheter.filter(l=>!eligible.includes(l));
+  // Les mêmes points que le bilan, dans la même feuille.
+  const {manques,doublons,ingredients,noms}=pointsAPreciser(w,acheter,p.produits.map(x=>x.id));
+  const points=manques.length+doublons.length+ingredients.length;
   const selected=eligible.filter(l=>!skip.includes(l.key));
   const offers=compare(selected,parDrive);
   const missing=selected.filter(l=>shops.some(k=>!parDrive[k]?.has(l.product_id!)));
@@ -113,8 +122,8 @@ function Screen(){
       <Text style={ds.detail}>Consulter le suivi avant un nouvel envoi →</Text>
     </Pressable>}
     {!order&&<>
-      <Section title={selected.length+' sur '+eligible.length+' pour le drive'} action={eligible.length>0&&<IconButton icon={skip.length?'square':'check-square'} label={skip.length?'Tout sélectionner':'Tout désélectionner'} onPress={()=>setSkip(skip.length?[]:eligible.map(l=>l.key))}/>}/>
-      {w.envoiEnDoute&&<Action secondary onPress={()=>router.push('/liste')}>Vérifier le dernier envoi</Action>}
+      <Section title={selected.length+' sur '+eligible.length+' pour le drive'} action={eligible.length>0&&<IconButton signe={skip.length?'case':'casecochee'} label={skip.length?'Tout sélectionner':'Tout désélectionner'} onPress={()=>setSkip(skip.length?[]:eligible.map(l=>l.key))}/>}/>
+      {w.envoiEnDoute&&<Action secondary onPress={()=>setVerifier(true)}>Vérifier le dernier envoi</Action>}
       {!!(erreur||stale)&&<Text style={ui.error}>{erreur||'Une recette manque. Vérifie ta liste.'}</Text>}
       {!!excluded.length&&<Notice warning title="Restent sur ta liste" detail={excluded.map(l=>l.name+' · '+(!l.product_id?'à associer':l.aPreciser?'quantité à préciser':!p.produits.some(x=>x.id===l.product_id)?'fiche indisponible':'hors drive')).join('\n')}/>}
       {!acheter.length&&<Action onPress={()=>router.navigate('/ma-liste')}>Compléter ma liste</Action>}
@@ -127,7 +136,9 @@ function Screen(){
         </Pressable>
         <Stepper label={l.name} value={l.totalQuantity} max={999} onChange={n=>w.modifierLigne(l.quantityKey??l.key,n)}/>
       </View>)}
-      {!!acheter.length&&<Action secondary onPress={()=>router.push('/liste')}>Préciser les produits</Action>}
+      {/* La feuille règle les noms, doublons et ingrédients ; un conditionnement ou une note gardée se règle sur sa ligne. */}
+      {points>0?<Action secondary disabled={loading||!!erreur} onPress={()=>{setRegler(true);if(noms.length)void preparerRecherches(noms);}}>Préciser les produits</Action>
+        :excluded.length>0&&<Action secondary onPress={()=>router.navigate('/ma-liste')}>Préciser dans ma liste</Action>}
     </>}
   </>;
   const follow=order?<View style={s.card}>
@@ -171,8 +182,9 @@ function Screen(){
     <Text style={[ui.productName,{flex:1}]}>{item.name}</Text><Text style={ui.link}>× {item.quantity}</Text>
   </View>);
   const actions=<>{follow}{comparison}{!!error&&<Text style={ui.error}>{error}</Text>}</>;
-  return <SafeAreaView edges={['top','left','right']} style={[ui.screen,{flexDirection:'row'}]}>
+  return <SafeAreaView edges={['top','left','right']} style={ui.screen}>
     <PaneBackground/>
+    <View style={{flex:1,flexDirection:'row'}}>
     <PaneScroll style={primary}>
       {basket}{!panes&&actions}{snapshot}{!panes&&submit}
     </PaneScroll>
@@ -180,6 +192,10 @@ function Screen(){
       <PaneScroll>{actions}{!order&&!selected.length&&<Notice title={eligible.length?'Choisir mon drive':acheter.length?'Aucune référence prête':'Ta liste est vide'} detail={eligible.length?'Sélectionne des articles à gauche pour comparer les drives.':acheter.length?'Associe un produit disponible en drive à chaque note à envoyer. Les autres achats restent dans ta liste.':'Ajoute un produit ou une recette pour préparer ton panier.'}/>}</PaneScroll>
       <PaneBar>{submit}</PaneBar>
     </View>}
+    </View>
+    {undo.toastPied}
+    <ReglerSheet visible={regler} onFermer={()=>setRegler(false)} manques={manques} doublons={doublons} ingredients={ingredients} products={p.produits} onRetrait={undo.proposer} toast={undo.toastPied}/>
+    <EnvoiSheet visible={verifier} onFermer={()=>setVerifier(false)}/>
   </SafeAreaView>;
 }
 

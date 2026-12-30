@@ -47,7 +47,7 @@ export function Head({title,back=false,onBack,action,avatar=true}:{title:string;
  */
 export function PiedAvecRetour({vers,children}:{vers:SessionStep;children:ReactNode}){
  const nom=SESSION_STEPS.find(e=>e.cle===vers)?.label;
- return <View style={[ui.row,{gap:8}]}><Pressable accessibilityRole="button" accessibilityLabel={`Revenir à l’étape ${nom}`} onPress={()=>router.canGoBack()?router.back():router.replace(`/wizard/${vers}`)} style={({pressed})=>[ui.retour,pressed&&{opacity:.7}]}><Feather name="chevron-left" size={22} color={colors.accent}/></Pressable><View style={{flex:1}}>{children}</View></View>;
+ return <View style={[ui.row,{gap:8}]}><Pressable accessibilityRole="button" accessibilityLabel={`Revenir à l’étape ${nom}`} onPress={()=>router.canGoBack()?router.back():router.replace(`/wizard/${vers}`)} style={({pressed})=>[ui.retour,pressed&&{opacity:.7}]}><Icone nom="retour" size={22} color={colors.accent}/></Pressable><View style={{flex:1}}>{children}</View></View>;
 }
 export function ScanAction(){return <Pressable accessibilityRole="button" onPress={()=>router.push('/scan')} style={ui.scan}><Feather name="maximize" size={20} color={colors.accent}/><Text style={ui.link}>Scanner un produit</Text></Pressable>}
 /**

@@ -2,7 +2,7 @@
 process.env.TZ='Europe/Paris';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {annonceLigne,boutonPrincipal,detailLigne,lignesDuNom,provenances,quantiteLisible,resume,sections} from './ecran-liste.ts';
+import {annonceLigne,boutonPrincipal,detailLigne,lignesDuNom,listeAOuvrir,provenances,quantiteLisible,resume,sections} from './ecran-liste.ts';
 import {choisirPour,listeMaison} from './liste-maison.ts';
 import {creerLibelles} from './ticket.ts';
 
@@ -156,4 +156,15 @@ test('retaper un nom vise la seule ligne encore à acheter',()=>{
   // Avec un produit précis, le nom ne compte pas. Un nom vide ne vise rien.
   assert.deepEqual(lignesDuNom([pris,neuve],'Lait','p').map(l=>l.key),['produit:p']);
   assert.deepEqual(lignesDuNom([ligne('extra:v','')],' '),[]);
+});
+
+test('un lien du widget ouvre la liste du foyer sans défaire un parcours ni un envoi',()=>{
+  assert.equal(listeAOuvrir('main',{activeList:'fete'}),'main');
+  assert.equal(listeAOuvrir('main',{activeList:'main'}),null);
+  // Avant tout changement de liste, aucune n'est nommée : c'est déjà celle du foyer.
+  assert.equal(listeAOuvrir('main',{}),null);
+  assert.equal(listeAOuvrir('main',{activeList:'fete',sessionEtape:'recettes'}),null);
+  assert.equal(listeAOuvrir('main',{activeList:'fete',envoiEnDoute:'x'}),null);
+  assert.equal(listeAOuvrir('inconnue',{activeList:'fete'}),null);
+  assert.equal(listeAOuvrir(undefined,{activeList:'fete'}),null);
 });

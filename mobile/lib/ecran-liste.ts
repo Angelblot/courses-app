@@ -44,6 +44,11 @@ export function resume(lignes: LigneMaison[], manques: Etat['manques']): string 
   return `${n} produit${s} noté${s} depuis le ${jour === 1 ? '1er' : jour} ${MOIS[d.getMonth()]}`;
 }
 
+/** Une adresse peut demander la liste du foyer (widget, Siri), jamais au milieu d'un parcours ou d'un envoi à vérifier. */
+export function listeAOuvrir(demande: string | undefined, e: Pick<Etat, 'activeList' | 'sessionEtape' | 'envoiEnDoute'>): string | null {
+  return demande === 'main' && (e.activeList ?? 'main') !== 'main' && !e.sessionEtape && !e.envoiEnDoute ? demande : null;
+}
+
 /** Les lignes que vise un nom retapé (ou un produit précis). Une note neuve l'emporte sur le même produit déjà pris. */
 export function lignesDuNom(lignes: LigneMaison[], nom: string, id?: string): LigneMaison[] {
   const cle = normaliserNom(nom), memes = lignes.filter(l => id ? l.product_id === id : !!cle && normaliserNom(l.name) === cle);

@@ -287,3 +287,17 @@ test('le paiement se revérifie quand une note change, même au même endroit',(
   assert.notEqual(de(avant),empreintePaiement('fete','o',payees,avant));
   assert.equal(de(undefined),de({}));
 });
+
+import {portraitMenu} from './duo.ts';
+test('trois onglets : le menu latéral raccourcit, les seuils ne bougent pas',()=>{
+  const edges={left:0,right:84,top:0,bottom:34};
+  assert.equal(portraitMenu(466,678,1,edges).height,3*55+8);
+  assert.ok(bookMenu(948,666,1,{...edges,bottom:24}).height<=180);
+  // 44 pt au moins par onglet.
+  assert.ok((bookMenu(948,666,1,{...edges,bottom:24}).height-8)/3>=44);
+  // Les hauteurs de fenêtre où chaque menu apparaît, relevées avec quatre onglets.
+  assert.equal(portraitMenu(466,561,1,edges),null);
+  assert.ok(portraitMenu(466,562,1,edges));
+  assert.equal(bookMenu(948,479,1,{...edges,bottom:24}),null);
+  assert.ok(bookMenu(948,480,1,{...edges,bottom:24}));
+});

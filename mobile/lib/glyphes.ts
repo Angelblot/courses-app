@@ -78,6 +78,11 @@ export const GLYPHES = {
   chevron: '\u{f1623}',
   coche: '\u{f282c}',
   corbeille: '\u{f1b35}',
+  retour: '\u{f1612}',
+  alerte: '\u{f1584}',
+  case: '\u{f26c5}',
+  casecochee: '\u{f1975}',
+  ordinateur: '\u{f1a59}',
 } as const;
 
 export type NomIcone = keyof typeof GLYPHES;

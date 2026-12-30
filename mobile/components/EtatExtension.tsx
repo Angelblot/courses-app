@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { Text } from './design/Text';
 import { AccessibilityInfo, ActivityIndicator, Platform, StyleSheet, View } from 'react-native';
-import { Feather } from '@expo/vector-icons';
+import { Icone } from './design/Icone';
 import { texteExtension, type EtatExtension as Etat } from '../lib/extension-presence.ts';
 import { colors } from '../lib/theme';
 
@@ -23,7 +23,7 @@ export function EtatExtension({ etat, attendu, compact = false }: { etat: Etat |
     <View style={s.ligne}>
       <View style={[s.icone, ton === 'actif' && s.iconeActive, ton === 'attention' && s.iconeAttention]}>
         {avance ? <ActivityIndicator size="small" color={colors.accent} />
-          : <Feather name={ton === 'attention' ? 'alert-circle' : 'monitor'} size={16} color={ton === 'attention' ? colors.attentionText : ton === 'actif' ? colors.accent : colors.textMuted} />}
+          : <Icone nom={ton === 'attention' ? 'alerte' : 'ordinateur'} size={18} color={ton === 'attention' ? colors.attentionText : ton === 'actif' ? colors.accent : colors.textMuted} />}
       </View>
       <View style={{ flex: 1, gap: 1 }}>
         <Text style={[s.titre, ton === 'attention' && { color: colors.attentionText }]} numberOfLines={1}>{titre}</Text>

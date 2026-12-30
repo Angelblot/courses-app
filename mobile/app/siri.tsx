@@ -42,7 +42,7 @@ export default function Siri() {
       </View>
     </>} intro={<Repere icon="mic" title="« Siri, ajoute du café dans Courses »" detail="Dis directement le nom enregistré. Pour plusieurs cafés, choisis les produits ci-dessous."/>} second={<>
       <PhrasesSiri/>
-      <Action secondary onPress={()=>router.dismissTo('/cuisine')}>Ouvrir l’écran Cuisine</Action>
+      <Action secondary onPress={()=>router.dismissTo('/ma-liste?liste=main')}>Ouvrir la liste</Action>
       <View style={s.carte}>
         <View style={s.tete}><View style={[s.pastille, { backgroundColor: '#6E4F9A' }]}><Feather name="mic" size={17} color="#FFFFFF" /></View><Text style={ui.productName}>1 · Essayer une phrase</Text></View>
         {nativeInbox ? <>

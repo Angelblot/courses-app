@@ -109,13 +109,14 @@ function Bibliotheque({compte}:{compte:string|null}){
  const {panes,primary}=useLayout();
  const wide=!!panes;
  const [selected,select]=useState<string|null>(null);
- const {meal}=useLocalSearchParams<{meal?:string}>();
- useEffect(()=>{
-   if(!meal)return;
-   setMode('all');setQuery('');setRapides(false);select(meal);
-   router.setParams({meal:undefined});
- },[meal]);
  const [query,setQuery]=useState(''),[rapides,setRapides]=useState(false),[ajout,setAjout]=useState(false);
+ // `/recettes?vue=repas` ouvre « Mes repas ». Effacé, le paramètre resservira au prochain lien.
+ const {vue}=useLocalSearchParams<{vue?:string}>();
+ useFocusEffect(useCallback(()=>{
+   if(vue!=='repas')return;
+   setMode('planned');setQuery('');setRapides(false);select(null);
+   router.setParams({vue:undefined});
+ },[vue]));
  useFocusEffect(useCallback(()=>{r.recharger();},[r.recharger]));
  const [az,setAz]=useState(false);
  const groups=collectionsRepas(r.recettes.filter(rec=>mode==='all'||(mode==='planned'?

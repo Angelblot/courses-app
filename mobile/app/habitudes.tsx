@@ -63,7 +63,7 @@ export default function Habitudes({session=false}:{session?:boolean}){
  const index=categories.findIndex(c=>c.cle===cat?.cle),aPasser=categories.filter(c=>c.cle!==cat?.cle&&!fini(c.cle));
  const suivant=aPasser.find(c=>categories.indexOf(c)>index)??aPasser[0];
  // En session, les habitudes sont une correction du bilan : on y revient.
- const terminer=()=>session?revenirAuBilan():router.push('/liste');
+ const terminer=()=>session?revenirAuBilan():router.dismissTo('/ma-liste');
  const allerA=(cle:string)=>{setRayon(cle);annulation.effacer();};
  useEffect(()=>{if(cat&&!ouverts.includes(cat.cle))setOuverts(o=>[...o,cat.cle]);},[cat?.cle]);
  // Glisser sur la liste passe au rayon voisin, comme toucher sa pastille ; la pastille active reste en vue.

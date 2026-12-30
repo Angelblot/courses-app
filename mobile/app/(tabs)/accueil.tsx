@@ -96,7 +96,7 @@ export default function Maison() {
           {([
             ['plus','Ajouter','/ajout'],
             ['maximize','Scanner','/scan?destination=liste&manque=1'],
-            ['home','Cuisine','/cuisine'],
+            ['check-square','Ma liste','/ma-liste'],
           ] as const).filter(([, ,path])=>!empty||path!=='/ajout').map(([icon,label,path])=><Pressable key={label} accessibilityRole="button"
             onPress={()=>router.push(path)} style={{flexGrow:1,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:6,minHeight:48,paddingHorizontal:6,borderRadius:18,backgroundColor:colors.accentSoft}}>
             <Feather name={icon} size={18} color={colors.accent}/><Text style={ui.link}>{label}</Text>

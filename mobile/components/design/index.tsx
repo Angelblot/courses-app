@@ -3,6 +3,7 @@ import {Pressable,StyleSheet,View,useWindowDimensions} from 'react-native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {Feather} from '@expo/vector-icons';
 import {layoutMetrics} from '../../lib/duo';
+import type {NomIcone} from '../../lib/glyphes';
 import {colors} from '../../lib/theme';
 import {Coche} from '../Coche';
 import {Icone} from './Icone';
@@ -19,10 +20,10 @@ export function useLayout(){
   return {...metrics,inset,primary};
 }
 
-export function IconButton({icon,label,onPress,disabled}:{icon:Icon;label:string;onPress:()=>void;disabled?:boolean}){
+export function IconButton({icon,signe,label,onPress,disabled}:{icon?:Icon;/** Hugeicons, sur les écrans déjà repris. */signe?:NomIcone;label:string;onPress:()=>void;disabled?:boolean}){
   return <Pressable accessibilityRole="button" accessibilityLabel={label} disabled={disabled}
     style={({pressed})=>[ds.icon,{opacity:disabled?.45:pressed?.7:1}]} onPress={onPress}>
-    <Feather name={icon} size={21} color={colors.accent}/>
+    {signe?<Icone nom={signe} size={22} color={colors.accent}/>:<Feather name={icon} size={21} color={colors.accent}/>}
   </Pressable>;
 }
 

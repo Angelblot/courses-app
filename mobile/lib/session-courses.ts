@@ -69,6 +69,13 @@ export function doublonsPossibles(lignes: LigneMaison[], acceptes: string[] = []
  }
  return result;
 }
+/** Tout ce que la feuille « Préciser » peut régler, et les noms à chercher sur les drives. */
+export function pointsAPreciser(e: Etat, acheter: LigneMaison[], produitIds: Iterable<string>) {
+ const manques=manquesAPreciser(e,produitIds),doublons=doublonsPossibles(acheter,e.doublonsValides,e.distincts);
+ // Les ingrédients des repas sans produit, sauf ceux qu'on a choisi de garder tels quels.
+ const ingredients=acheter.filter(l=>l.key.startsWith('ingredient:')&&!(e.ingredientsSansProduit??[]).includes(l.choixKey??''));
+ return {manques,doublons,ingredients,noms:[...manques.map(([,m])=>m.name),...ingredients.map(l=>l.name)].sort()};
+}
 
 /** Ce qu'une décision Habitudes change dans le brouillon, pour pouvoir l'annuler. */
 export type InstantaneHabitude = { manque?: Manque; vue?: boolean; statut?: 'needed' | 'have'; qty?: number; ligneQty?: number; possedee?: boolean };

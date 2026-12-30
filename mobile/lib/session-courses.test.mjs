@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { manquesDuBrouillon, manquesAPreciser, doublonsPossibles, instantaneHabitude, restaurerHabitude, resumeBilan, lignesSimilaires, abandonner, cleDistinct, etapeDeReprise } from './session-courses.ts';
+import { manquesDuBrouillon, manquesAPreciser, pointsAPreciser, doublonsPossibles, instantaneHabitude, restaurerHabitude, resumeBilan, lignesSimilaires, abandonner, cleDistinct, etapeDeReprise } from './session-courses.ts';
 import {listeMaison,retirerLigne} from './liste-maison.ts';
 import { importerAjouts } from './widget-products.ts';
 const base={selectedRecipes:{},quotidien:{},quotidienQty:{},extras:[],choixProduits:{},drives:[],ligneQuantites:{},lignePossedees:{}};
@@ -113,4 +113,15 @@ test('deux produits choisis ne sont jamais un doublon ; une note en texte libre 
  // Lardons d'une recette, poitrine des habitudes : même type, achats différents.
  const lardons={...l('produit:l','Lardons fumés conservation sans nitrite','l','Habitudes'),sources:[{type:'recipe',label:'Pâtes à la carbonara',qty:1}]};
  assert.equal(doublonsPossibles([lardons,l('produit:p','Poitrine fumée fines tranches','p','Habitudes')]).length,0);
+});
+test('le bilan et Drive proposent de préciser les mêmes points',()=>{
+ const l=(key,name,extra)=>({key,name,rayon:'autre',product_id:null,owned:false,totalQuantity:1,unit:'unité',sources:[],candidats:[],...extra});
+ const e={...base,extras:[{id:'a',name:'Pain',quantity:1}],manques:{'extra:a':{name:'Pain',source:'manuel'}},ingredientsSansProduit:['g:sel']};
+ const acheter=[l('extra:a','Pain'),l('ingredient:g:sel','Sel',{choixKey:'g:sel'}),l('ingredient:g:riz','Riz',{choixKey:'g:riz'}),l('produit:x','Lait',{product_id:'x'})];
+ const r=pointsAPreciser(e,acheter,['x']);
+ assert.deepEqual(r.manques.map(([k])=>k),['extra:a']);
+ assert.deepEqual(r.ingredients.map(x=>x.key),['ingredient:g:riz']);
+ assert.deepEqual(r.doublons,[]);
+ assert.deepEqual(r.noms,['Pain','Riz']);
+ assert.deepEqual(pointsAPreciser({...e,extras:[],manques:{}},[acheter[3]],['x']),{manques:[],doublons:[],ingredients:[],noms:[]});
 });
