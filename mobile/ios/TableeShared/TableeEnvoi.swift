@@ -2,15 +2,18 @@ import Foundation
 import CryptoKit
 import Security
 
-/// Envoi direct des ajouts vers la liste du foyer, depuis Siri, le widget ou l'app.
-/// Le jeton ne permet que d'ajouter : la session Supabase ne quitte jamais l'app.
+/// Échanges directs avec la liste du foyer, depuis Siri, le widget ou l'app.
+/// Le jeton permet d'ajouter et de lire le ticket, rien d'autre : la session Supabase ne quitte jamais l'app.
 enum TableeEnvoi {
   private struct Acces: Codable { let account: String; let jeton: String; var url: String?; var cle: String? }
   private struct Ajout: Encodable {
     let id: String, name: String, quantity: Int, source: String
     let productID: String?, groupLabel: String?
+    let ajouteLe: String, court: String?, icone: String?, rayon: String?
   }
   private struct Corps: Encodable { let p_jeton: String; let p_ajouts: [Ajout] }
+  private struct Lecture: Encodable { let p_jeton: String }
+  private struct Ticket: Decodable { let aJour: Bool; let lignes: [LigneTicket] }
 
   // Le groupe d'apps sert aussi de groupe de trousseau : l'app et le widget y lisent le même jeton.
   private static let requete: [CFString: Any] = [
@@ -43,7 +46,7 @@ enum TableeEnvoi {
     try ecrire(acces)
     return empreinte(acces.jeton)
   }
-  /// Le serveur connaît l'empreinte : les envois peuvent partir.
+  /// Le serveur connaît l'empreinte : les échanges peuvent commencer.
   static func activer(_ account: String, url: String, cle: String) throws {
     guard var acces = lire(), acces.account == account else { throw CocoaError(.userCancelled) }
     acces.url = url; acces.cle = cle
@@ -57,16 +60,29 @@ enum TableeEnvoi {
     return ancienne
   }
 
-  /// Envoie les ajouts en attente et rend ceux que la liste du foyer contient désormais.
-  /// En cas d'échec, tout reste en attente ; le serveur ignore les identifiants déjà reçus.
-  @discardableResult static func livrer(delai: TimeInterval = 5) async -> Set<String> {
-    guard let acces = lire(), let adresse = acces.url, let cle = acces.cle,
-          let url = URL(string: adresse)?.appendingPathComponent("rest/v1/rpc/recevoir_ajouts"),
-          url.scheme == "https" || ["localhost", "127.0.0.1"].contains(url.host ?? "") else { return [] }
+  /// Rien tant que la liste n'est pas partagée : aucune requête ne part.
+  private static func demande(_ fonction: String, _ acces: Acces) -> URLRequest? {
+    guard let adresse = acces.url, let cle = acces.cle,
+          let url = URL(string: adresse)?.appendingPathComponent("rest/v1/rpc/" + fonction),
+          url.scheme == "https" || ["localhost", "127.0.0.1"].contains(url.host ?? "") else { return nil }
+    var demande = URLRequest(url: url)
+    demande.httpMethod = "POST"
+    demande.setValue("application/json", forHTTPHeaderField: "Content-Type")
+    demande.setValue(cle, forHTTPHeaderField: "apikey")
+    return demande
+  }
+  private static func session(_ delai: TimeInterval) -> URLSession {
     let reglages = URLSessionConfiguration.ephemeral
     reglages.timeoutIntervalForRequest = delai
     reglages.timeoutIntervalForResource = delai
-    let reseau = URLSession(configuration: reglages)
+    return URLSession(configuration: reglages)
+  }
+
+  /// Envoie les ajouts en attente et rend ceux que la liste du foyer contient désormais.
+  /// En cas d'échec, tout reste en attente ; le serveur ignore les identifiants déjà reçus.
+  @discardableResult static func livrer(delai: TimeInterval = 5) async -> Set<String> {
+    guard let acces = lire(), var demande = demande("recevoir_ajouts", acces) else { return [] }
+    let reseau = session(delai)
     defer { reseau.finishTasksAndInvalidate() }
     let limite = Date().addingTimeInterval(delai)
     var livres = Set<String>()
@@ -76,12 +92,9 @@ enum TableeEnvoi {
           data.account == acces.account ? Array(data.pending.filter { !livres.contains($0.id) }.prefix(50)) : []
         }
         guard !lot.isEmpty else { break }
-        var demande = URLRequest(url: url)
-        demande.httpMethod = "POST"
-        demande.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        demande.setValue(cle, forHTTPHeaderField: "apikey")
         demande.httpBody = try JSONEncoder().encode(Corps(p_jeton: acces.jeton, p_ajouts: lot.map {
-          Ajout(id: $0.id, name: $0.name, quantity: $0.quantity, source: $0.source, productID: $0.productID, groupLabel: $0.groupLabel)
+          Ajout(id: $0.id, name: $0.name, quantity: $0.quantity, source: $0.source, productID: $0.productID, groupLabel: $0.groupLabel,
+            ajouteLe: $0.createdAt, court: $0.court, icone: $0.icone, rayon: $0.rayon)
         }))
         let (reponse, http) = try await reseau.data(for: demande)
         guard (http as? HTTPURLResponse)?.statusCode == 200 else { break }
@@ -92,5 +105,25 @@ enum TableeEnvoi {
       } catch { break }
     }
     return livres
+  }
+
+  /// Lit le ticket du foyer : vrai s'il suit la liste, faux s'il est en retard, nil si rien n'a pu être lu.
+  static func lireTicket(delai: TimeInterval = 5) async -> Bool? {
+    guard let acces = lire(), var demande = demande("lire_ticket", acces) else { return nil }
+    let reseau = session(delai)
+    defer { reseau.finishTasksAndInvalidate() }
+    let debut = Date()
+    do {
+      demande.httpBody = try JSONEncoder().encode(Lecture(p_jeton: acces.jeton))
+      let (reponse, http) = try await reseau.data(for: demande)
+      guard (http as? HTTPURLResponse)?.statusCode == 200 else { return nil }
+      let ticket = try JSONDecoder().decode(Ticket.self, from: reponse)
+      // Le compte ou le partage a pu changer pendant la lecture.
+      return try TableeStore.access { data in
+        guard data.account == acces.account, lire()?.jeton == acces.jeton else { return nil }
+        _ = data.recevoirTicket(ticket.lignes, aJour: ticket.aJour, lectureDebutee: debut)
+        return ticket.aJour
+      }
+    } catch { return nil }
   }
 }

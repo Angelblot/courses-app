@@ -15,7 +15,7 @@ L’accueil, les recettes et Ma liste utilisent la largeur disponible après les
 
 Le widget affiche une copie locale du compte actif, sans session Supabase. Quand la liste est partagée avec le foyer, Siri et le widget déposent leurs ajouts directement dans `liste_cuisine`, sans ouvrir Courses (`ios/TableeShared/TableeEnvoi.swift`, fonction `recevoir_ajouts`). L’autre appareil les voit à sa prochaine lecture, toutes les six secondes au premier plan.
 
-- **Jeton d’ajout.** Chaque appareil en crée un au premier lancement connecté et le garde dans le trousseau partagé par l’app et le widget. Le serveur n’en connaît que l’empreinte. Il permet d’ajouter, jamais de lire ni de retirer. Il cesse de fonctionner quand la personne quitte le foyer, et l’appareil l’oublie à la déconnexion ou à l’arrêt du partage.
+- **Jeton d’ajout.** Chaque appareil en crée un au premier lancement connecté et le garde dans le trousseau partagé par l’app et le widget. Le serveur n’en connaît que l’empreinte. Il permet d’ajouter et de lire le ticket, c’est-à-dire des noms, des icônes et des dates d’ajout, jamais de retirer. Il cesse de fonctionner quand la personne quitte le foyer, et l’appareil l’oublie à la déconnexion ou à l’arrêt du partage.
 - **Sans réseau.** L’ajout reste en attente sur l’appareil. Il repart à la prochaine actualisation du widget, au prochain ajout ou à l’ouverture de Courses. Le serveur retient les identifiants reçus : un renvoi ne crée pas de doublon.
 - **Affichage du widget.** Un ajout livré reste affiché jusqu’à ce que Courses ait relu la liste du foyer sur cet appareil. Les achats cochés ailleurs n’apparaissent donc dans le widget qu’après cette ouverture.
 - **Liste privée.** Rien n’est envoyé.

@@ -1,0 +1,225 @@
+import Foundation
+
+var paris = Calendar(identifier: .gregorian)
+paris.timeZone = TimeZone(identifier: "Europe/Paris")!
+let formatIso = ISO8601DateFormatter()
+func iso(_ date: Date) -> String { formatIso.string(from: date) }
+/// Une heure de Paris, en décembre 2026 sauf mention contraire.
+func le(_ jour: Int, _ heure: String, mois: Int = 12, annee: Int = 2026) -> Date {
+  let hm = heure.split(separator: ":").map { Int($0)! }
+  return paris.date(from: DateComponents(year: annee, month: mois, day: jour, hour: hm[0], minute: hm[1]))!
+}
+func ligne(_ nom: String, _ quand: Date? = nil, cle: String? = nil, rayon: String = "epicerie", icone: String = "autre") -> LigneTicket {
+  LigneTicket(cle: cle ?? nom.lowercased(), nom: nom, rayon: rayon, icone: icone, ajouteLe: quand.map(iso))
+}
+func n(_ nombre: Int) -> [LigneTicket] { nombre == 0 ? [] : (1...nombre).map { ligne("Produit \($0)") } }
+func depot(_ lignes: [LigneTicket], partage: Bool = true, nonSynchronise: Bool = false, luLe: Date? = nil) -> DepotTicket {
+  DepotTicket(lignes: lignes, partage: partage, nonSynchronise: nonSynchronise, luLe: luLe.map { $0.timeIntervalSince1970 * 1000 })
+}
+func attente(_ id: String, _ nom: String, _ quand: Date, produit: String? = nil, court: String? = nil) -> TableeMissing {
+  TableeMissing(id: id, name: nom, quantity: 1, source: "siri", createdAt: iso(quand), productID: produit, court: court)
+}
+func noms(_ data: TableeData) -> [String] { data.lignesTicket().map(\.nom) }
+func cas(_ nom: String, _ corps: () throws -> Void) rethrows { try corps(); print("PASS: \(nom)") }
+
+cas("libelles") {
+  func libelle(_ heure: String, a maintenant: String = "19:00") -> String? { libelleAjout(le(30, heure), maintenant: le(30, maintenant), calendrier: paris) }
+  func libelleHier(_ heure: String, a maintenant: String = "19:00") -> String? { libelleAjout(le(29, heure), maintenant: le(30, maintenant), calendrier: paris) }
+  precondition(libelle("18:30") == "à l'instant")
+  precondition(libelle("09:00") == "ce matin")
+  precondition(libelle("12:00") == "cet après-midi")
+  precondition(libelle("18:00", a: "20:00") == "ce soir")
+  precondition(libelleHier("23:50", a: "00:10") == "à l'instant")
+  precondition(libelleHier("23:50", a: "01:00") == "hier")
+  precondition(libelleHier("10:00") == "hier")
+  precondition(libelleAjout(le(28, "10:00"), maintenant: le(30, "19:00"), calendrier: paris) == nil)
+  precondition(libelleAjout(nil, maintenant: le(30, "19:00"), calendrier: paris) == nil)
+  // Une horloge en avance.
+  precondition(libelle("20:00") == "à l'instant" && libelle("20:01") == nil)
+}
+
+cas("dates") {
+  precondition(dateIso("2026-12-30T08:00:00.123Z") != nil && dateIso("2026-12-30T08:00:00Z") != nil && dateIso("demain") == nil)
+  precondition(dateIso("2026-12-30T08:00:00Z") == le(30, "09:00") && dateIso(nil) == nil)
+}
+
+cas("changementsDeLibelle") {
+  func changements(_ dates: [Date], a maintenant: Date) -> [Date] { changementsDeLibelle(dates, depuis: maintenant, calendrier: paris) }
+  // « à l'instant », « ce soir », « hier », puis rien.
+  precondition(changements([le(30, "18:30")], a: le(30, "19:00")) == [le(30, "19:30"), le(31, "00:00"), le(1, "00:00", mois: 1, annee: 2027)])
+  // Encore « à l'instant » à minuit : rien ne change à cette heure-là.
+  precondition(changements([le(30, "23:50")], a: le(30, "23:55")) == [le(31, "00:50"), le(1, "00:00", mois: 1, annee: 2027)])
+  precondition(changements([le(30, "09:00"), le(30, "10:00")], a: le(30, "19:00")).count == 2)
+  precondition(changements([le(20, "09:00")], a: le(30, "19:00")).isEmpty)
+  // Une horloge en avance de deux heures : le libellé paraît une heure avant.
+  precondition(changements([le(30, "21:00")], a: le(30, "19:00")).first == le(30, "20:00"))
+  precondition(changements([le(31, "20:00")], a: le(30, "19:00")).allSatisfy { $0 <= le(1, "19:00", mois: 1, annee: 2027) })
+  let beaucoup = changements((0..<59).map { le(30, "18:\($0)") }, a: le(30, "19:00"))
+  precondition(beaucoup.count == 40 && beaucoup == beaucoup.sorted() && beaucoup.first == le(30, "19:01"))
+}
+
+cas("pages") {
+  precondition(decouper(n(23), format: .moyen, page: 3).lignes.count == 7)
+  precondition(decouper(n(23), format: .moyen, page: 4).lignes.isEmpty)
+  precondition(decouper(n(23), format: .moyen, page: 2).lignes.first?.nom == "Produit 9" && decouper(n(23), format: .moyen, page: 2).pages == 3)
+  precondition(decouper(n(60), format: .moyen, page: 5).lignes.count == 7 && decouper(n(60), format: .moyen, page: 5).autres == 21)
+  precondition(decouper(n(60), format: .moyen, page: 5).pages == 5 && decouper(n(60), format: .moyen, page: 4).autres == 0)
+  precondition(decouper(n(40), format: .moyen, page: 5).lignes.count == 8 && decouper(n(40), format: .moyen, page: 5).autres == 0)
+  precondition(decouper(n(60), format: .grand, page: 1).lignes.count == 23 && decouper(n(60), format: .grand, page: 1).autres == 37)
+  precondition(decouper(n(24), format: .grand, page: 1).lignes.count == 24 && decouper(n(24), format: .grand, page: 1).autres == 0)
+  precondition(decouper(n(60), format: .tresGrand, page: 1).lignes.count == 35 && decouper(n(60), format: .tresGrand, page: 1).autres == 25)
+  // Seul le format moyen a des pages.
+  precondition(decouper(n(60), format: .grand, page: 3).lignes.first?.nom == "Produit 1" && decouper(n(60), format: .grand, page: 3).pages == 1)
+  precondition(decouper(n(60), format: .petit, page: 1).lignes.count == 4 && decouper(n(60), format: .petit, page: 1).autres == 0)
+  precondition(decouper(n(60), format: .verrouille, page: 1).lignes.count == 3 && decouper(n(60), format: .verrouille, page: 1).autres == 0)
+  precondition(decouper([], format: .moyen, page: 1).lignes.isEmpty && decouper([], format: .moyen, page: 1).pages == 1)
+  precondition(decouper(n(23), format: .moyen, page: 0).page == 1 && decouper(n(60), format: .moyen, page: 9).page == 5)
+}
+
+try cas("ancienFichier") {
+  let brut = Data(#"{"account":"a","pending":[],"kitchen":[{"id":"produit:1","name":"Lait demi-écrémé Lactel 1 L","detail":"× 2","siri":false},{"id":"produit:2","name":"Café moulu","detail":"× 1","siri":true,"groupLabel":"café"},{"id":"produit:3","name":"Café en grains","detail":"× 1","siri":true,"groupLabel":"café"}]}"#.utf8)
+  let data = try JSONDecoder().decode(TableeData.self, from: brut)
+  precondition(noms(data) == ["Lait demi-écrémé Lactel 1 L", "Café"])
+  precondition(data.lignesTicket().allSatisfy { $0.rayon == "autre" && $0.ajouteLe == nil })
+  precondition(data.titreTicket(maintenant: le(30, "19:00"), calendrier: paris) == "À acheter")
+}
+
+try cas("depot") {
+  // La forme exacte que WidgetSync.tsx envoie.
+  let brut = Data(#"{"lignes":[{"cle":"cafe","nom":"Café","rayon":"epicerie","icone":"cafe","ajouteLe":"2026-12-30T08:00:00Z"},{"cle":"lait","nom":"Lait","rayon":"pls","icone":"lait"}],"partage":true,"nonSynchronise":false,"luLe":1798614000123}"#.utf8)
+  var data = TableeData(account: "a")
+  data.deposerTicket(try JSONDecoder().decode(DepotTicket.self, from: brut), le: le(30, "19:00"))
+  data = try JSONDecoder().decode(TableeData.self, from: JSONEncoder().encode(data))
+  precondition(noms(data) == ["Café", "Lait"] && data.lignesTicket()[1].icone == "lait")
+  precondition(data.ticketPartage == true && data.nonSynchronise == false && data.deposeLe == le(30, "19:00"))
+  precondition(abs(data.ticketLe!.timeIntervalSince1970 - 1798614000.123) < 0.001)
+  // Aucune lecture du foyer depuis l'ouverture de l'app : la copie n'est pas plus fraîche.
+  let avant = data.ticketLe
+  data.deposerTicket(depot(n(1)), le: le(31, "19:00"))
+  precondition(data.ticketLe == avant && noms(data) == ["Produit 1"])
+  // Sans partage, l'app fait foi.
+  data.deposerTicket(depot(n(1), partage: false), le: le(31, "20:00"))
+  precondition(data.ticketLe == le(31, "20:00"))
+  // Un ticket vide ne ramène pas l'ancienne liste.
+  data.kitchen = [KitchenItem(id: "produit:1", name: "Lait", detail: "× 1", siri: false)]
+  data.deposerTicket(depot([]), le: le(31, "21:00"))
+  precondition(noms(data).isEmpty)
+}
+
+cas("ticketEnRetard") {
+  var data = TableeData(account: "a")
+  data.deposerTicket(depot([ligne("Lait")], luLe: le(30, "08:00")), le: le(30, "08:00"))
+  precondition(!data.recevoirTicket([ligne("Café")], aJour: false, lectureDebutee: le(30, "09:00")))
+  precondition(noms(data) == ["Lait"] && data.ticketLe == le(30, "08:00"))
+  precondition(data.recevoirTicket([ligne("Café")], aJour: true, lectureDebutee: le(30, "09:00")))
+  precondition(noms(data) == ["Café"] && data.ticketLe == le(30, "09:00"))
+}
+
+cas("modificationsLocales") {
+  var data = TableeData(account: "a")
+  data.deposerTicket(depot([ligne("Lait")], nonSynchronise: true), le: le(30, "08:00"))
+  data.pending = [attente("1", "Café", le(30, "08:30"))]
+  data.deliver(["1"], at: le(30, "08:31"))
+  precondition(!data.recevoirTicket([ligne("Pain")], aJour: true, lectureDebutee: le(30, "09:00")))
+  // La copie gardée ignore cet ajout livré : il doit rester affiché.
+  precondition(noms(data) == ["Café", "Lait"])
+  data.deposerTicket(depot([ligne("Lait")]), le: le(30, "09:05"))
+  precondition(data.recevoirTicket([ligne("Pain")], aJour: true, lectureDebutee: le(30, "09:10")) && noms(data) == ["Pain"])
+}
+
+cas("lectureAnterieureAuDepot") {
+  var data = TableeData(account: "a")
+  data.pending = [attente("1", "Café", le(30, "08:30"))]
+  data.deliver(["1"], at: le(30, "08:31"))
+  let debut = le(30, "09:00")
+  data.deposerTicket(depot([ligne("Lait")]), le: debut.addingTimeInterval(1))
+  precondition(!data.recevoirTicket([ligne("Pain")], aJour: true, lectureDebutee: debut))
+  precondition(noms(data) == ["Café", "Lait"])
+}
+
+cas("surcouche") {
+  var data = TableeData(account: "a")
+  data.deposerTicket(depot([ligne("Lait", le(30, "12:00")), ligne("Œufs", rayon: "pls", icone: "oeuf")]), le: le(30, "12:00"))
+  data.pending = [attente("1", "oeufs", le(30, "18:00"))]
+  precondition(noms(data) == ["Oeufs", "Lait"])
+  // Le rayon connu du ticket habille l'ajout dicté.
+  precondition(data.lignesTicket()[0].icone == "oeuf" && data.lignesTicket()[0].rayon == "pls")
+  data.pending = [attente("2", "Café", le(30, "18:00"))]
+  data.deposerTicket(depot([ligne("CAFE", le(30, "17:00")), ligne("Lait", le(30, "12:00"))]), le: le(30, "18:00"))
+  precondition(noms(data) == ["Café", "Lait"] && dateIso(data.lignesTicket()[0].ajouteLe) == le(30, "18:00"))
+  // Même produit sous deux noms : la clé suffit.
+  data.deposerTicket(depot([ligne("Capsules", cle: "produit:9")]), le: le(30, "18:00"))
+  data.pending = [attente("2", "Café Lungo x10", le(30, "18:00"), produit: "9", court: "Café")]
+  precondition(noms(data) == ["Café"])
+
+  for contenu in [[ligne("Café", le(30, "18:00"))], [ligne("Pain")]] {
+    var copie = data
+    copie.deliver(["2"], at: le(30, "18:01"))
+    precondition(copie.recevoirTicket([ligne("Lait")], aJour: true, lectureDebutee: le(30, "18:00")))
+    precondition(noms(copie) == ["Café", "Lait"])
+    precondition(copie.recevoirTicket(contenu, aJour: true, lectureDebutee: le(30, "18:02")))
+    precondition(noms(copie) == contenu.map(\.nom))
+  }
+  // Pas encore livré : aucune lecture ne l'efface.
+  precondition(data.recevoirTicket([ligne("Pain")], aJour: true, lectureDebutee: le(30, "19:00")) && noms(data) == ["Café", "Pain"])
+}
+
+cas("ajoutLivreTard") {
+  var data = TableeData(account: "a")
+  data.deposerTicket(depot([ligne("Lait", le(30, "12:00")), ligne("Pain"), ligne("Riz")]), le: le(30, "12:00"))
+  data.pending = [attente("1", "Café", le(30, "08:00"))]
+  precondition(noms(data) == ["Lait", "Café", "Pain", "Riz"])
+}
+
+cas("groupe") {
+  var data = TableeData(account: "a")
+  let cafe = VoiceEntry(id: "phrase:cafe", name: "café", members: [
+    .init(id: "1", name: "Moulu"), .init(id: "2", name: "Capsules"), .init(id: "3", name: "Grains"),
+  ], synonyms: [])
+  data.addVoiceEntry(cafe, quantity: 1)
+  precondition(data.pending.count == 3 && noms(data) == ["Café"])
+}
+
+try cas("champsDesAjouts") {
+  let brut = Data(#"{"voice":[{"id":"mot:cafe","name":"café","members":[{"id":"1","name":"Café Lungo x10"}],"synonyms":[],"court":"Café","icone":"cafe","rayon":"epicerie"},{"id":"libre:pain","name":"pain","members":[],"synonyms":[],"court":"Pain","icone":"pain","rayon":"epicerie"}],"products":[{"id":"2","name":"Lait UHT 1 L","detail":"1 L","inList":false,"court":"Lait","icone":"lait","rayon":"pls"}],"account":"a","pending":[]}"#.utf8)
+  var data = try JSONDecoder().decode(TableeData.self, from: brut)
+  data.addVoiceEntry(data.voiceEntries[0], quantity: 1)
+  let pain = data.addFreeText("pain", quantity: 2), inconnu = data.addFreeText("bougies", quantity: 1)
+  try data.addProduct("2", account: "a")
+  data = try JSONDecoder().decode(TableeData.self, from: JSONEncoder().encode(data))
+  precondition(data.pending.map(\.court) == ["Café", "Pain", nil, "Lait"])
+  precondition(data.pending.map(\.icone) == ["cafe", "pain", nil, "lait"])
+  precondition(data.pending.map(\.rayon) == ["epicerie", "epicerie", nil, "pls"])
+  precondition(data.pending[1].id == pain && data.pending[1].quantity == 2 && data.pending[2].id == inconnu)
+  precondition(Set(noms(data)) == ["Café", "Pain", "Bougies", "Lait"])
+}
+
+try cas("essentiels") {
+  // Ajouté depuis « Les essentiels », puis lu sur le ticket sans que l'app soit ouverte.
+  var data = TableeData(account: "a")
+  data.products = [TableeProduct(id: "2", name: "Lait UHT 1 L", detail: "1 L", imageURL: nil, inList: false, court: "Lait")]
+  try data.addProduct("2", account: "a")
+  data.deliver([data.pending[0].id], at: le(30, "18:01"))
+  var achete = data
+  precondition(data.recevoirTicket([ligne("Lait")], aJour: true, lectureDebutee: le(30, "18:02")) && data.isAdded("2"))
+  precondition(achete.recevoirTicket([], aJour: true, lectureDebutee: le(30, "18:02")) && !achete.isAdded("2"))
+}
+
+cas("perime") {
+  var data = TableeData(account: "a")
+  func titre(_ maintenant: Date) -> String { data.titreTicket(maintenant: maintenant, calendrier: paris) }
+  data.deposerTicket(depot(n(1), luLe: le(28, "10:00")), le: le(30, "19:00"))
+  precondition(titre(le(29, "09:59")) == "À acheter")
+  precondition(titre(le(29, "10:00")) == "Liste du 28 décembre")
+  data.deposerTicket(depot(n(1), luLe: le(1, "10:00")), le: le(1, "10:00"))
+  precondition(titre(le(5, "10:00")) == "Liste du 1er décembre")
+  data.deposerTicket(depot(n(1), partage: false), le: le(28, "10:00"))
+  precondition(titre(le(30, "19:00")) == "À acheter")
+}
+
+cas("deconnecte") {
+  var data = TableeData()
+  data.ticket = n(3)
+  data.pending = [attente("1", "Café", le(30, "08:00"))]
+  precondition(data.lignesTicket().isEmpty)
+}

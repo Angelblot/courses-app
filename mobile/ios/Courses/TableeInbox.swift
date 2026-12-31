@@ -13,7 +13,7 @@ class TableeInbox: NSObject {
     catch { reject("INBOX_SESSION", error.localizedDescription, error) }
   }
   private var imageTask: Task<Void, Never>?
-  private struct Snapshot: Decodable { let products: [TableeProduct]; let imported: [String]; let kitchen: [KitchenItem]?; let voice: [VoiceEntry]? }
+  private struct Snapshot: Decodable { let products: [TableeProduct]; let imported: [String]; let kitchen: [KitchenItem]?; let voice: [VoiceEntry]?; let ticket: DepotTicket? }
   @objc func syncProducts(_ account: String, json: String, resolver resolve: RCTPromiseResolveBlock, rejecter reject: RCTPromiseRejectBlock) {
     do {
       let snapshot = try JSONDecoder().decode(Snapshot.self, from: Data(json.utf8))
@@ -34,6 +34,7 @@ class TableeInbox: NSObject {
         if let rows = snapshot.kitchen {
           data.publishKitchen(rows, imported: Set(snapshot.imported))
         }
+        if let ticket = snapshot.ticket { data.deposerTicket(ticket, le: Date()) }
       }
       WidgetCenter.shared.reloadTimelines(ofKind: "TableeMissing")
       WidgetCenter.shared.reloadTimelines(ofKind: "TableeKitchen")

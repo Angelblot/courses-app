@@ -27,10 +27,9 @@ struct AjouterManquantIntent: AppIntent {
     guard let account else { return .result(dialog: "Connecte-toi d’abord dans Courses sur cet appareil.") }
     // iOS 16 compatibility; confirmation precedes every persistent mutation.
     try await requestConfirmation(result: .result(dialog: "Ajouter \(quantite) fois \(name) à ta liste de courses ?"))
-    let id = UUID().uuidString
-    try TableeStore.access { data in
+    let id = try TableeStore.access { data -> String in
       guard data.account == account else { throw NSError(domain: "Tablee", code: 2, userInfo: [NSLocalizedDescriptionKey: "Le compte a changé. Ouvre Courses et réessaie."]) }
-      data.pending.append(TableeMissing(id: id, name: name, quantity: quantite, source: "siri", createdAt: ISO8601DateFormatter().string(from: Date())))
+      return data.addFreeText(name, quantity: quantite)
     }
     let suite = await suiteAjout([id])
     return .result(dialog: "\(quantite) fois \(name), \(suite).")
@@ -115,9 +114,7 @@ struct AjouterProduitIntent: AppIntent {
       let before = data.pending.count
       if data.account == account, selection.id == "libre:" + selection.nom,
          let free = ProduitEntity.free(selection.nom) {
-        data.pending.append(TableeMissing(id: UUID().uuidString, name: free.nom, quantity: n,
-          source: "siri", createdAt: ISO8601DateFormatter().string(from: Date())))
-        return Set(data.pending.dropFirst(before).map { $0.id })
+        return [data.addFreeText(free.nom, quantity: n)]
       }
       guard data.account == account,
             let entry = data.voiceEntries.first(where: { $0.id == selection.id }),

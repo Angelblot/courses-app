@@ -9,6 +9,10 @@ struct TableeMissing: Codable {
   let createdAt: String
   var productID: String? = nil
   var groupLabel: String? = nil
+  /// Nom court, icône et rayon du ticket, choisis par l'app.
+  var court: String? = nil
+  var icone: String? = nil
+  var rayon: String? = nil
 }
 struct TableeProduct: Codable, Identifiable {
   let id: String
@@ -19,6 +23,10 @@ struct TableeProduct: Codable, Identifiable {
   var inList: Bool
   /// Autres façons de le dire à Siri : phrases retenues, type de produit.
   var synonyms: [String]? = nil
+  /// Nom court, icône et rayon du ticket, choisis par l'app.
+  var court: String? = nil
+  var icone: String? = nil
+  var rayon: String? = nil
 }
 struct KitchenItem: Codable, Identifiable {
   let id: String
@@ -35,6 +43,10 @@ struct VoiceEntry: Codable {
   let name: String
   let members: [Member]
   let synonyms: [String]
+  /// Nom court, icône et rayon du ticket, choisis par l'app.
+  var court: String? = nil
+  var icone: String? = nil
+  var rayon: String? = nil
 }
 
 struct TableeData: Codable {
@@ -87,8 +99,18 @@ struct TableeData: Codable {
     let label = entry.members.count > 1 ? entry.name : nil
     for member in entry.members {
       pending.append(TableeMissing(id: UUID().uuidString, name: String(member.name.prefix(120)), quantity: quantity,
-        source: "siri", createdAt: date, productID: member.id, groupLabel: label))
+        source: "siri", createdAt: date, productID: member.id, groupLabel: label,
+        court: entry.court, icone: entry.icone, rayon: entry.rayon))
     }
+  }
+
+  /// Un besoin dicté sans fiche. Un mot que l'app a appris à Siri (`libre:`) apporte son icône et son rayon.
+  mutating func addFreeText(_ name: String, quantity: Int) -> String {
+    let known = voice?.first { $0.id == "libre:" + name }
+    let item = TableeMissing(id: UUID().uuidString, name: name, quantity: quantity, source: "siri",
+      createdAt: ISO8601DateFormatter().string(from: Date()), court: known?.court, icone: known?.icone, rayon: known?.rayon)
+    pending.append(item)
+    return item.id
   }
 
   var kitchenRows: [KitchenItem] {
@@ -125,6 +147,14 @@ struct TableeData: Codable {
   var pageChangedAt: Date? = nil
   /// Ajouts déjà dans la liste du foyer, avec l'heure de leur livraison.
   var delivered: [String: Date]? = nil
+  /// La liste courte du foyer (TableeTicket.swift), et le moment où elle était à jour.
+  var ticket: [LigneTicket]? = nil
+  var ticketLe: Date? = nil
+  /// Dernier dépôt de l'app : une lecture commencée avant lui ne le remplace pas.
+  var deposeLe: Date? = nil
+  /// L'app a des modifications que le foyer n'a pas encore reçues.
+  var nonSynchronise: Bool? = nil
+  var ticketPartage: Bool? = nil
 
   func isAdded(_ id: String) -> Bool {
     products?.first(where: { $0.id == id })?.inList == true || widgetAdded?[id] != nil || pending.contains { $0.productID == id }
@@ -135,7 +165,8 @@ struct TableeData: Codable {
     }
     guard !isAdded(id) else { return }
     let item = TableeMissing(id: UUID().uuidString, name: String(product.name.prefix(120)), quantity: 1,
-      source: "widget", createdAt: ISO8601DateFormatter().string(from: Date()), productID: id)
+      source: "widget", createdAt: ISO8601DateFormatter().string(from: Date()), productID: id,
+      court: product.court, icone: product.icone, rayon: product.rayon)
     pending.append(item)
     var added = widgetAdded ?? [:]; added[id] = item.id; widgetAdded = added
   }
