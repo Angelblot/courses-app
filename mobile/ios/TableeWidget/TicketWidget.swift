@@ -66,7 +66,7 @@ struct TicketProvider: AppIntentTimelineProvider {
     let format = FormatTicket(context.family), depart = configuration.page.numero
     var data = lire(), aJour: Bool?
     // Sans copie lisible, la réponse du foyer ne pourrait pas être enregistrée : on n'appelle pas le serveur.
-    if let copie = data, !copie.vientDeTourner(le: .now) {
+    if let copie = data, !copie.vientDeTourner(format, depart: depart, le: .now) {
       await TableeEnvoi.livrer()
       let lecture = await TableeEnvoi.lireTicket()
       aJour = lecture?.aJour

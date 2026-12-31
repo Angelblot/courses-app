@@ -124,7 +124,7 @@ Les grands formats rangent par rayon (`RayonTicket`) ; un titre se répète quan
 
 ## Pages et touchers
 
-iOS interdit le défilement dans un widget. Les flèches, et un toucher sur la liste, changent de page sur place (`TournerPageIntent`) sans attendre le réseau ; la liste revient au début après la dernière page. Cinq minutes plus tard, le widget revient à sa première page et relit la liste. Le reste du widget ouvre l’app, « + » ouvre l’ajout. La page est gardée par format et par page de départ : deux exemplaires identiques tournent ensemble. VoiceOver utilise les flèches et lit les lignes une à une.
+iOS interdit le défilement dans un widget. Les flèches, et un toucher sur la liste, changent de page sur place (`TournerPageIntent`) sans attendre le réseau ; la liste revient au début après la dernière page. Cinq minutes plus tard, le widget revient à sa première page et relit la liste. Le reste du widget ouvre l’app, « + » ouvre l’ajout. La page est gardée par format et par page de départ : deux exemplaires identiques la partagent, mais iOS peut n’actualiser le second qu’un peu plus tard. VoiceOver utilise les flèches et lit les lignes une à une.
 
 ## États
 

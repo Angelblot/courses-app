@@ -34,6 +34,9 @@ struct ContenuTicket {
   let colonnes: [[RangAffiche]]
   /// `depart` est le réglage « Page » du widget, `page` celle qu'il montre.
   let depart, page, pages: Int
+  /// Il y a une autre page à montrer, même quand celle de départ dépasse la fin de la liste.
+  var tourne: Bool { pages > 1 || page > pages }
+  var suivante: Int { page < pages ? page + 1 : 1 }
   var lignes: [LigneAffichee] {
     colonnes.joined().compactMap { if case .produit(let ligne) = $0 { return ligne } else { return nil } }
   }
@@ -131,7 +134,10 @@ private struct MesuresTicket {
   init(_ format: FormatTicket, _ taille: CGSize) {
     let haut: CGFloat, lignes: CGFloat, part: CGFloat
     switch format {
-    case .petit: (entete, titre, compteur, disque, touche, marge) = (40, 15, 0, 28, 34, 8)
+    case .petit:
+      // Sur les plus petits écrans, les boutons se resserrent pour laisser sa place au titre.
+      let etroit = taille.width < 158
+      (entete, titre, compteur, disque, touche, marge) = (40, 15, 0, etroit ? 27 : 28, etroit ? 30 : 34, 8)
       (haut, lignes, part) = (5, 3, 0.51)
     case .moyen, .verrouille: (entete, titre, compteur, disque, touche, marge) = (43, 18, 14, 34, 44, 7)
       (haut, lignes, part) = (3, 3, 0.475)
@@ -192,14 +198,15 @@ private struct EnTeteTicket: View {
       // « Liste du 28 décembre » passe sur deux lignes si la place manque.
       ViewThatFits(in: .horizontal) {
         Text(contenu.titre).font(.system(size: mesures.titre, weight: .semibold)).lineLimit(1)
+        Text(contenu.titre).font(.system(size: mesures.titre * 0.86, weight: .semibold)).lineLimit(1)
         Text(contenu.titre.replacingOccurrences(of: "Liste du ", with: "Liste du\n")).font(.system(size: 13, weight: .semibold))
-          .lineLimit(2).minimumScaleFactor(0.8)
+          .lineLimit(contenu.titre.hasPrefix("Liste du ") ? 2 : 1).minimumScaleFactor(0.7)
       }
       .frame(maxWidth: .infinity, alignment: .leading).accessibilityAddTraits(.isHeader)
-      if contenu.pages > 1 {
+      if contenu.tourne {
         if format == .petit {
           // Une seule flèche, faute de place : après la dernière page, elle revient à la première.
-          fleche("bas", "Page suivante", vers: contenu.page < contenu.pages ? contenu.page + 1 : 1)
+          fleche("bas", contenu.page < contenu.pages ? "Page suivante, \(contenu.page + 1) sur \(contenu.pages)" : "Revenir à la première page", vers: contenu.suivante)
         } else {
           if contenu.page <= contenu.pages {
             Text("\(contenu.page) sur \(contenu.pages)").font(.system(size: mesures.compteur, weight: .medium)).monospacedDigit()
@@ -229,12 +236,12 @@ private struct EnTeteTicket: View {
       trait: rendu == .complet ? CouleursTicket.boitier : .primary)
   }
 
-  /// `nil` : il n'y a pas de page de ce côté.
+  /// `nil` : il n'y a pas de page de ce côté. Le bouton reste actif, sans effet : désactivé, un toucher de trop ouvrirait l'app.
   private func fleche(_ icone: String, _ libelle: String, vers page: Int?) -> some View {
     Button(intent: TournerPageIntent(format: format, depart: contenu.depart, page: page ?? contenu.page)) {
       Disque(icone: icone, mesures: mesures, fond: encre.opacity(page == nil ? 0.08 : 0.26), trait: encre.opacity(page == nil ? 0.4 : 1))
     }
-    .buttonStyle(.plain).disabled(page == nil).accessibilityLabel(libelle)
+    .buttonStyle(.plain).accessibilityLabel(libelle).accessibilityHidden(page == nil)
   }
 }
 
@@ -261,7 +268,7 @@ private struct CorpsTicket: View {
     switch contenu.etat {
     case .illisible, .deconnecte: MessageTicket(texte: "Ouvre Courses pour voir ta liste", rendu: rendu)
     case .vide: MessageTicket(texte: "Rien à acheter", rendu: rendu)
-    case .fin: MessageTicket(texte: "Fin du ticket", rendu: rendu)
+    case .fin: MessageTicket(texte: "Fin du ticket", rendu: rendu).overlay { suite }
     case .produits:
       HStack(alignment: .top, spacing: format == .tresGrand ? 28 : 12) {
         ForEach(contenu.colonnes.indices, id: \.self) { rang in
@@ -272,14 +279,16 @@ private struct CorpsTicket: View {
       }
       .padding(.top, format == .moyen ? 3 : 5).padding(.horizontal, mesures.marge)
       .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-      .overlay {
-        // Toucher la liste passe à la suite. VoiceOver a les flèches, et lit les lignes une à une.
-        if contenu.pages > 1 {
-          Button(intent: TournerPageIntent(format: format, depart: contenu.depart, page: contenu.page < contenu.pages ? contenu.page + 1 : 1)) {
-            Color.clear.contentShape(Rectangle())
-          }.buttonStyle(.plain).accessibilityHidden(true)
-        }
-      }
+      .overlay { suite }
+    }
+  }
+
+  /// Toucher la liste passe à la suite. VoiceOver a les flèches, et lit les lignes une à une.
+  @ViewBuilder private var suite: some View {
+    if contenu.tourne {
+      Button(intent: TournerPageIntent(format: format, depart: contenu.depart, page: contenu.suivante)) {
+        Color.clear.contentShape(Rectangle())
+      }.buttonStyle(.plain).accessibilityHidden(true)
     }
   }
 
@@ -319,11 +328,13 @@ private struct TitreRayon: View {
   let rayon: RayonTicket
   let mesures: MesuresTicket
   let rendu: RenduTicket
+  @Environment(\.redactionReasons) private var masques
   var body: some View {
     let haut = mesures.ligne * CGFloat(HauteurTicket.rayon) / CGFloat(HauteurTicket.produit)
     Text(rayon.titre).font(.system(size: haut * 0.52, weight: .bold)).lineLimit(1)
       .foregroundStyle(rendu == .teinte ? .primary : rendu == .sansFond ? FamilleRayon.couleurs(rayon).fond : FamilleRayon.couleurs(rayon).trait)
       .padding(.bottom, haut * 0.1).frame(height: haut, alignment: .bottomLeading).accessibilityAddTraits(.isHeader)
+      .privacySensitive().accessibilityLabel(masques.contains(.privacy) ? "Rayon masqué" : rayon.titre)
   }
 }
 
@@ -363,7 +374,8 @@ private struct LigneTicketVue: View {
             }
           }
           nom
-          // Une colonne étroite met un nom long sur deux lignes.
+          // À peine trop long, le nom rétrécit un peu ; au-delà, une colonne étroite le met sur deux lignes.
+          texte(mesures.texte * echelle * 0.87).lineLimit(1)
           if dates == .auBout { nom.minimumScaleFactor(0.78) } else { texte(mesures.ligne * 0.375).lineLimit(2).minimumScaleFactor(0.85) }
         }
       }.frame(maxWidth: .infinity, alignment: .leading)

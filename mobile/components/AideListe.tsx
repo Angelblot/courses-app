@@ -6,8 +6,8 @@ import {Text} from './design/Text';
 import {ui} from './MaisonUI';
 
 const GESTES:[NomIcone,string][]=[
-  ['bas','Touche une flèche, ou la liste, pour voir la suite. L’app ne s’ouvre pas. Au bout de cinq minutes, le widget revient au début.'],
-  ['liste','Touche le titre « À acheter » pour ouvrir ta liste dans Courses.'],
+  ['bas','Si la liste a plusieurs pages, touche une flèche, ou la liste, pour voir la suite sans ouvrir l’app. Au bout de cinq minutes, le widget revient au début.'],
+  ['liste','Touche le titre, en haut, pour ouvrir ta liste dans Courses.'],
   ['ajouter','Touche + pour noter un produit.'],
 ];
 

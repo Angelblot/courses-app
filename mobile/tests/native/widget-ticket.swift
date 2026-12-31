@@ -109,7 +109,9 @@ cas("flèches") {
   // La liste a raccourci : on montre la dernière page, pas une page vide.
   data.ticket = n(8)
   precondition(vue(.moyen, 1, t) == 2)
-  precondition(data.vientDeTourner(le: t.addingTimeInterval(1)) && !data.vientDeTourner(le: t.addingTimeInterval(20)) && !data.vientDeTourner(le: t.addingTimeInterval(-20)))
+  precondition(data.vientDeTourner(.moyen, depart: 1, le: t.addingTimeInterval(1)) && !data.vientDeTourner(.moyen, depart: 1, le: t.addingTimeInterval(20)) && !data.vientDeTourner(.moyen, depart: 1, le: t.addingTimeInterval(-20)))
+  // Un autre ticket rechargé au même moment lit quand même le foyer.
+  precondition(!data.vientDeTourner(.grand, depart: 1, le: t) && !data.vientDeTourner(.moyen, depart: 2, le: t))
 }
 
 try cas("ancienFichier") {

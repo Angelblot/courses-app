@@ -183,8 +183,8 @@ extension TableeData {
   }
 
   /// Une flèche vient d'être touchée : le widget répond sans attendre le réseau.
-  func vientDeTourner(le date: Date) -> Bool {
-    (pagesTicket ?? [:]).values.contains { date >= $0.le && date.timeIntervalSince($0.le) < 5 }
+  func vientDeTourner(_ format: FormatTicket, depart: Int, le date: Date) -> Bool {
+    pageTournee(format, depart: depart).map { date >= $0.le && date.timeIntervalSince($0.le) < 5 } ?? false
   }
 }
 
