@@ -15,6 +15,7 @@ export function useListePartagee(state:Etat, set:Dispatch<SetStateAction<Etat>>,
   const [syncing,setSyncing]=useState(false);
   const [lastSync,setLastSync]=useState<number>();
   // Dernière révision écrite par un autre : elle peut accompagner une fiche ou une recette modifiée.
+  // Une écriture d'ici dont la réponse s'est perdue passe aussi pour celle d'un autre : une relecture de trop, sans plus.
   const [ailleurs,setAilleurs]=useState('');
   const syncNow=useCallback(()=>run.current(),[]);
   const household=state.sharing?.household;

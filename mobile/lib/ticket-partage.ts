@@ -38,15 +38,16 @@ export type Besoin = { ailleurs: string; revision?: string; demandes: string[] }
 /**
  * Relire, publier, déposer : ce que permettent les données en mémoire. `couvert` est le besoin au départ de la
  * dernière lecture : partie avant une révision, elle a pu manquer une fiche ou une recette modifiée avec elle.
+ * `confirmes` : les demandes de la dernière lecture réussie. Ce qui y manque est supprimé, rien ne sert de l'attendre.
  */
-export function etatLecture({ enCours, erreur, dejaLu, besoin, couvert, absents }: {
-  enCours: boolean; erreur: boolean; dejaLu: boolean; besoin: Besoin; couvert: Besoin; absents: string[];
+export function etatLecture({ enCours, erreur, dejaLu, besoin, couvert, confirmes, absents }: {
+  enCours: boolean; erreur: boolean; dejaLu: boolean; besoin: Besoin; couvert: Besoin; confirmes: string[]; absents: string[];
 }) {
   const lu = !enCours && !erreur;
   // Après un échec, chaque nouvelle révision vaut un essai, même écrite ici : la relecture reste due.
   const due = besoin.ailleurs !== couvert.ailleurs
     || (erreur ? besoin.revision !== couvert.revision : absents.some(id => !couvert.demandes.includes(id)));
-  return { relire: !enCours && due, pret: lu && !due, deposer: lu || (dejaLu && !absents.length) };
+  return { relire: !enCours && due, pret: lu && !due, deposer: lu || (dejaLu && absents.every(id => confirmes.includes(id))) };
 }
 
 const liste = (d: Demande) => `${d.foyer}:${d.revision}`;

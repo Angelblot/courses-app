@@ -48,8 +48,11 @@ export function WidgetSync({ account, state, writes, rattacher, syncNow, lastSyn
     if (rattacherSiri(target, p.produits) !== target) rattacher(e => importPrimary(e,s=>rattacherSiri(s,p.produits)));
   }, [target, p.produits, p.chargement, rattacher]);
   const absents = useMemo(() => inconnus(target, produits, recettes), [target, produits, recettes]);
+  const enCours = p.chargement || r.chargement, erreur = !!(p.erreur || r.erreur);
+  const [confirmes, setConfirmes] = useState<string[]>([]);
+  if (!enCours && !erreur && confirmes !== couvert.demandes) setConfirmes(couvert.demandes);
   const { relire, pret, deposer } = etatLecture({
-    enCours: p.chargement || r.chargement, erreur: !!(p.erreur || r.erreur), dejaLu: catalogue.dejaLu && carnet.dejaLu, besoin, couvert, absents,
+    enCours, erreur, dejaLu: catalogue.dejaLu && carnet.dejaLu, besoin, couvert, confirmes, absents,
   });
   useEffect(() => { if (relire) relireTout(); }, [relire, relireTout]);
   const libelles = useMemo(() => creerLibelles(produits), [produits]);

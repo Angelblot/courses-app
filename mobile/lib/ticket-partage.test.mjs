@@ -47,15 +47,15 @@ function appareil(quotidien={a:'needed'}){
   const etat=()=>({...vide,quotidien:m.quotidien});
   const besoin=()=>({ailleurs:m.ailleurs,revision:m.revision,demandes:demandes(etat())});
   const m={quotidien,ailleurs:'',revision:'r1',serveur:['a'],connus:['a'],enCours:false,erreur:false,dejaLu:true,lectures:0,
-    voir:()=>etatLecture({enCours:m.enCours,erreur:m.erreur,dejaLu:m.dejaLu,besoin:besoin(),couvert:m.couvert,
+    voir:()=>etatLecture({enCours:m.enCours,erreur:m.erreur,dejaLu:m.dejaLu,besoin:besoin(),couvert:m.couvert,confirmes:m.confirmes,
       absents:inconnus(etat(),m.connus.map(id=>({id})),[])}),
     /** Ce que fait WidgetSync à chaque rendu, jusqu'à ce que plus rien ne change. */
     suivre(){for(let i=0;m.voir().relire;i++){assert.ok(i<5,'boucle');m.lire();}return m.voir();},
     lire(){m.lectures++;m.couvert=besoin();m.enCours=true;},
-    finir(ok=true){m.enCours=false;m.erreur=!ok;if(ok){m.connus=[...m.serveur];m.dejaLu=true;}return m.suivre();},
+    finir(ok=true){m.enCours=false;m.erreur=!ok;if(ok){m.connus=[...m.serveur];m.dejaLu=true;m.confirmes=m.couvert.demandes;}return m.suivre();},
     dAilleurs(r){m.ailleurs=m.revision=r;return m.suivre();},
     dIci(r){m.revision=r;return m.suivre();}};
-  m.couvert=besoin();
+  m.couvert=besoin();m.confirmes=m.couvert.demandes;
   return m;
 }
 test('révision d’un autre appareil : une relecture, et rien à publier avant sa réponse',()=>{
@@ -119,7 +119,19 @@ test('dépôt sur l’appareil : suspendu seulement si les données en mémoire 
   assert.equal(m.finir(false).deposer,true,'après son échec');
   m.quotidien={a:'needed',b:'needed'};
   assert.equal(m.suivre().deposer,false,'produit inconnu');
-  assert.equal(Object.assign(appareil(),{dejaLu:false,erreur:true}).voir().deposer,false,'jamais lu');
+  assert.equal(Object.assign(appareil(),{dejaLu:false,erreur:true,confirmes:[]}).voir().deposer,false,'jamais lu');
+});
+test('produit supprimé mais encore demandé : son absence confirmée ne suspend plus le dépôt',()=>{
+  const m=appareil({a:'needed',b:'needed'});m.serveur=['a'];
+  m.lire();
+  assert.equal(m.finir().deposer,true);
+  m.lire();
+  assert.equal(m.voir().deposer,true,'pendant la relecture suivante');
+  assert.equal(m.finir(false).deposer,true,'après son échec');
+  // Demandé ensuite : la lecture qui échoue l'a couvert au départ, mais n'a rien confirmé.
+  m.quotidien={...m.quotidien,c:'needed'};m.lire();
+  assert.equal(m.voir().deposer,false);
+  assert.equal(m.finir(false).deposer,false);
 });
 
 const demande=(revision,lignes=[],foyer='f')=>({foyer,revision,lignes});
