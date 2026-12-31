@@ -100,7 +100,7 @@ private struct MesuresTicket {
   let dentele, dates: Bool
   static let haut: CGFloat = 40, marge: CGFloat = 13, ecart: CGFloat = 8
 
-  init(_ format: FormatTicket, _ taille: CGSize) {
+  init(_ format: FormatTicket, _ taille: CGSize, lignes: Int) {
     let parts: [CGFloat], texteParLigne: CGFloat, coteParLigne: CGFloat
     switch format {
     case .petit: (parts, parColonne, texteParLigne, coteParLigne) = ([1], 4, 0.566, 0.755)
@@ -116,8 +116,10 @@ private struct MesuresTicket {
     func demi(_ valeur: CGFloat) -> CGFloat { (valeur * 2).rounded() / 2 }
     texte = demi(ligne * texteParLigne)
     cote = demi(ligne * coteParLigne)
-    let utile = taille.width - 4 * Self.marge + 1 - Self.ecart * CGFloat(parts.count - 1)
-    colonnes = parts.map { max(1, utile * $0 / parts.reduce(0, +)) }
+    // Une colonne vide laisse sa place aux noms et aux dates des autres.
+    let occupees = parts.prefix(max(1, (lignes + parColonne - 1) / parColonne))
+    let utile = taille.width - 4 * Self.marge + 1 - Self.ecart * CGFloat(occupees.count - 1)
+    colonnes = occupees.map { max(1, utile * $0 / occupees.reduce(0, +)) }
   }
 }
 
@@ -128,7 +130,7 @@ struct TicketVue: View {
 
   var body: some View {
     GeometryReader { proxy in
-      let mesures = MesuresTicket(format, proxy.size)
+      let mesures = MesuresTicket(format, proxy.size, lignes: contenu.lignes.count + (contenu.autres > 0 ? 1 : 0))
       ZStack(alignment: .topLeading) {
         PapierTicket(dentele: mesures.dentele, rendu: rendu)
         // L'en-tête d'abord : VoiceOver suit cet ordre.
