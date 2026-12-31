@@ -166,6 +166,24 @@ export function accept(s:Etat, sent:Draft, saved:Draft, revision:string):Etat {
     sharing:{household:s.sharing.household,base:saved,revision}};
 }
 
+/**
+ * Annule un abandon : `avant` et `apres` l'encadrent, `s` est l'état actuel. Ce qui a changé depuis, ici ou
+ * au foyer, l'emporte ; le reste redevient comme avant. Sans quoi un produit reçu entre-temps manquerait à la
+ * liste rétablie, et la fusion suivante le retirerait pour tout le foyer.
+ */
+export function annulerAbandon(avant:Etat,apres:Etat,s:Etat):Etat {
+  const contenu=[...Object.keys(fields.shape),'activeList','shelves'] as (keyof Etat)[];
+  const autres=(Object.keys(s) as (keyof Etat)[]).filter(k=>!contenu.includes(k)&&s[k]!==apres[k]);
+  const retabli:Etat={...avant,...Object.fromEntries(autres.map(k=>[k,s[k]]))};
+  if(contenu.every(k=>s[k]===apres[k]))return retabli;
+  // Une liste que le partage refuse ne se fusionne pas : mieux vaut garder ce qui a suivi l'abandon.
+  try{
+    const base=project(apres),actuel=project(s);
+    if(memeContenu(base,actuel))return retabli;
+    return restore(retabli,merge(base,actuel,project(avant)),avant.activeList??'main');
+  }catch{return s;}
+}
+
 // Une liste privée existante ne doit pas être publiée silencieusement
 // à d'autres membres lors de la mise à jour.
 export function rattachement(s:Etat,userId:string,members:{household_id:string;user_id:string|null}[]){

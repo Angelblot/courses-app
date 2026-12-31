@@ -1,5 +1,5 @@
 import {importPrimary} from '../lib/foyer';
-import {switchList,type Shelf} from '../lib/liste-partagee';
+import {annulerAbandon as retablir,switchList,type Shelf} from '../lib/liste-partagee';
 import type {Order} from '../lib/drive';
 import { ajouterGroupe, type Groupe } from '../lib/ajout-groupe';
 import type { Sharing } from '../lib/liste-partagee';
@@ -367,10 +367,13 @@ export function WizardProvider({ children, userId }: { children: ReactNode; user
     return {...e,manques,quotidien,quotidienQty,extras,ligneQuantites,lignePossedees};
   }),[]);
 
-  const [avantAbandon, setAvantAbandon] = useState<Etat | null>(null);
-  const abandonnerSession = useCallback(() => { setAvantAbandon(etat); setEtat({...abandonner(etat),activeList:etat.activeList,shelves:etat.shelves,order:etat.order,sharing:etat.sharing,partageRefuse:etat.partageRefuse}); }, [etat]);
-  const annulerAbandon = useCallback(() => { if (avantAbandon) setEtat(s=>({...avantAbandon,sharing:s.sharing,partageRefuse:s.partageRefuse})); setAvantAbandon(null); }, [avantAbandon]);
-  const oublierAbandon = useCallback(() => setAvantAbandon(null), []);
+  const [abandon, setAbandon] = useState<{ avant: Etat; apres: Etat } | null>(null);
+  const abandonnerSession = useCallback(() => {
+    const apres = { ...abandonner(etat), activeList: etat.activeList, shelves: etat.shelves, order: etat.order, sharing: etat.sharing, partageRefuse: etat.partageRefuse };
+    setAbandon({ avant: etat, apres }); setEtat(apres);
+  }, [etat]);
+  const annulerAbandon = useCallback(() => { if (abandon) setEtat(e => retablir(abandon.avant, abandon.apres, e)); setAbandon(null); }, [abandon]);
+  const oublierAbandon = useCallback(() => setAbandon(null), []);
   const actualiserAjouts = useCallback(() => relancer.current(), []);
   const voirReprise = useCallback(() => setEtat(e => e.derniereReprise && !e.derniereReprise.vue ? { ...e, derniereReprise: { ...e.derniereReprise, vue: true } } : e), []);
   const annulerRepriseRappels = useCallback(() => {
@@ -385,11 +388,11 @@ export function WizardProvider({ children, userId }: { children: ReactNode; user
     ...etat, chooseList, saveOrder, share, problem, syncNow, syncing, lastSync, demarrerSession, allerEtape, validerManque, rouvrirManque, oublierDistinct, accepterDoublon, declarerDistinct, pret, sauvegardeErreur, modifierLigne, restaurerLigne, retirerLigne, possederLigne, redaterLigne, ajouterSelection, ajouterProduitListe, deciderHabituel, annulerHabituel, retenirExtra, revoirHabitudes,
     toggleRecette, setParts, marquerProduit, setQuantite,
     ajouterExtra, retirerExtra, choisirProduit, oublierChoixProduit, marquerVues, ajouterEnPlus, garderIngredient, basculerDrive, reinitialiser, retenirEnvoi,
-    abandonnerSession, abandonEnAttente: avantAbandon !== null, annulerAbandon, oublierAbandon, voirReprise, annulerRepriseRappels, actualiserAjouts, compte: userId,
+    abandonnerSession, abandonEnAttente: abandon !== null, annulerAbandon, oublierAbandon, voirReprise, annulerRepriseRappels, actualiserAjouts, compte: userId,
   }), [
     etat, chooseList, saveOrder, share, problem, syncNow, syncing, lastSync, demarrerSession, allerEtape, validerManque, rouvrirManque, oublierDistinct, accepterDoublon, declarerDistinct, pret, sauvegardeErreur, modifierLigne, restaurerLigne, retirerLigne, possederLigne, redaterLigne, ajouterSelection, ajouterProduitListe, deciderHabituel, annulerHabituel, retenirExtra, revoirHabitudes, toggleRecette, setParts, marquerProduit, setQuantite,
     ajouterExtra, retirerExtra, choisirProduit, oublierChoixProduit, marquerVues, ajouterEnPlus, garderIngredient, basculerDrive, reinitialiser, retenirEnvoi,
-    abandonnerSession, avantAbandon, annulerAbandon, oublierAbandon, voirReprise, annulerRepriseRappels, actualiserAjouts, userId,
+    abandonnerSession, abandon, annulerAbandon, oublierAbandon, voirReprise, annulerRepriseRappels, actualiserAjouts, userId,
   ]);
 
   if (!pret) return <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#F5F7F2' }}><ActivityIndicator color="#48613A" /><Text>Restauration de ta liste…</Text></View>;
