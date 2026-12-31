@@ -137,6 +137,39 @@ cas("lectureAnterieureAuDepot") {
   precondition(noms(data) == ["Café", "Lait"])
 }
 
+cas("lecturesCroisees") {
+  var data = TableeData(account: "a")
+  data.deposerTicket(depot([ligne("Lait")], luLe: le(30, "07:59")), le: le(30, "08:00"))
+  // Une première lecture commence, puis « Café » est livré et lu par une seconde, qui finit avant elle.
+  let ancienne = le(30, "09:00"), recente = le(30, "09:02")
+  data.pending = [attente("1", "Café", le(30, "08:30"))]
+  data.deliver(["1"], at: le(30, "09:01"))
+  precondition(data.recevoirTicket([ligne("Café"), ligne("Lait")], aJour: true, lectureDebutee: recente))
+  precondition(!data.recevoirTicket([ligne("Lait")], aJour: true, lectureDebutee: ancienne))
+  precondition(noms(data) == ["Café", "Lait"] && data.ticketLe == recente)
+  precondition(data.recevoirTicket([ligne("Pain")], aJour: true, lectureDebutee: le(30, "09:03")) && noms(data) == ["Pain"])
+}
+
+try cas("reponseDeLireTicket") {
+  func lire(_ texte: String) throws -> LectureTicket { try JSONDecoder().decode(LectureTicket.self, from: Data(texte.utf8)) }
+  let lu = try lire(#"{"aJour": true, "lignes": [{"cle": "produit:2", "nom": "Lait", "icone": "lait", "rayon": "pls", "ajouteLe": "2026-12-30T08:00:00Z"}, {"cle": "riz", "nom": "Riz", "icone": "riz", "rayon": "epicerie"}], "revision": "5f0c7c1e-6a0e-4b59-9d0a-0f2b8f2f7a11"}"#)
+  precondition(lu.aJour && lu.lignes.map(\.nom) == ["Lait", "Riz"] && lu.lignes[1].ajouteLe == nil)
+  // Un foyer qui n'a encore ni liste ni ticket.
+  let vide = try lire(#"{"aJour": false, "lignes": [], "revision": null}"#)
+  precondition(!vide.aJour && vide.lignes.isEmpty)
+}
+
+cas("icones") {
+  func habille(_ gardee: LigneTicket, _ autre: LigneTicket) -> [String] {
+    var data = TableeData(account: "a")
+    data.ticket = [gardee, autre]
+    return data.lignesTicket().flatMap { [$0.rayon, $0.icone] }
+  }
+  let bougie = ligne("Bougies", le(30, "09:00"), cle: "1", rayon: "autre", icone: "bougie")
+  precondition(habille(bougie, ligne("bougies", cle: "2", rayon: "autre")) == ["autre", "bougie"])
+  precondition(habille(bougie, ligne("bougies", cle: "2", rayon: "maison")) == ["maison", "bougie"])
+}
+
 cas("surcouche") {
   var data = TableeData(account: "a")
   data.deposerTicket(depot([ligne("Lait", le(30, "12:00")), ligne("Œufs", rayon: "pls", icone: "oeuf")]), le: le(30, "12:00"))
@@ -200,9 +233,11 @@ try cas("essentiels") {
   data.products = [TableeProduct(id: "2", name: "Lait UHT 1 L", detail: "1 L", imageURL: nil, inList: false, court: "Lait")]
   try data.addProduct("2", account: "a")
   data.deliver([data.pending[0].id], at: le(30, "18:01"))
-  var achete = data
+  var achete = data, pose = data
   precondition(data.recevoirTicket([ligne("Lait")], aJour: true, lectureDebutee: le(30, "18:02")) && data.isAdded("2"))
   precondition(achete.recevoirTicket([], aJour: true, lectureDebutee: le(30, "18:02")) && !achete.isAdded("2"))
+  // Une ligne posée par le serveur se reconnaît à sa clé, même sous un autre nom.
+  precondition(pose.recevoirTicket([ligne("Lait demi-écrémé", cle: "produit:2")], aJour: true, lectureDebutee: le(30, "18:02")) && pose.isAdded("2"))
 }
 
 cas("perime") {

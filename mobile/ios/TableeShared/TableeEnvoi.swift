@@ -13,7 +13,6 @@ enum TableeEnvoi {
   }
   private struct Corps: Encodable { let p_jeton: String; let p_ajouts: [Ajout] }
   private struct Lecture: Encodable { let p_jeton: String }
-  private struct Ticket: Decodable { let aJour: Bool; let lignes: [LigneTicket] }
 
   // Le groupe d'apps sert aussi de groupe de trousseau : l'app et le widget y lisent le même jeton.
   private static let requete: [CFString: Any] = [
@@ -117,7 +116,7 @@ enum TableeEnvoi {
       demande.httpBody = try JSONEncoder().encode(Lecture(p_jeton: acces.jeton))
       let (reponse, http) = try await reseau.data(for: demande)
       guard (http as? HTTPURLResponse)?.statusCode == 200 else { return nil }
-      let ticket = try JSONDecoder().decode(Ticket.self, from: reponse)
+      let ticket = try JSONDecoder().decode(LectureTicket.self, from: reponse)
       // Le compte ou le partage a pu changer pendant la lecture.
       return try TableeStore.access { data in
         guard data.account == acces.account, lire()?.jeton == acces.jeton else { return nil }

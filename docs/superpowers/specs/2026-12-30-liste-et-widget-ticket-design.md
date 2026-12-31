@@ -295,6 +295,8 @@ le couple révision et contenu a changé.
 4. Les ajouts faits sur l'appareil et pas encore confirmés s'affichent par-dessus.
    Ils quittent cette surcouche dès la première lecture à jour commencée après leur
    livraison, qu'elle les contienne ou non : quelqu'un a pu les prendre entre-temps.
+   Une lecture qui ne remplace pas la copie locale ne les retire pas : cette copie peut
+   les ignorer, et ils disparaîtraient du widget.
 
 Un foyer qui n'a pas activé le partage n'envoie rien et ne lit rien : son widget
 reste sur la copie locale.

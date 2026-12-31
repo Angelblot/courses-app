@@ -16,6 +16,12 @@ struct DepotTicket: Decodable {
   let luLe: Double?
 }
 
+/// La réponse de `lire_ticket`. Sa révision ne sert qu'à l'app.
+struct LectureTicket: Decodable {
+  let aJour: Bool
+  let lignes: [LigneTicket]
+}
+
 private let isoSimple = ISO8601DateFormatter()
 private let isoMillisecondes: ISO8601DateFormatter = {
   let format = ISO8601DateFormatter()
@@ -126,18 +132,20 @@ extension TableeData {
   /// Rend vrai si le ticket du foyer remplace la copie de l'appareil. Les ajouts livrés avant
   /// la lecture quittent alors la surcouche ; si la copie reste, elle peut les ignorer : ils restent aussi.
   mutating func recevoirTicket(_ lignes: [LigneTicket], aJour: Bool, lectureDebutee: Date) -> Bool {
-    guard aJour, nonSynchronise != true, lectureDebutee >= deposeLe ?? .distantPast else { return false }
+    guard aJour, nonSynchronise != true, lectureDebutee >= deposeLe ?? .distantPast,
+          // Deux lectures peuvent se croiser : la plus ancienne ignore ce que la plus récente a déjà rendu.
+          lectureDebutee >= ticketLe ?? .distantPast else { return false }
     ticket = lignes
     ticketLe = lectureDebutee
     ticketPartage = true
     let coches = widgetAdded ?? [:]
     settle(before: lectureDebutee)
     // « Les essentiels » ne repropose pas un produit que le foyer a encore à acheter.
-    let noms = Set(lignes.map { cleDuNom($0.nom) })
+    let noms = Set(lignes.map { cleDuNom($0.nom) }), cles = Set(lignes.map(\.cle))
     products = products?.map { produit in
       guard coches[produit.id] != nil, widgetAdded?[produit.id] == nil else { return produit }
       var produit = produit
-      produit.inList = noms.contains(cleDuNom(produit.court ?? produit.name))
+      produit.inList = cles.contains("produit:" + produit.id) || noms.contains(cleDuNom(produit.court ?? produit.name))
       return produit
     }
     return true
@@ -156,11 +164,11 @@ extension TableeData {
     for ligne in ordre.map({ toutes[$0] }) {
       let cles = ["cle:" + ligne.cle, "nom:" + cleDuNom(ligne.nom)]
       if let place = cles.compactMap({ places[$0] }).first {
-        // La plus récente donne le nom et la date ; un rayon connu l'emporte sur « Autres ».
+        // La plus récente donne le nom et la date ; l'autre complète le rayon et l'icône inconnus.
         let gardee = gardees[place]
-        if gardee.rayon == "autre" {
-          gardees[place] = LigneTicket(cle: gardee.cle, nom: gardee.nom, rayon: ligne.rayon, icone: ligne.icone, ajouteLe: gardee.ajouteLe)
-        }
+        gardees[place] = LigneTicket(cle: gardee.cle, nom: gardee.nom,
+          rayon: gardee.rayon == "autre" ? ligne.rayon : gardee.rayon,
+          icone: gardee.icone == "autre" ? ligne.icone : gardee.icone, ajouteLe: gardee.ajouteLe)
         continue
       }
       for cle in cles { places[cle] = gardees.count }
