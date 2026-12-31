@@ -10,6 +10,14 @@ export function modifsLocales(e: Etat): boolean {
   try { return !memeContenu(project(e), e.sharing?.base); } catch { return true; }
 }
 
+/**
+ * La liste peut-elle partir maintenant ? En quittant l'app, iOS n'accorde que quelques secondes : seule une
+ * modification part, une fois (`tentee` : l'état du dernier essai). `inactive` survient aussi sans quitter
+ * l'app, pour le centre de contrôle ou un appel : on attend de savoir.
+ */
+export const aEnvoyer = (phase: string | null, e: Etat, tentee?: Etat): boolean =>
+  phase === 'active' || (phase === 'background' && e !== tentee && modifsLocales(e));
+
 /** Le foyer et la révision dont le ticket peut être publié. `pret` : catalogue et recettes lus sans erreur. */
 export function aPublier(e: Etat, pret: boolean): { foyer: string; revision: string } | null {
   const { household, revision } = e.sharing ?? {};
@@ -56,17 +64,22 @@ const texte = (d: Demande) => liste(d) + JSON.stringify(d.lignes);
 /**
  * Envoie le dernier ticket proposé, un envoi à la fois : deux envois croisés pourraient laisser
  * l'ancien au serveur. Après un échec ou un refus, la même révision attend le retour au premier plan.
+ * En arrière-plan, rien n'attend : iOS suspend l'app en quelques secondes.
  */
-export function creerPublieur({ publier, resynchroniser, visible }: {
+export function creerPublieur({ publier, resynchroniser, phase }: {
   /** Faux si la révision n'est plus celle de la liste. */
-  publier: (d: Demande) => Promise<boolean>; resynchroniser: () => void; visible: () => boolean;
+  publier: (d: Demande) => Promise<boolean>; resynchroniser: () => void; phase: () => string | null;
 }) {
   let voulu: Demande | null = null, publie = '', bloquee = '', enVol = false, revenu = false, ferme = false;
   let attente: ReturnType<typeof setTimeout> | undefined;
-  const programmer = () => { clearTimeout(attente); if (voulu && !ferme) attente = setTimeout(envoyer, 350); };
+  const programmer = () => {
+    clearTimeout(attente);
+    if (!voulu || ferme) return;
+    if (phase() === 'background') void envoyer(); else attente = setTimeout(envoyer, 350);
+  };
   async function envoyer() {
     const d = voulu;
-    if (!d || ferme || enVol || !visible() || liste(d) === bloquee || texte(d) === publie) return;
+    if (!d || ferme || enVol || !['active', 'background'].includes(phase() ?? '') || liste(d) === bloquee || texte(d) === publie) return;
     enVol = true; revenu = false;
     // Hors ligne, ou fonction pas encore installée sur le serveur : rien à dire à l'écran.
     const reponse = await publier(d).catch(() => null);
@@ -82,6 +95,8 @@ export function creerPublieur({ publier, resynchroniser, visible }: {
     proposer(d: Demande | null) { voulu = d; programmer(); },
     /** Retour au premier plan : ce qui avait échoué a droit à un nouvel essai. */
     reprendre() { bloquee = ''; revenu = true; programmer(); },
+    /** Passage en arrière-plan : ce qui attendait part aussitôt. */
+    partir: programmer,
     fermer() { ferme = true; clearTimeout(attente); },
   };
 }

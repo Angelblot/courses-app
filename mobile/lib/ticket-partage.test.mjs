@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {aPublier,creerPublieur,demandes,ecriteAilleurs,etatLecture,inconnus,modifsLocales} from './ticket-partage.ts';
+import {aEnvoyer,aPublier,creerPublieur,demandes,ecriteAilleurs,etatLecture,inconnus,modifsLocales} from './ticket-partage.ts';
 import {accept,project} from './liste-partagee.ts';
 import {importerAjouts,widgetProducts} from './widget-products.ts';
 import {catalogueSiri} from './siri.ts';
@@ -139,9 +139,12 @@ const ligne={cle:'pain',nom:'Pain',rayon:'epicerie',icone:'pain'};
 /** Un serveur simulé : chaque envoi attend sa réponse. */
 function banc(t){
   t.mock.timers.enable({apis:['setTimeout']});
-  const b={envois:[],resync:0,actif:true};
-  b.p=creerPublieur({visible:()=>b.actif,resynchroniser:()=>{b.resync++;},
+  const b={envois:[],resync:0,phase:'active'};
+  b.p=creerPublieur({phase:()=>b.phase,resynchroniser:()=>{b.resync++;},
     publier:d=>new Promise((oui,non)=>b.envois.push({...d,oui,non}))});
+  /** iOS passe par `inactive` avant l'arrière-plan ; le centre de contrôle s'arrête à `inactive`. */
+  b.quitter=async()=>{b.phase='inactive';b.phase='background';b.p.partir();await new Promise(setImmediate);};
+  b.revenir=async()=>{b.phase='active';b.p.reprendre();await b.passer();};
   b.passer=async(ms=350)=>{t.mock.timers.tick(ms);await new Promise(setImmediate);};
   b.repondre=async(r)=>{const e=b.envois.at(-1);if(r==='erreur')e.non(new Error('PGRST202'));else e.oui(r);await new Promise(setImmediate);await b.passer();};
   return b;
@@ -187,12 +190,71 @@ test('refus répété : une synchronisation par révision refusée, sans boucle'
   b.p.proposer(demande('r2'));await b.passer();await b.repondre(false);
   assert.deepEqual([b.envois.length,b.resync],[2,2]);
 });
-test('arrière-plan pendant l’attente : rien ne part, l’envoi reprend au retour',async t=>{
+test('passage en arrière-plan : le ticket en attente part aussitôt, une seule fois',async t=>{
   const b=banc(t);
-  b.p.proposer(demande('r1'));b.actif=false;await b.passer();
-  assert.equal(b.envois.length,0);
-  b.actif=true;b.p.reprendre();await b.passer();
+  b.p.proposer(demande('r1'));await b.passer(100);
+  await b.quitter();
   assert.equal(b.envois.length,1);
+  await b.passer();await b.repondre(true);
+  b.p.proposer(demande('r1'));await b.passer();
+  await b.revenir();
+  assert.equal(b.envois.length,1);
+});
+test('passage en arrière-plan sans rien en attente : aucun envoi',async t=>{
+  const b=banc(t);
+  await b.quitter();
+  assert.equal(b.envois.length,0);
+  await b.revenir();
+  b.p.proposer(demande('r1'));await b.passer();await b.repondre(true);
+  await b.quitter();await b.passer();
+  b.p.proposer(null);await b.quitter();await b.passer();
+  assert.equal(b.envois.length,1);
+});
+test('ticket prêt en arrière-plan, après une synchronisation commencée avant : il part sans attendre',async t=>{
+  const b=banc(t);
+  b.p.proposer(null);await b.quitter();
+  b.p.proposer(demande('r2',[ligne]));
+  assert.deepEqual(b.envois.map(e=>e.revision),['r2']);
+});
+test('passage en arrière-plan pendant un envoi : le suivant part dès la réponse',async t=>{
+  const b=banc(t);
+  b.p.proposer(demande('r1'));await b.passer();
+  b.p.proposer(demande('r2'));await b.quitter();
+  assert.equal(b.envois.length,1);
+  b.envois[0].oui(true);await new Promise(setImmediate);
+  assert.deepEqual(b.envois.map(e=>e.revision),['r1','r2']);
+});
+test('échec ou refus en arrière-plan : pas d’autre essai avant le retour',async t=>{
+  for(const [i,reponse] of ['erreur',false].entries()){
+    if(i)t.mock.timers.reset();
+    const b=banc(t);
+    b.p.proposer(demande('r1'));await b.quitter();await b.repondre(reponse);
+    b.p.proposer(demande('r1',[ligne]));b.p.partir();await b.passer(60000);
+    assert.equal(b.envois.length,1);
+    await b.revenir();
+    assert.equal(b.envois.length,2);
+  }
+});
+test('échec avant de quitter l’app : le même ticket attend le retour',async t=>{
+  const b=banc(t);
+  b.p.proposer(demande('r1'));await b.passer();await b.repondre('erreur');
+  await b.quitter();await b.passer();
+  assert.equal(b.envois.length,1);
+});
+test('app inactive sans être quittée : rien ne part, l’envoi reprend au retour',async t=>{
+  const b=banc(t);
+  b.p.proposer(demande('r1'));b.phase='inactive';await b.passer();
+  assert.equal(b.envois.length,0);
+  await b.revenir();
+  assert.equal(b.envois.length,1);
+});
+test('aEnvoyer : au premier plan toujours ; en arrière-plan, une modification pas encore tentée',()=>{
+  const modifie=ajouter(synchro,'Riz');
+  assert.equal(aEnvoyer('active',synchro,synchro),true);
+  assert.equal(aEnvoyer('background',modifie,synchro),true);
+  assert.equal(aEnvoyer('background',modifie,modifie),false,'déjà tentée');
+  assert.equal(aEnvoyer('background',synchro,undefined),false,'rien à envoyer');
+  for(const phase of ['inactive','unknown',null])assert.equal(aEnvoyer(phase,modifie,undefined),false);
 });
 test('retour au premier plan pendant un envoi que le système a coupé : un nouvel essai, un seul',async t=>{
   const b=banc(t);

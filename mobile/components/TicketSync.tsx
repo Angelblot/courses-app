@@ -10,14 +10,14 @@ export function TicketSync({ state, lignes, pret, syncNow }: { state: Etat; lign
   const publieur = useRef<ReturnType<typeof creerPublieur> | null>(null);
   useEffect(() => {
     const p = publieur.current = creerPublieur({
-      visible: () => AppState.currentState === 'active', resynchroniser: syncNow,
+      phase: () => AppState.currentState, resynchroniser: syncNow,
       publier: async ({ foyer, revision, lignes }) => {
         const { data, error } = await supabase.rpc('publier_ticket', { p_foyer: foyer, p_revision: revision, p_lignes: lignes });
         if (error) throw error;
         return data === true;
       },
     });
-    const sub = AppState.addEventListener('change', s => { if (s === 'active') p.reprendre(); });
+    const sub = AppState.addEventListener('change', s => { if (s === 'active') p.reprendre(); else if (s === 'background') p.partir(); });
     return () => { p.fermer(); sub.remove(); };
   }, [syncNow]);
   useEffect(() => {

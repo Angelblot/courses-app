@@ -6,7 +6,7 @@ import { supabase } from '../lib/supabase';
 import { nativeInbox } from '../lib/native-inbox';
 import { useEnvoiDirect } from './useEnvoiDirect';
 import { accept, aReprendre, merge, project, rattachement, sharedSchema } from '../lib/liste-partagee';
-import { ecriteAilleurs } from '../lib/ticket-partage';
+import { aEnvoyer, ecriteAilleurs } from '../lib/ticket-partage';
 
 export function useListePartagee(state:Etat, set:Dispatch<SetStateAction<Etat>>, ready:boolean,userId:string|null) {
   const [problem,setProblem]=useState(false);
@@ -28,6 +28,8 @@ export function useListePartagee(state:Etat, set:Dispatch<SetStateAction<Etat>>,
   useEffect(()=>{
     latest.current=state;
     if(!household||!ready)return;
+    // En arrière-plan, l'app peut être suspendue avant la fin de l'attente.
+    if(AppState.currentState==='background'){run.current();return;}
     const timer=setTimeout(()=>run.current(),350);
     return ()=>clearTimeout(timer);
   },[state,household,ready]);
@@ -64,10 +66,10 @@ export function useListePartagee(state:Etat, set:Dispatch<SetStateAction<Etat>>,
 
   useEffect(()=>{
     if(!household||!ready)return;
-    let active=true, busy=false, queued=false, resolving=false;
+    let active=true, busy=false, queued=false, resolving=false, tentee:Etat|undefined;
     const controller=new AbortController();
     async function sync(){
-      if(!active||AppState.currentState!=='active')return;
+      if(!active||!aEnvoyer(AppState.currentState,latest.current,tentee))return;
       if(resolving)return;
       if(busy){queued=true;return;}
       setSyncing(true);
@@ -76,6 +78,7 @@ export function useListePartagee(state:Etat, set:Dispatch<SetStateAction<Etat>>,
         const start=latest.current;
         if(!start.sharing||start.sharing.household!==household)return;
         const {base,revision}=start.sharing;
+        tentee=start;
         const sent=project(start);
         const startedAt=Date.now();
         const table=()=>supabase.from('liste_cuisine');
@@ -133,7 +136,7 @@ export function useListePartagee(state:Etat, set:Dispatch<SetStateAction<Etat>>,
     }
     run.current=sync;
     const timer=setInterval(sync,6000);
-    const sub=AppState.addEventListener('change',status=>{if(status==='active')void sync();});
+    const sub=AppState.addEventListener('change',status=>{if(status!=='inactive')void sync();});
     return ()=>{active=false;run.current=()=>{};controller.abort();clearInterval(timer);sub.remove();};
   },[household,ready,set,userId]);
   return {share,problem,syncNow,syncing,lastSync,ailleurs};
