@@ -161,6 +161,25 @@ cas("horlogeReculee") {
   precondition(!data.recevoirTicket([ligne("Riz")], aJour: true, lectureDebutee: le(30, "08:59"), maintenant: maintenant))
 }
 
+cas("lignesChangees") {
+  var data = TableeData(account: "a")
+  func change(_ lignes: [LigneTicket], _ heure: String, aJour: Bool = true) -> Bool {
+    let avant = data.ticket
+    _ = data.recevoirTicket(lignes, aJour: aJour, lectureDebutee: le(30, heure))
+    return data.lignesChangees(depuis: avant)
+  }
+  precondition(change([ligne("Lait")], "09:00"))
+  // Les autres pages relisent la même liste : aucune ne relance.
+  precondition(!change([ligne("Lait")], "09:01") && !change([ligne("Lait")], "09:02"))
+  precondition(change([ligne("Lait", le(30, "08:00"))], "09:03") && !change([ligne("Lait", le(30, "08:00"))], "09:04"))
+  // Une lecture refusée ne change rien.
+  precondition(!change([ligne("Pain")], "09:05", aJour: false) && !change([ligne("Pain")], "09:00"))
+  precondition(change([], "09:06") && !change([], "09:07"))
+  // Après un dépôt de l'app, une réponse identique ne relance pas non plus.
+  data.deposerTicket(depot([ligne("Riz")]), le: le(30, "09:08"))
+  precondition(!change([ligne("Riz")], "09:09"))
+}
+
 try cas("reponseDeLireTicket") {
   func lire(_ texte: String) throws -> LectureTicket { try JSONDecoder().decode(LectureTicket.self, from: Data(texte.utf8)) }
   let lu = try lire(#"{"aJour": true, "lignes": [{"cle": "produit:2", "nom": "Lait", "icone": "lait", "rayon": "pls", "ajouteLe": "2026-12-30T08:00:00Z"}, {"cle": "riz", "nom": "Riz", "icone": "riz", "rayon": "epicerie"}], "revision": "5f0c7c1e-6a0e-4b59-9d0a-0f2b8f2f7a11"}"#)

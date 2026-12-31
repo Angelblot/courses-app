@@ -1,7 +1,7 @@
 import Foundation
 
 /// Une ligne du ticket, telle que l'app la dépose et que `lire_ticket` la rend.
-struct LigneTicket: Codable, Identifiable {
+struct LigneTicket: Codable, Equatable, Identifiable {
   let cle, nom, rayon, icone: String
   var ajouteLe: String? = nil
   var id: String { cle }
@@ -152,6 +152,9 @@ extension TableeData {
     }
     return true
   }
+
+  /// Une lecture a-t-elle changé les lignes enregistrées ? Si non, relancer les autres pages tournerait en boucle.
+  func lignesChangees(depuis avant: [LigneTicket]?) -> Bool { ticket != avant }
 
   /// Une ligne par besoin, les derniers ajouts d'abord, ceux de cet appareil compris.
   func lignesTicket() -> [LigneTicket] {

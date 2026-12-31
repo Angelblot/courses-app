@@ -106,8 +106,9 @@ enum TableeEnvoi {
     return livres
   }
 
-  /// Lit le ticket du foyer : vrai s'il suit la liste, faux s'il est en retard, nil si rien n'a pu être lu.
-  static func lireTicket(delai: TimeInterval = 5) async -> Bool? {
+  /// Lit le ticket du foyer ; nil si rien n'a pu être lu. `aJour` : il suit la liste, sinon il est en retard.
+  /// `change` : cette lecture a remplacé les lignes enregistrées.
+  static func lireTicket(delai: TimeInterval = 5) async -> (aJour: Bool, change: Bool)? {
     guard let acces = lire(), var demande = demande("lire_ticket", acces) else { return nil }
     let reseau = session(delai)
     defer { reseau.finishTasksAndInvalidate() }
@@ -120,8 +121,9 @@ enum TableeEnvoi {
       // Le compte ou le partage a pu changer pendant la lecture.
       return try TableeStore.access { data in
         guard data.account == acces.account, lire()?.jeton == acces.jeton else { return nil }
+        let avant = data.ticket
         _ = data.recevoirTicket(ticket.lignes, aJour: ticket.aJour, lectureDebutee: debut)
-        return ticket.aJour
+        return (ticket.aJour, data.lignesChangees(depuis: avant))
       }
     } catch { return nil }
   }

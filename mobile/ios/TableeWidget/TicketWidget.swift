@@ -50,8 +50,11 @@ struct TicketProvider: AppIntentTimelineProvider {
     // Sans copie lisible, la réponse du foyer ne pourrait pas être enregistrée : on n'appelle pas le serveur.
     if data != nil {
       await TableeEnvoi.livrer()
-      aJour = await TableeEnvoi.lireTicket()
+      let lecture = await TableeEnvoi.lireTicket()
+      aJour = lecture?.aJour
       data = lire()
+      // Les autres pages de la pile montrent encore l'ancienne liste. Elles liront la même et ne relanceront rien.
+      if lecture?.change == true { WidgetCenter.shared.reloadTimelines(ofKind: "TableeKitchen") }
     }
     let chronologie = chronologieTicket(data, format: format, page: page, aJour: aJour, maintenant: .now, calendrier: .current)
     return Timeline(entries: chronologie.entrees.map { entree(data, format, page, $0) }, policy: .after(chronologie.relance))
