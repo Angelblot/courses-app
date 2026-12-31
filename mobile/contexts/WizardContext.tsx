@@ -144,7 +144,7 @@ export function WizardProvider({ children, userId }: { children: ReactNode; user
   const [etat, setEtat] = useState<Etat>(INITIAL);
   const [pret, setPret] = useState(!userId);
   const [stockagePret, setStockagePret] = useState(false);
-  const {share, problem, syncNow, syncing, lastSync}=useListePartagee(etat,setEtat,stockagePret,userId);
+  const {share, problem, syncNow, syncing, lastSync, ailleurs}=useListePartagee(etat,setEtat,stockagePret,userId);
   const [sauvegardeErreur, setSauvegardeErreur] = useState<string | null>(null);
   const ecritures = useRef(Promise.resolve());
   // Articles lus dans Rappels, cochés là-bas une fois enregistrés ici.
@@ -393,7 +393,7 @@ export function WizardProvider({ children, userId }: { children: ReactNode; user
   ]);
 
   if (!pret) return <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#F5F7F2' }}><ActivityIndicator color="#48613A" /><Text>Restauration de ta liste…</Text></View>;
-  return <WizardCtx.Provider value={valeur}>{nativeInbox && userId && stockagePret ? <WidgetSync account={userId} state={etat} writes={ecritures} rattacher={setEtat} syncNow={syncNow} lastSync={lastSync} /> : null}{children}</WizardCtx.Provider>;
+  return <WizardCtx.Provider value={valeur}>{nativeInbox && userId && stockagePret ? <WidgetSync account={userId} state={etat} writes={ecritures} rattacher={setEtat} syncNow={syncNow} lastSync={lastSync} ailleurs={ailleurs} /> : null}{children}</WizardCtx.Provider>;
 }
 
 export function useWizard(): Contexte {

@@ -6,6 +6,7 @@ import { supabase } from '../lib/supabase';
 import { nativeInbox } from '../lib/native-inbox';
 import { useEnvoiDirect } from './useEnvoiDirect';
 import { accept, aReprendre, merge, project, rattachement, sharedSchema } from '../lib/liste-partagee';
+import { ecriteAilleurs } from '../lib/ticket-partage';
 
 export function useListePartagee(state:Etat, set:Dispatch<SetStateAction<Etat>>, ready:boolean,userId:string|null) {
   const [problem,setProblem]=useState(false);
@@ -13,6 +14,8 @@ export function useListePartagee(state:Etat, set:Dispatch<SetStateAction<Etat>>,
   const run=useRef<()=>void>(()=>{});
   const [syncing,setSyncing]=useState(false);
   const [lastSync,setLastSync]=useState<number>();
+  // Dernière révision écrite par un autre : elle peut accompagner une fiche ou une recette modifiée.
+  const [ailleurs,setAilleurs]=useState('');
   const syncNow=useCallback(()=>run.current(),[]);
   const household=state.sharing?.household;
   useEnvoiDirect(userId,household,ready);
@@ -112,6 +115,8 @@ export function useListePartagee(state:Etat, set:Dispatch<SetStateAction<Etat>>,
         // Rien de neuf : la liste affichée ici contient déjà les ajouts livrés avant cette lecture.
         if(!neuf&&userId)void nativeInbox?.listeRelue?.(userId,startedAt).catch(()=>{});
         if(neuf){
+          // La révision lue, pas `version` : notre propre écriture a pu recouvrir la sienne.
+          setAilleurs(a=>ecriteAilleurs(remote?.revision,revision)??a);
           // A queued poll must not re-submit the pre-merge snapshot.
           if(latest.current.sharing?.household===household)
             latest.current=accept(latest.current,sent,merged,version);
@@ -130,5 +135,5 @@ export function useListePartagee(state:Etat, set:Dispatch<SetStateAction<Etat>>,
     const sub=AppState.addEventListener('change',status=>{if(status==='active')void sync();});
     return ()=>{active=false;run.current=()=>{};controller.abort();clearInterval(timer);sub.remove();};
   },[household,ready,set,userId]);
-  return {share,problem,syncNow,syncing,lastSync};
+  return {share,problem,syncNow,syncing,lastSync,ailleurs};
 }

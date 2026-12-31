@@ -16,14 +16,37 @@ export function aPublier(e: Etat, pret: boolean): { foyer: string; revision: str
   return pret && household && revision && !modifsLocales(e) ? { foyer: household, revision } : null;
 }
 
-/**
- * Produits et recettes demandés par la liste mais absents d'ici : créés sur un autre appareil depuis la
- * dernière lecture, ou supprimés. Publier avant de relire remplacerait un bon ticket par un incomplet.
- */
-export function inconnus(e: Etat, produits: { id: string }[], recettes: { id: string }[]): string {
+/** Produits et recettes que la liste demande. */
+export const demandes = (e: Etat): string[] => [
+  ...Object.keys(e.quotidien).filter(id => e.quotidien[id] === 'needed'),
+  ...Object.keys(e.selectedRecipes).filter(id => e.selectedRecipes[id] >= 1),
+];
+
+/** Ceux que le catalogue et les recettes lus ici ne connaissent pas : créés ailleurs depuis, ou supprimés. */
+export function inconnus(e: Etat, produits: { id: string }[], recettes: { id: string }[]): string[] {
   const connus = new Set([...produits, ...recettes].map(x => x.id));
-  return [...Object.keys(e.quotidien).filter(id => e.quotidien[id] === 'needed'), ...Object.keys(e.selectedRecipes).filter(id => e.selectedRecipes[id] >= 1)]
-    .filter(id => !connus.has(id)).sort().join();
+  return demandes(e).filter(id => !connus.has(id));
+}
+
+/** La révision lue au serveur, si un autre que cet appareil l'a écrite. */
+export const ecriteAilleurs = (lue?: string, connue?: string): string | null =>
+  lue && lue !== connue ? lue : null;
+
+/** Ce à quoi une lecture du catalogue et des recettes doit répondre. `ailleurs` : dernière révision écrite par un autre. */
+export type Besoin = { ailleurs: string; revision?: string; demandes: string[] };
+
+/**
+ * Relire, publier, déposer : ce que permettent les données en mémoire. `couvert` est le besoin au départ de la
+ * dernière lecture : partie avant une révision, elle a pu manquer une fiche ou une recette modifiée avec elle.
+ */
+export function etatLecture({ enCours, erreur, dejaLu, besoin, couvert, absents }: {
+  enCours: boolean; erreur: boolean; dejaLu: boolean; besoin: Besoin; couvert: Besoin; absents: string[];
+}) {
+  const lu = !enCours && !erreur;
+  // Après un échec, chaque nouvelle révision vaut un essai, même écrite ici : la relecture reste due.
+  const due = besoin.ailleurs !== couvert.ailleurs
+    || (erreur ? besoin.revision !== couvert.revision : absents.some(id => !couvert.demandes.includes(id)));
+  return { relire: !enCours && due, pret: lu && !due, deposer: lu || (dejaLu && !absents.length) };
 }
 
 const liste = (d: Demande) => `${d.foyer}:${d.revision}`;
