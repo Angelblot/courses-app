@@ -58,22 +58,58 @@ cas("changementsDeLibelle") {
   precondition(beaucoup.count == 40 && beaucoup == beaucoup.sorted() && beaucoup.first == le(30, "19:01"))
 }
 
+func page(_ lignes: [LigneTicket], _ format: FormatTicket, _ page: Int = 1) -> PageTicket { decouper(lignes, format: format, page: page) }
+/// « # » devant un titre de rayon, les colonnes séparées par « | ».
+func plan(_ p: PageTicket) -> String {
+  p.colonnes.map { $0.map { rang in if case .rayon(let r) = rang { return "#" + r.titre }; if case .produit(let l) = rang { return l.nom }; return "" }.joined(separator: ",") }.joined(separator: "|")
+}
 cas("pages") {
-  precondition(decouper(n(23), format: .moyen, page: 3).lignes.count == 7)
-  precondition(decouper(n(23), format: .moyen, page: 4).lignes.isEmpty)
-  precondition(decouper(n(23), format: .moyen, page: 2).lignes.first?.nom == "Produit 9" && decouper(n(23), format: .moyen, page: 2).pages == 3)
-  precondition(decouper(n(60), format: .moyen, page: 5).lignes.count == 7 && decouper(n(60), format: .moyen, page: 5).autres == 21)
-  precondition(decouper(n(60), format: .moyen, page: 5).pages == 5 && decouper(n(60), format: .moyen, page: 4).autres == 0)
-  precondition(decouper(n(40), format: .moyen, page: 5).lignes.count == 8 && decouper(n(40), format: .moyen, page: 5).autres == 0)
-  precondition(decouper(n(60), format: .grand, page: 1).lignes.count == 23 && decouper(n(60), format: .grand, page: 1).autres == 37)
-  precondition(decouper(n(24), format: .grand, page: 1).lignes.count == 24 && decouper(n(24), format: .grand, page: 1).autres == 0)
-  precondition(decouper(n(60), format: .tresGrand, page: 1).lignes.count == 35 && decouper(n(60), format: .tresGrand, page: 1).autres == 25)
-  // Seul le format moyen a des pages.
-  precondition(decouper(n(60), format: .grand, page: 3).lignes.first?.nom == "Produit 1" && decouper(n(60), format: .grand, page: 3).pages == 1)
-  precondition(decouper(n(60), format: .petit, page: 1).lignes.count == 4 && decouper(n(60), format: .petit, page: 1).autres == 0)
-  precondition(decouper(n(60), format: .verrouille, page: 1).lignes.count == 3 && decouper(n(60), format: .verrouille, page: 1).autres == 0)
-  precondition(decouper([], format: .moyen, page: 1).lignes.isEmpty && decouper([], format: .moyen, page: 1).pages == 1)
-  precondition(decouper(n(23), format: .moyen, page: 0).page == 1 && decouper(n(60), format: .moyen, page: 9).page == 5)
+  precondition(page(n(23), .moyen).pages == 4 && page(n(23), .moyen, 2).lignes.first?.nom == "Produit 7" && page(n(23), .moyen, 4).lignes.count == 5)
+  precondition(plan(page(n(5), .moyen)) == "Produit 1,Produit 2,Produit 3|Produit 4,Produit 5")
+  precondition(plan(page(n(3), .moyen)) == "Produit 1,Produit 2,Produit 3")
+  precondition(page(n(23), .moyen, 5).lignes.isEmpty && page(n(23), .moyen, 5).page == 5)
+  precondition(page(n(23), .petit).pages == 8 && page(n(23), .petit, 8).lignes.map(\.nom) == ["Produit 22", "Produit 23"])
+  precondition(page(n(60), .verrouille).lignes.count == 3 && page([], .moyen).pages == 1 && page([], .moyen).lignes.isEmpty)
+  precondition(page(n(23), .moyen, 0).page == 1)
+  // Chaque produit est sur une page et une seule, quel que soit le format.
+  let rayons = ["epicerie", "pls", "maison", "fruits_legumes", "surgeles", "boissons", "charcuterie", "autre", "inconnu", "droguerie", "parfumerie"]
+  let melange = (1...97).map { ligne("Produit \($0)", rayon: rayons[$0 % rayons.count]) }
+  for format in [FormatTicket.petit, .moyen, .grand, .tresGrand] {
+    let vus = (1...page(melange, format).pages).flatMap { page(melange, format, $0).lignes.map(\.cle) }
+    precondition(vus.count == 97 && Set(vus).count == 97)
+  }
+}
+
+cas("rayons") {
+  let liste = [ligne("Riz"), ligne("Lait", rayon: "pls"), ligne("Pommes", rayon: "fruits_legumes"), ligne("Œufs", rayon: "charcuterie", icone: "oeuf"), ligne("Poulet", rayon: "charcuterie")]
+  // L'ordre reçu est gardé dans un rayon ; les œufs sont au frais.
+  precondition(plan(page(liste, .grand)) == "#Fruits et légumes,Pommes,#Frais,Lait,Œufs,#Viande et poisson,Poulet,#Épicerie,Riz")
+  precondition(plan(page(liste, .moyen)) == "Riz,Lait,Pommes|Œufs,Poulet")
+  // Un rayon coupé répète son titre ; une page n'en porte jamais un seul au bas.
+  precondition(plan(page(n(9), .grand)) == "#Épicerie,Produit 1,Produit 2,Produit 3,Produit 4,Produit 5,Produit 6,Produit 7")
+  precondition(plan(page(n(9), .grand, 2)) == "#Épicerie,Produit 8,Produit 9")
+  precondition(plan(page(n(9), .tresGrand)).hasSuffix("|#Épicerie,Produit 8,Produit 9") && page(n(9), .tresGrand).pages == 1)
+  let bord = n(7) + [ligne("Savon", rayon: "parfumerie")]
+  precondition(page(bord, .grand).pages == 2 && plan(page(bord, .grand, 2)) == "#Maison et hygiène,Savon")
+}
+
+cas("flèches") {
+  var data = TableeData(account: "a")
+  data.ticket = n(23)
+  let t = le(30, "12:00")
+  func vue(_ format: FormatTicket, _ depart: Int, _ date: Date) -> Int { data.pageAffichee(format, depart: depart, le: date) }
+  precondition(vue(.moyen, 2, t) == 2 && vue(.grand, 3, t) == 1)
+  data.tourner(.moyen, depart: 1, page: 3, le: t)
+  // Un autre format, ou un autre exemplaire de la pile, ne bouge pas.
+  precondition(vue(.moyen, 1, t) == 3 && vue(.moyen, 2, t) == 2 && vue(.petit, 1, t) == 1)
+  // Cinq minutes plus tard, les derniers ajouts reviennent.
+  precondition(vue(.moyen, 1, t.addingTimeInterval(299)) == 3 && vue(.moyen, 1, t.addingTimeInterval(300)) == 1)
+  // Une horloge reculée ne bloque pas la page.
+  precondition(vue(.moyen, 1, t.addingTimeInterval(-60)) == 1)
+  // La liste a raccourci : on montre la dernière page, pas une page vide.
+  data.ticket = n(8)
+  precondition(vue(.moyen, 1, t) == 2)
+  precondition(data.vientDeTourner(le: t.addingTimeInterval(1)) && !data.vientDeTourner(le: t.addingTimeInterval(20)) && !data.vientDeTourner(le: t.addingTimeInterval(-20)))
 }
 
 try cas("ancienFichier") {

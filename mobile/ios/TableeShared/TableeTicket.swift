@@ -67,36 +67,125 @@ func changementsDeLibelle(_ dates: [Date], depuis: Date, calendrier: Calendar) -
   return Array(moments.sorted().prefix(40))
 }
 
-enum FormatTicket {
+enum FormatTicket: String {
   case petit, moyen, grand, tresGrand, verrouille
-  var capacite: Int {
+  var colonnes: Int { self == .moyen || self == .tresGrand ? 2 : 1 }
+  /// Les grands formats rangent par rayon ; les autres montrent les derniers ajouts d'abord.
+  var parRayon: Bool { self == .grand || self == .tresGrand }
+}
+
+/// Les rayons du ticket, dans l'ordre où il les montre.
+enum RayonTicket: Int, CaseIterable {
+  case fruitsLegumes, frais, viande, surgeles, epicerie, boissons, maison, autres
+
+  init(_ ligne: LigneTicket) {
+    switch ligne.rayon {
+    case "fruits_legumes": self = .fruitsLegumes
+    case "pls": self = .frais
+    // Le magasin range les œufs avec la charcuterie ; sur le ticket, ils sont au frais.
+    case "charcuterie": self = ligne.icone == "oeuf" ? .frais : .viande
+    case "surgeles": self = .surgeles
+    case "epicerie": self = .epicerie
+    case "boissons": self = .boissons
+    case "droguerie", "parfumerie", "maison": self = .maison
+    default: self = .autres
+    }
+  }
+
+  var titre: String {
     switch self {
-    case .petit: return 4
-    case .moyen: return 8
-    case .grand: return 24
-    case .tresGrand: return 36
-    case .verrouille: return 3
+    case .fruitsLegumes: return "Fruits et légumes"
+    case .frais: return "Frais"
+    case .viande: return "Viande et poisson"
+    case .surgeles: return "Surgelés"
+    case .epicerie: return "Épicerie"
+    case .boissons: return "Boissons"
+    case .maison: return "Maison et hygiène"
+    case .autres: return "Autres"
     }
   }
 }
 
-struct PageTicket {
-  let lignes: [LigneTicket]
-  /// Produits annoncés par « et 6 autres », à la place de la dernière ligne.
-  let autres: Int
-  let page: Int
-  let pages: Int
+enum RangTicket {
+  case rayon(RayonTicket), produit(LigneTicket)
 }
 
+/// Hauteurs des rangs d'un grand format, en dixièmes de ligne : le dessin les suit pour remplir le papier.
+enum HauteurTicket {
+  static let produit = 10, rayon = 8, colonne = 86
+}
+
+struct PageTicket {
+  let colonnes: [[RangTicket]]
+  let page: Int
+  let pages: Int
+  var lignes: [LigneTicket] {
+    colonnes.joined().compactMap { if case .produit(let ligne) = $0 { return ligne } else { return nil } }
+  }
+}
+
+private func colonnesParRayon(_ lignes: [LigneTicket]) -> [[RangTicket]] {
+  var colonnes: [[RangTicket]] = [[]], place = HauteurTicket.colonne
+  for rayon in RayonTicket.allCases {
+    var titre = true
+    for ligne in lignes where RayonTicket(ligne) == rayon {
+      // Un titre ne reste jamais seul au bas d'une colonne, et une colonne commence toujours par un titre.
+      if place < HauteurTicket.produit + (titre ? HauteurTicket.rayon : 0) {
+        colonnes.append([])
+        (place, titre) = (HauteurTicket.colonne, true)
+      }
+      if titre {
+        colonnes[colonnes.count - 1].append(.rayon(rayon))
+        (place, titre) = (place - HauteurTicket.rayon, false)
+      }
+      colonnes[colonnes.count - 1].append(.produit(ligne))
+      place -= HauteurTicket.produit
+    }
+  }
+  return colonnes
+}
+
+/// Une page au-delà de la dernière est vide : un ticket de la pile peut commencer plus loin que la liste.
 func decouper(_ lignes: [LigneTicket], format: FormatTicket, page: Int) -> PageTicket {
-  let capacite = format.capacite, derniere = format == .moyen ? 5 : 1
-  let page = min(max(page, 1), derniere)
-  let pages = min(max((lignes.count + capacite - 1) / capacite, 1), derniere)
-  let reste = lignes.dropFirst((page - 1) * capacite)
-  // Le petit format et l'écran verrouillé montrent les derniers ajouts, sans annoncer la suite.
-  let annonce = page == derniere && reste.count > capacite && format != .petit && format != .verrouille
-  let visibles = Array(reste.prefix(annonce ? capacite - 1 : capacite))
-  return PageTicket(lignes: visibles, autres: annonce ? reste.count - visibles.count : 0, page: page, pages: pages)
+  let toutes = format.parRayon ? colonnesParRayon(lignes)
+    : stride(from: 0, to: lignes.count, by: 3).map { lignes[$0..<min($0 + 3, lignes.count)].map { .produit($0) } }
+  let page = max(page, 1), pages = max((toutes.count + format.colonnes - 1) / format.colonnes, 1)
+  return PageTicket(colonnes: Array(toutes.dropFirst((page - 1) * format.colonnes).prefix(format.colonnes)), page: page, pages: pages)
+}
+
+/// Une page choisie avec les flèches.
+struct PageTournee: Codable {
+  let page: Int
+  let le: Date
+  /// Ensuite, le widget revient aux derniers ajouts : personne ne laisse la cuisine sur la page 3.
+  static let duree: TimeInterval = 300
+  func vaut(_ date: Date) -> Bool { date >= le && date < le.addingTimeInterval(Self.duree) }
+}
+
+extension TableeData {
+  /// iOS ne dit pas à un widget lequel il est : deux exemplaires de même format et de même départ tournent ensemble.
+  private func cle(_ format: FormatTicket, _ depart: Int) -> String { "\(format.rawValue):\(depart)" }
+
+  func pageTournee(_ format: FormatTicket, depart: Int) -> PageTournee? { pagesTicket?[cle(format, depart)] }
+
+  mutating func tourner(_ format: FormatTicket, depart: Int, page: Int, le date: Date) {
+    var pages = (pagesTicket ?? [:]).filter { $0.value.vaut(date) }
+    pages[cle(format, depart)] = PageTournee(page: max(page, 1), le: date)
+    pagesTicket = pages
+  }
+
+  /// Le réglage « Page » ne sert qu'au format moyen.
+  func pageAffichee(_ format: FormatTicket, depart: Int, le date: Date) -> Int {
+    if let tournee = pageTournee(format, depart: depart), tournee.vaut(date) {
+      return min(tournee.page, decouper(lignesTicket(), format: format, page: 1).pages)
+    }
+    return format == .moyen ? max(depart, 1) : 1
+  }
+
+  /// Une flèche vient d'être touchée : le widget répond sans attendre le réseau.
+  func vientDeTourner(le date: Date) -> Bool {
+    (pagesTicket ?? [:]).values.contains { date >= $0.le && date.timeIntervalSince($0.le) < 5 }
+  }
 }
 
 /// Deux noms qui ne diffèrent que par les accents ou la casse désignent le même besoin.
@@ -205,9 +294,15 @@ struct ChronologieTicket {
 func chronologieTicket(_ data: TableeData?, format: FormatTicket, page: Int, aJour: Bool?, maintenant: Date, calendrier: Calendar) -> ChronologieTicket {
   // Avant le premier déverrouillage, le fichier est illisible, mais pas pour longtemps.
   guard let data else { return ChronologieTicket(entrees: [maintenant], relance: maintenant.addingTimeInterval(120)) }
-  let affichees = decouper(data.lignesTicket(), format: format, page: page).lignes
+  let lignes = data.lignesTicket()
+  var affichees = decouper(lignes, format: format, page: data.pageAffichee(format, depart: page, le: maintenant)).lignes
+  let retour = data.pageTournee(format, depart: page).flatMap { $0.vaut(maintenant) ? $0.le.addingTimeInterval(PageTournee.duree) : nil }
+  if let retour { affichees += decouper(lignes, format: format, page: data.pageAffichee(format, depart: page, le: retour)).lignes }
   var moments = Set(changementsDeLibelle(affichees.compactMap { dateIso($0.ajouteLe) }, depuis: maintenant, calendrier: calendrier))
   if data.ticketPartage == true, let vieillit = data.ticketLe?.addingTimeInterval(24 * heure), vieillit > maintenant { moments.insert(vieillit) }
+  if let retour { moments.insert(retour) }
   let attente = aJour == false || !data.pending.isEmpty
-  return ChronologieTicket(entrees: [maintenant] + moments.sorted(), relance: maintenant.addingTimeInterval(attente ? 900 : 1800))
+  // Une flèche s'est passée du réseau : la lecture se fait au retour à la première page.
+  let relance = min(maintenant.addingTimeInterval(attente ? 900 : 1800), retour ?? .distantFuture)
+  return ChronologieTicket(entrees: [maintenant] + moments.sorted(), relance: relance)
 }

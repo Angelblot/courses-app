@@ -96,6 +96,8 @@ autre=hgi-shopping-basket-03
 
 # Écran
 ajouter=hgi-plus-sign
+haut=hgi-arrow-up-01
+bas=hgi-arrow-down-01
 moins=hgi-minus-sign
 scanner=hgi-barcode-scan
 groupes=hgi-layers-01

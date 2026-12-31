@@ -155,6 +155,8 @@ struct TableeData: Codable {
   /// L'app a des modifications que le foyer n'a pas encore reçues.
   var nonSynchronise: Bool? = nil
   var ticketPartage: Bool? = nil
+  /// La page choisie avec les flèches, par format et page de départ.
+  var pagesTicket: [String: PageTournee]? = nil
 
   func isAdded(_ id: String) -> Bool {
     products?.first(where: { $0.id == id })?.inList == true || widgetAdded?[id] != nil || pending.contains { $0.productID == id }

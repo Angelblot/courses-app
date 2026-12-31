@@ -2,7 +2,7 @@ import AppIntents
 import SwiftUI
 import WidgetKit
 
-/// La page montrée par un ticket moyen. iOS garde la valeur brute avec le widget posé : ne pas la changer.
+/// La page par laquelle un ticket moyen commence, pour qui empile plusieurs exemplaires. iOS garde la valeur brute avec le widget posé : ne pas la changer.
 enum PageDuTicket: String, AppEnum {
   case une = "1", deux = "2", trois = "3", quatre = "4", cinq = "5"
   static var typeDisplayRepresentation: TypeDisplayRepresentation = "Page"
@@ -14,8 +14,26 @@ enum PageDuTicket: String, AppEnum {
 
 struct PageTicketIntent: WidgetConfigurationIntent {
   static var title: LocalizedStringResource = "Page du ticket"
-  static var description = IntentDescription("Au format moyen, la page de la liste à montrer.")
+  static var description = IntentDescription("Au format moyen, la page par laquelle commencer. Les flèches du widget montrent les autres.")
   @Parameter(title: "Page", default: .une) var page: PageDuTicket
+}
+
+/// Une flèche, ou un toucher sur la liste : le widget change de page sans ouvrir l'app.
+struct TournerPageIntent: AppIntent {
+  static var title: LocalizedStringResource = "Changer de page"
+  static var openAppWhenRun = false
+  static var isDiscoverable = false
+  @Parameter(title: "Format") var format: String
+  @Parameter(title: "Page de départ") var depart: Int
+  @Parameter(title: "Page") var page: Int
+  init() {}
+  init(format: FormatTicket, depart: Int, page: Int) { (self.format, self.depart, self.page) = (format.rawValue, depart, page) }
+  func perform() async throws -> some IntentResult {
+    if let format = FormatTicket(rawValue: format) {
+      try TableeStore.access { $0.tourner(format, depart: depart, page: page, le: .now) }
+    }
+    return .result()
+  }
 }
 
 private extension FormatTicket {
@@ -37,18 +55,18 @@ struct TicketEntry: TimelineEntry {
 }
 
 struct TicketProvider: AppIntentTimelineProvider {
-  func placeholder(in context: Context) -> TicketEntry { exemple(FormatTicket(context.family), page: 1) }
+  func placeholder(in context: Context) -> TicketEntry { exemple(FormatTicket(context.family)) }
 
   func snapshot(for configuration: PageTicketIntent, in context: Context) async -> TicketEntry {
-    let format = FormatTicket(context.family), page = configuration.page.numero
-    return context.isPreview ? exemple(format, page: page) : entree(lire(), format, page, .now)
+    let format = FormatTicket(context.family), depart = configuration.page.numero
+    return context.isPreview ? exemple(format) : entree(lire(), format, depart, .now)
   }
 
   func timeline(for configuration: PageTicketIntent, in context: Context) async -> Timeline<TicketEntry> {
-    let format = FormatTicket(context.family), page = configuration.page.numero
+    let format = FormatTicket(context.family), depart = configuration.page.numero
     var data = lire(), aJour: Bool?
     // Sans copie lisible, la réponse du foyer ne pourrait pas être enregistrée : on n'appelle pas le serveur.
-    if data != nil {
+    if let copie = data, !copie.vientDeTourner(le: .now) {
       await TableeEnvoi.livrer()
       let lecture = await TableeEnvoi.lireTicket()
       aJour = lecture?.aJour
@@ -56,20 +74,20 @@ struct TicketProvider: AppIntentTimelineProvider {
       // Les autres pages de la pile montrent encore l'ancienne liste. Elles liront la même et ne relanceront rien.
       if lecture?.change == true { WidgetCenter.shared.reloadTimelines(ofKind: "TableeKitchen") }
     }
-    let chronologie = chronologieTicket(data, format: format, page: page, aJour: aJour, maintenant: .now, calendrier: .current)
-    return Timeline(entries: chronologie.entrees.map { entree(data, format, page, $0) }, policy: .after(chronologie.relance))
+    let chronologie = chronologieTicket(data, format: format, page: depart, aJour: aJour, maintenant: .now, calendrier: .current)
+    return Timeline(entries: chronologie.entrees.map { entree(data, format, depart, $0) }, policy: .after(chronologie.relance))
   }
 
   /// nil si la lecture échoue ; un appareil sans compte rend une copie vide.
   private func lire() -> TableeData? { try? TableeStore.access(readOnly: true) { $0 } }
 
-  private func entree(_ data: TableeData?, _ format: FormatTicket, _ page: Int, _ date: Date) -> TicketEntry {
+  private func entree(_ data: TableeData?, _ format: FormatTicket, _ depart: Int, _ date: Date) -> TicketEntry {
     TicketEntry(date: date, format: format,
-      contenu: ContenuTicket(data, format: format, page: page, maintenant: date, calendrier: .current))
+      contenu: ContenuTicket(data, format: format, depart: depart, maintenant: date, calendrier: .current))
   }
 
   /// La galerie montre une liste d'exemple, avec des dates qui ne dépendent pas de l'heure.
-  private func exemple(_ format: FormatTicket, page: Int) -> TicketEntry {
+  private func exemple(_ format: FormatTicket) -> TicketEntry {
     let produits: [(nom: String, icone: String, rayon: String)] = [
       ("Café", "cafe", "epicerie"), ("Lait", "lait", "pls"), ("Déodorant", "deodorant", "parfumerie"),
       ("Éponges", "eponge", "droguerie"), ("Avocats", "avocat", "fruits_legumes"), ("Crème fraîche", "creme", "pls"),
@@ -81,11 +99,9 @@ struct TicketProvider: AppIntentTimelineProvider {
       ("Sacs poubelle", "poubelle", "droguerie"), ("Dentifrice", "dents", "parfumerie"), ("Petits pois", "legume", "fruits_legumes"),
     ]
     let ajouts = ["Café": "à l’instant", "Lait": "ce matin", "Déodorant": "hier"]
-    let decoupe = decouper(produits.map { LigneTicket(cle: $0.nom, nom: $0.nom, rayon: $0.rayon, icone: $0.icone) }, format: format, page: page)
+    let decoupe = decouper(produits.map { LigneTicket(cle: $0.nom, nom: $0.nom, rayon: $0.rayon, icone: $0.icone) }, format: format, page: 1)
     return TicketEntry(date: .now, format: format, contenu: ContenuTicket(
-      etat: decoupe.lignes.isEmpty ? .fin : .produits, titre: "À acheter",
-      lignes: decoupe.lignes.map { LigneAffichee($0, ajout: ajouts[$0.nom]) },
-      autres: decoupe.autres, page: decoupe.page, pages: decoupe.pages))
+      etat: .produits, titre: "À acheter", decoupe: decoupe, depart: 1, ajout: { ajouts[$0.nom] }))
   }
 }
 
@@ -115,7 +131,7 @@ struct TicketWidget: Widget {
         .widgetURL(URL(string: "coursesapp://ma-liste?liste=main"))
     }
     .configurationDisplayName("Ma liste")
-    .description("Ce qu’il reste à acheter, les derniers ajouts d’abord. Touche le ticket pour ouvrir la liste.")
+    .description("Ce qu’il reste à acheter, rangé par rayon en grand format. Les flèches font défiler la liste sur place.")
     .supportedFamilies([.systemSmall, .systemMedium, .systemLarge, .systemExtraLarge, .accessoryRectangular])
     .contentMarginsDisabled()
   }

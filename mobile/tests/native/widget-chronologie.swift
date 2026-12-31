@@ -17,14 +17,24 @@ foyer.ticketPartage = true
 foyer.ticketLe = midi
 
 do {
-  // Neuf produits : le neuvième, le plus ancien, n'est que sur la page 2.
+  // Neuf produits : les septième, huitième et neuvième sont sur la page 2.
   foyer.ticket = (1...9).map { ligne("p\($0)", -Double($0)) }
   let une = chrono(foyer).entrees, deux = chrono(foyer, page: 2).entrees
   precondition(une.first == midi && une == une.sorted() && Set(une).count == une.count)
-  precondition((1...8).allSatisfy { une.contains(dans(60 - Double($0))) } && !une.contains(dans(51)))
-  precondition(deux.contains(dans(51)) && !deux.contains(dans(59)))
-  precondition(chrono(foyer, .petit).entrees.contains(dans(56)) && !chrono(foyer, .petit).entrees.contains(dans(55)))
+  precondition((1...6).allSatisfy { une.contains(dans(60 - Double($0))) } && !une.contains(dans(53)))
+  precondition(deux.contains(dans(53)) && !deux.contains(dans(59)))
+  precondition(chrono(foyer, .petit).entrees.contains(dans(57)) && !chrono(foyer, .petit).entrees.contains(dans(56)))
   print("PASS: libellés de la page affichée")
+}
+do {
+  // Après une flèche : la page 2 tout de suite, le retour à la page 1 cinq minutes plus tard, avec ses libellés.
+  foyer.tourner(.moyen, depart: 1, page: 2, le: dans(-1))
+  let tournee = chrono(foyer)
+  precondition(tournee.entrees.contains(dans(4)) && tournee.entrees.contains(dans(53)) && tournee.entrees.contains(dans(59)))
+  precondition(tournee.relance == dans(4) && chrono(foyer, .petit).relance == dans(30))
+  precondition(!chrono(foyer, .petit).entrees.contains(dans(4)))
+  foyer.pagesTicket = nil
+  print("PASS: retour à la première page")
 }
 do {
   foyer.ticket = [ligne("Riz", nil)]

@@ -1,4 +1,4 @@
-import { AidePile } from '../components/AidePile';
+import { AideListe } from '../components/AideListe';
 import {PaneBackground} from '../components/design/PaneBackground';
 import {Spread} from '../components/design/Spread';
 import { PhrasesSiri } from '../components/PhrasesSiri';
@@ -51,7 +51,7 @@ export default function Siri() {
         </> : <Text style={s.texte}>Siri est disponible dans la version iPhone et iPad, avec les raccourcis natifs. Il ne fonctionne pas dans cet aperçu web ni dans Expo Go.</Text>}
       </View>
       <LiaisonRappels />
-      <AidePile />
+      <AideListe />
       <View style={s.carte}>
         <View style={s.tete}><View style={[s.pastille, { backgroundColor: colors.accent }]}><Feather name="grid" size={17} color="#FFFFFF" /></View><Text style={ui.productName}>Depuis l’écran d’accueil</Text></View>
         <Text style={s.texte}>Ajoute le widget Courses « Les essentiels ». Le grand format affiche six produits habituels avec leurs photos : touche + pour en ajouter un, puis « Suivants » pour changer de sélection. La coche confirme l’enregistrement sur cet appareil.</Text>

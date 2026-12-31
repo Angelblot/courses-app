@@ -96,7 +96,7 @@ Conception : `../../../docs/superpowers/specs/2026-12-30-liste-et-widget-ticket-
 
 ## Objet
 
-Un ticket sort d’un boîtier : fond `#20583E`, fente `#0F3324`, papier `#FFFDF6` (`#E9E6DA` en sombre), bas dentelé en grand et très grand. Pas de compteur, pas de flèche, rien à cocher. La date ne doit jamais attirer plus l’œil que le produit.
+Un ticket sort d’un boîtier : fond `#20583E`, fente `#0F3324`, papier `#FFFDF6` (`#E9E6DA` en sombre). Pas de nombre de produits, rien à cocher. La date ne doit jamais attirer plus l’œil que le produit.
 
 ## Couleurs des rayons
 
@@ -110,19 +110,25 @@ Un ticket sort d’un boîtier : fond `#20583E`, fente `#0F3324`, papier `#FFFDF
 
 ## Formats
 
-| Famille | Produits | Composition |
+Un iPad affiche les widgets environ 20 % plus petits que leur taille déclarée : juger la lisibilité sur l’écran d’accueil, jamais sur un rendu isolé.
+
+| Famille | Produits par page | Composition |
 | --- | ---: | --- |
-| Small | 4 | Une colonne, sans date |
-| Medium | 8 par page | 2 × 4, colonnes 1,17 / 1, points de page à droite |
-| Large | 24 | 2 × 12 |
-| ExtraLarge | 36 | 3 × 12 |
+| Small | 3 | Une colonne, sans date, une seule flèche |
+| Medium | 6 | 2 × 3, date sous le nom ; une colonne seule prend toute la largeur |
+| Large | 7 environ | Une colonne, par rayon, date au bout de la ligne |
+| ExtraLarge | 14 environ | Deux colonnes, par rayon |
 | AccessoryRectangular | 3 | Le titre, puis les noms à la suite |
 
-Ligne de 29 points au plus en moyen, 26,5 ailleurs ; elle se resserre sur un petit écran, le texte et l’icône avec elle. Titre 15 points blanc, nom demi-gras `#182F25`, date 11 points `#66705F` (`#5A6453` sur papier sombre). Si la place manque, la date disparaît, puis le nom rétrécit jusqu’à 85 %, puis il est coupé. Une colonne vide ne réserve pas de place : les colonnes occupées se partagent la largeur. Marges système désactivées. Dynamic Type plafonné à `xLarge`.
+Les grands formats rangent par rayon (`RayonTicket`) ; un titre se répète quand son rayon change de colonne et ne reste jamais seul en bas. Les autres montrent les derniers ajouts d’abord. Une ligne fait 40 points au plus, un titre de rayon 0,8 ligne ; texte et icône suivent la hauteur de ligne : noms de 19 points en moyen, 22 en grand. Un filet sépare deux produits. Si la place manque, la date disparaît, puis le nom passe sur deux lignes (petit, moyen) ou rétrécit jusqu’à 78 % (grands). Dynamic Type plafonné à `xLarge`.
+
+## Pages et touchers
+
+iOS interdit le défilement dans un widget. Les flèches, et un toucher sur la liste, changent de page sur place (`TournerPageIntent`) sans attendre le réseau ; la liste revient au début après la dernière page. Cinq minutes plus tard, le widget revient à sa première page et relit la liste. Le reste du widget ouvre l’app, « + » ouvre l’ajout. La page est gardée par format et par page de départ : deux exemplaires identiques tournent ensemble. VoiceOver utilise les flèches et lit les lignes une à une.
 
 ## États
 
-« Rien à acheter », « Fin du ticket », « Ouvre Courses pour voir ta liste » (sans « + » si l’appareil est déconnecté, avec « + » si la copie est illisible, relue deux minutes plus tard), « et 6 autres », « Liste du 28 décembre » après 24 heures. Écran d’accueil teinté : papier et boîtier retirés, fente réduite à un filet, noms et icônes dans la teinte. Si iOS retire seulement le fond (StandBy), les icônes gardent leurs couleurs.
+« Rien à acheter », « Fin du ticket », « Ouvre Courses pour voir ta liste » (sans « + » si l’appareil est déconnecté, avec « + » si la copie est illisible, relue deux minutes plus tard), « Liste du 28 décembre » après 24 heures. Écran d’accueil teinté : papier et boîtier retirés, fente réduite à un filet, noms et icônes dans la teinte. Si iOS retire seulement le fond (StandBy), les icônes gardent leurs couleurs.
 
 ## Icônes
 

@@ -66,6 +66,8 @@ export const GLYPHES = {
   maison: '\u{f1e39}',
   autre: '\u{f25c5}',
   ajouter: '\u{f235a}',
+  haut: '\u{f1632}',
+  bas: '\u{f15fc}',
   moins: '\u{f2139}',
   scanner: '\u{f16c1}',
   groupes: '\u{f1f64}',

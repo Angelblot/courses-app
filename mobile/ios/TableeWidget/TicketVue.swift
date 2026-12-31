@@ -11,8 +11,18 @@ struct LigneAffichee: Identifiable {
 
   init(_ ligne: LigneTicket, ajout: String?) {
     (id, nom, icone) = (ligne.id, ligne.nom, ligne.icone)
-    famille = FamilleRayon(rayon: ligne.rayon, icone: ligne.icone)
+    famille = FamilleRayon(ligne)
     self.ajout = ajout
+  }
+}
+
+enum RangAffiche: Identifiable {
+  case rayon(RayonTicket), produit(LigneAffichee)
+  var id: String {
+    switch self {
+    case .rayon(let rayon): return "rayon:\(rayon.rawValue)"
+    case .produit(let ligne): return ligne.id
+    }
   }
 }
 
@@ -21,25 +31,38 @@ struct ContenuTicket {
   enum Etat { case illisible, deconnecte, vide, fin, produits }
   let etat: Etat
   let titre: String
-  let lignes: [LigneAffichee]
-  /// « et 6 autres », à la place de la dernière ligne.
-  let autres: Int
-  let page, pages: Int
+  let colonnes: [[RangAffiche]]
+  /// `depart` est le réglage « Page » du widget, `page` celle qu'il montre.
+  let depart, page, pages: Int
+  var lignes: [LigneAffichee] {
+    colonnes.joined().compactMap { if case .produit(let ligne) = $0 { return ligne } else { return nil } }
+  }
 }
 
 extension ContenuTicket {
-  init(_ data: TableeData?, format: FormatTicket, page: Int, maintenant: Date, calendrier: Calendar) {
+  init(etat: Etat, titre: String, decoupe: PageTicket, depart: Int, ajout: (LigneTicket) -> String?) {
+    self.init(etat: etat, titre: titre,
+      colonnes: decoupe.colonnes.map { colonne in
+        colonne.map { rang in
+          switch rang {
+          case .rayon(let rayon): return .rayon(rayon)
+          case .produit(let ligne): return .produit(LigneAffichee(ligne, ajout: ajout(ligne)))
+          }
+        }
+      },
+      depart: depart, page: decoupe.page, pages: decoupe.pages)
+  }
+
+  init(_ data: TableeData?, format: FormatTicket, depart: Int, maintenant: Date, calendrier: Calendar) {
     let toutes = data?.lignesTicket() ?? []
-    let decoupe = decouper(toutes, format: format, page: page)
+    let decoupe = decouper(toutes, format: format, page: data?.pageAffichee(format, depart: depart, le: maintenant) ?? 1)
     // Un compte sans aucune liste déposée n'a pas encore ouvert Courses sur cet appareil.
     let connu = data?.account != nil && (data?.ticket != nil || data?.kitchen != nil || !toutes.isEmpty)
     self.init(
-      etat: data == nil ? .illisible : !connu ? .deconnecte : !decoupe.lignes.isEmpty ? .produits : decoupe.page > 1 ? .fin : .vide,
+      etat: data == nil ? .illisible : !connu ? .deconnecte : toutes.isEmpty ? .vide : decoupe.lignes.isEmpty ? .fin : .produits,
       titre: connu ? data?.titreTicket(maintenant: maintenant, calendrier: calendrier) ?? "À acheter" : "À acheter",
-      lignes: decoupe.lignes.map {
-        LigneAffichee($0, ajout: libelleAjout(dateIso($0.ajouteLe), maintenant: maintenant, calendrier: calendrier))
-      },
-      autres: decoupe.autres, page: decoupe.page, pages: decoupe.pages)
+      decoupe: decoupe, depart: depart,
+      ajout: { libelleAjout(dateIso($0.ajouteLe), maintenant: maintenant, calendrier: calendrier) })
   }
 }
 
@@ -61,25 +84,30 @@ struct FamilleRayon {
   let fond, trait: Color
   let secours: String
 
-  init(rayon: String, icone: String) {
-    let frais: (UInt32, UInt32) = (0xDCE8F2, 0x23435C), epicerie: (UInt32, UInt32) = (0xF8E3B8, 0x65420E)
-    let maison: (UInt32, UInt32) = (0xE3DDF0, 0x46366B)
-    let couleurs: (UInt32, UInt32)
-    switch rayon {
-    case "pls": (couleurs, secours) = (frais, "creme")
-    case "surgeles": (couleurs, secours) = (frais, "surgele")
-    case "fruits_legumes": (couleurs, secours) = ((0xD9EBCB, 0x28501F), "legume")
-    // Le magasin range les œufs avec la charcuterie ; sur le ticket, ils sont au frais.
-    case "charcuterie": (couleurs, secours) = (icone == "oeuf" ? frais : (0xF7D9D0, 0x74301F), "viande")
-    case "droguerie": (couleurs, secours) = (maison, "menage")
-    case "parfumerie": (couleurs, secours) = (maison, "savon")
-    case "maison": (couleurs, secours) = (maison, "maison")
-    case "boissons": (couleurs, secours) = (epicerie, "jus")
-    case "epicerie": (couleurs, secours) = (epicerie, "bocal")
-    default: (couleurs, secours) = (epicerie, "autre")
+  init(_ ligne: LigneTicket) {
+    (fond, trait) = Self.couleurs(RayonTicket(ligne))
+    switch ligne.rayon {
+    case "pls": secours = "creme"
+    case "surgeles": secours = "surgele"
+    case "fruits_legumes": secours = "legume"
+    case "charcuterie": secours = "viande"
+    case "droguerie": secours = "menage"
+    case "parfumerie": secours = "savon"
+    case "maison": secours = "maison"
+    case "boissons": secours = "jus"
+    case "epicerie": secours = "bocal"
+    default: secours = "autre"
     }
-    fond = Color(hex: couleurs.0)
-    trait = Color(hex: couleurs.1)
+  }
+
+  static func couleurs(_ rayon: RayonTicket) -> (fond: Color, trait: Color) {
+    switch rayon {
+    case .frais, .surgeles: return (Color(hex: 0xDCE8F2), Color(hex: 0x23435C))
+    case .fruitsLegumes: return (Color(hex: 0xD9EBCB), Color(hex: 0x28501F))
+    case .viande: return (Color(hex: 0xF7D9D0), Color(hex: 0x74301F))
+    case .maison: return (Color(hex: 0xE3DDF0), Color(hex: 0x46366B))
+    case .epicerie, .boissons, .autres: return (Color(hex: 0xF8E3B8), Color(hex: 0x65420E))
+    }
   }
 }
 
@@ -93,34 +121,27 @@ enum RenduTicket {
   case teinte
 }
 
+/// Les hauteurs se mesurent en points de widget : un iPad les affiche environ 20 % plus petites.
 private struct MesuresTicket {
-  let ligne, texte, cote: CGFloat
-  let colonnes: [CGFloat]
-  let parColonne: Int
-  let dentele, dates: Bool
-  static let haut: CGFloat = 40, marge: CGFloat = 13, ecart: CGFloat = 8
+  let entete, titre, compteur, disque, touche, marge: CGFloat
+  /// Hauteur d'une ligne ; le texte et l'icône la suivent.
+  let ligne, texte: CGFloat
+  static let bord: CGFloat = 11
 
-  init(_ format: FormatTicket, _ taille: CGSize, lignes: Int) {
-    let parts: [CGFloat], texteParLigne: CGFloat, coteParLigne: CGFloat
+  init(_ format: FormatTicket, _ taille: CGSize) {
+    let haut: CGFloat, lignes: CGFloat, part: CGFloat
     switch format {
-    case .petit: (parts, parColonne, texteParLigne, coteParLigne) = ([1], 4, 0.566, 0.755)
-    case .grand: (parts, parColonne, texteParLigne, coteParLigne) = ([1.17, 1], 12, 0.604, 0.792)
-    case .tresGrand: (parts, parColonne, texteParLigne, coteParLigne) = ([1, 1, 1], 12, 0.604, 0.792)
-    case .moyen, .verrouille: (parts, parColonne, texteParLigne, coteParLigne) = ([1.17, 1], 4, 0.55, 0.74)
+    case .petit: (entete, titre, compteur, disque, touche, marge) = (40, 15, 0, 28, 34, 8)
+      (haut, lignes, part) = (5, 3, 0.51)
+    case .moyen, .verrouille: (entete, titre, compteur, disque, touche, marge) = (43, 18, 14, 34, 44, 7)
+      (haut, lignes, part) = (3, 3, 0.475)
+    case .grand, .tresGrand: (entete, titre, compteur, disque, touche, marge) = (54, 22, 16, 38, 48, 11)
+      (haut, lignes, part) = (5, CGFloat(HauteurTicket.colonne) / CGFloat(HauteurTicket.produit), 0.6)
     }
-    dentele = parColonne == 12
-    dates = format != .petit
-    // La maquette donne 29 points à la ligne d'un iPad moyen, 26,5 aux autres ; un petit écran resserre.
-    let place = (taille.height - Self.haut - 7 - (dentele ? 14 : 5)) / CGFloat(parColonne)
-    ligne = min(format == .moyen ? 29 : 26.5, max(1, place))
-    func demi(_ valeur: CGFloat) -> CGFloat { (valeur * 2).rounded() / 2 }
-    texte = demi(ligne * texteParLigne)
-    cote = demi(ligne * coteParLigne)
-    // Une colonne vide laisse sa place aux noms et aux dates des autres.
-    let occupees = parts.prefix(max(1, (lignes + parColonne - 1) / parColonne))
-    let utile = taille.width - 4 * Self.marge + 1 - Self.ecart * CGFloat(occupees.count - 1)
-    colonnes = occupees.map { max(1, utile * $0 / occupees.reduce(0, +)) }
+    ligne = min(40, max(1, (taille.height - entete - haut - 3) / lignes))
+    texte = ((ligne * part) * 2).rounded() / 2
   }
+  var cote: CGFloat { ligne * 0.78 }
 }
 
 struct TicketVue: View {
@@ -130,26 +151,20 @@ struct TicketVue: View {
 
   var body: some View {
     GeometryReader { proxy in
-      let mesures = MesuresTicket(format, proxy.size, lignes: contenu.lignes.count + (contenu.autres > 0 ? 1 : 0))
+      let mesures = MesuresTicket(format, proxy.size)
       ZStack(alignment: .topLeading) {
-        PapierTicket(dentele: mesures.dentele, rendu: rendu)
+        PapierTicket(entete: mesures.entete, rendu: rendu)
         // L'en-tête d'abord : VoiceOver suit cet ordre.
-        EnTeteTicket(titre: contenu.titre, petit: format == .petit, ajout: contenu.etat != .deconnecte)
-          .foregroundStyle(rendu == .complet ? .white : .primary)
-        CorpsTicket(contenu: contenu, mesures: mesures, rendu: rendu)
-          .padding(.top, MesuresTicket.haut).padding(.horizontal, MesuresTicket.marge)
-        if format == .moyen && contenu.pages > 1 && contenu.page <= contenu.pages {
-          PointsDePage(page: contenu.page, pages: contenu.pages)
-            .foregroundStyle(rendu == .complet ? .white : .primary)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing).padding(.trailing, 4)
-        }
+        EnTeteTicket(contenu: contenu, format: format, mesures: mesures, rendu: rendu)
+        CorpsTicket(contenu: contenu, format: format, mesures: mesures, rendu: rendu)
+          .padding(.top, mesures.entete).padding(.horizontal, MesuresTicket.bord)
       }
     }
   }
 }
 
 private struct PapierTicket: View {
-  let dentele: Bool
+  let entete: CGFloat
   let rendu: RenduTicket
   @Environment(\.colorScheme) private var scheme
 
@@ -157,81 +172,88 @@ private struct PapierTicket: View {
     ZStack(alignment: .top) {
       Capsule().fill(rendu == .complet ? CouleursTicket.fente : Color.primary.opacity(0.22))
         .frame(height: rendu == .complet ? 10 : 2).padding(.horizontal, 5)
-        .padding(.top, rendu == .complet ? 35 : 37)
+        .padding(.top, rendu == .complet ? entete - 5 : entete - 3)
       if rendu == .complet {
-        FormePapier(dentele: dentele).fill(CouleursTicket.papier(scheme))
-          .padding(.top, MesuresTicket.haut).padding(.horizontal, MesuresTicket.marge)
+        Rectangle().fill(CouleursTicket.papier(scheme))
+          .padding(.top, entete).padding(.horizontal, MesuresTicket.bord)
       }
     }.accessibilityHidden(true)
   }
 }
 
-private struct FormePapier: Shape {
-  let dentele: Bool
-  func path(in rect: CGRect) -> Path {
-    guard dentele else { return Path(rect) }
-    let base = rect.maxY - 9
-    let dents = max(1, (rect.width / 12.2).rounded()), pas = rect.width / dents
-    var trace = Path()
-    trace.move(to: CGPoint(x: rect.minX, y: rect.minY))
-    trace.addLine(to: CGPoint(x: rect.minX, y: base))
-    for dent in 0..<Int(dents) {
-      let x = rect.minX + CGFloat(dent) * pas
-      trace.addLine(to: CGPoint(x: x + pas / 2, y: base + 8))
-      trace.addLine(to: CGPoint(x: x + pas, y: base))
-    }
-    trace.addLine(to: CGPoint(x: rect.maxX, y: rect.minY))
-    trace.closeSubpath()
-    return trace
-  }
-}
-
 private struct EnTeteTicket: View {
-  let titre: String
-  let petit, ajout: Bool
-  @ScaledMetric(relativeTo: .body) private var echelle: CGFloat = 1
+  let contenu: ContenuTicket
+  let format: FormatTicket
+  let mesures: MesuresTicket
+  let rendu: RenduTicket
 
   var body: some View {
     HStack(spacing: 0) {
-      // « Liste du 28 décembre » passe sur deux lignes en petit format.
+      // « Liste du 28 décembre » passe sur deux lignes si la place manque.
       ViewThatFits(in: .horizontal) {
-        Text(titre).font(.system(size: 15 * echelle, weight: .semibold)).lineLimit(1)
-        Text(titre.replacingOccurrences(of: "Liste du ", with: "Liste du\n")).font(.system(size: 12.5, weight: .semibold)).lineLimit(2)
-          .fixedSize(horizontal: false, vertical: true)
-      }.accessibilityAddTraits(.isHeader)
-      Spacer(minLength: 0)
-      if ajout {
-        if petit {
-          Button(intent: OuvrirAjoutIntent()) { SignePlus() }.buttonStyle(.plain).accessibilityLabel("Ajouter un produit")
+        Text(contenu.titre).font(.system(size: mesures.titre, weight: .semibold)).lineLimit(1)
+        Text(contenu.titre.replacingOccurrences(of: "Liste du ", with: "Liste du\n")).font(.system(size: 13, weight: .semibold))
+          .lineLimit(2).minimumScaleFactor(0.8)
+      }
+      .frame(maxWidth: .infinity, alignment: .leading).accessibilityAddTraits(.isHeader)
+      if contenu.pages > 1 {
+        if format == .petit {
+          // Une seule flèche, faute de place : après la dernière page, elle revient à la première.
+          fleche("bas", "Page suivante", vers: contenu.page < contenu.pages ? contenu.page + 1 : 1)
         } else {
-          Link(destination: OuvrirAjoutIntent.adresse) { SignePlus() }.accessibilityLabel("Ajouter un produit")
+          if contenu.page <= contenu.pages {
+            Text("\(contenu.page) sur \(contenu.pages)").font(.system(size: mesures.compteur, weight: .medium)).monospacedDigit()
+              .opacity(0.85).fixedSize().padding(.trailing, 5).accessibilityLabel("Page \(contenu.page) sur \(contenu.pages)")
+          }
+          fleche("haut", "Page précédente", vers: contenu.page > 1 ? min(contenu.page - 1, contenu.pages) : nil)
+          fleche("bas", "Page suivante", vers: contenu.page < contenu.pages ? contenu.page + 1 : nil)
+        }
+      }
+      if contenu.etat != .deconnecte {
+        // En petit format, iOS n'accepte pas de lien.
+        if format == .petit {
+          Button(intent: OuvrirAjoutIntent()) { plus }.buttonStyle(.plain).accessibilityLabel("Ajouter un produit")
+        } else {
+          Link(destination: OuvrirAjoutIntent.adresse) { plus }.accessibilityLabel("Ajouter un produit")
         }
       }
     }
-    .frame(height: 36).padding(.leading, 17).padding(.trailing, 7)
+    .foregroundStyle(encre)
+    .frame(height: mesures.entete - 5).padding(.leading, format == .petit ? 14 : 18).padding(.trailing, format == .petit ? 6 : 7)
   }
-}
 
-private struct SignePlus: View {
-  var body: some View {
-    Image("ajouter").resizable().frame(width: 21, height: 21).frame(width: 40, height: 36).contentShape(Rectangle())
+  private var encre: Color { rendu == .complet ? .white : .primary }
+
+  private var plus: some View {
+    Disque(icone: "ajouter", mesures: mesures, fond: rendu == .complet ? .white : .primary.opacity(0.16),
+      trait: rendu == .complet ? CouleursTicket.boitier : .primary)
   }
-}
 
-private struct PointsDePage: View {
-  let page, pages: Int
-  var body: some View {
-    VStack(spacing: 5) {
-      ForEach(1...pages, id: \.self) { numero in
-        Circle().opacity(numero == page ? 1 : 0.42).frame(width: 5, height: 5)
-      }
+  /// `nil` : il n'y a pas de page de ce côté.
+  private func fleche(_ icone: String, _ libelle: String, vers page: Int?) -> some View {
+    Button(intent: TournerPageIntent(format: format, depart: contenu.depart, page: page ?? contenu.page)) {
+      Disque(icone: icone, mesures: mesures, fond: encre.opacity(page == nil ? 0.08 : 0.26), trait: encre.opacity(page == nil ? 0.4 : 1))
     }
-    .accessibilityElement(children: .ignore).accessibilityLabel("Page \(page) sur \(pages)")
+    .buttonStyle(.plain).disabled(page == nil).accessibilityLabel(libelle)
+  }
+}
+
+private struct Disque: View {
+  let icone: String
+  let mesures: MesuresTicket
+  let fond, trait: Color
+  var body: some View {
+    // Une flèche occupe moins de son dessin que le « + ».
+    let cote = mesures.disque * (icone == "ajouter" ? 0.68 : 0.94)
+    Image(icone).resizable().frame(width: cote, height: cote).foregroundStyle(trait)
+      .frame(width: mesures.disque, height: mesures.disque).background(fond, in: Circle())
+      .frame(width: mesures.touche, height: mesures.entete - 5).contentShape(Rectangle())
   }
 }
 
 private struct CorpsTicket: View {
   let contenu: ContenuTicket
+  let format: FormatTicket
   let mesures: MesuresTicket
   let rendu: RenduTicket
 
@@ -241,20 +263,67 @@ private struct CorpsTicket: View {
     case .vide: MessageTicket(texte: "Rien à acheter", rendu: rendu)
     case .fin: MessageTicket(texte: "Fin du ticket", rendu: rendu)
     case .produits:
-      HStack(alignment: .top, spacing: MesuresTicket.ecart) {
-        ForEach(mesures.colonnes.indices, id: \.self) { colonne in
-          let debut = colonne * mesures.parColonne
-          VStack(alignment: .leading, spacing: 0) {
-            ForEach(contenu.lignes.dropFirst(debut).prefix(mesures.parColonne)) { ligne in
-              LigneTicketVue(ligne: ligne, mesures: mesures, rendu: rendu)
-            }
-            if contenu.autres > 0 && colonne == contenu.lignes.count / mesures.parColonne {
-              AutresTicket(nombre: contenu.autres, mesures: mesures, rendu: rendu)
-            }
-          }.frame(width: mesures.colonnes[colonne], alignment: .leading)
+      HStack(alignment: .top, spacing: format == .tresGrand ? 28 : 12) {
+        ForEach(contenu.colonnes.indices, id: \.self) { rang in
+          ColonneTicket(rangs: contenu.colonnes[rang], dates: dates, mesures: mesures, rendu: rendu)
         }
-      }.padding(.top, 7).padding(.leading, 13)
+        // Une deuxième colonne vide garde sa place en très grand : des dates au bout du widget seraient loin de leur nom.
+        if format == .tresGrand && contenu.colonnes.count == 1 { Color.clear.frame(maxWidth: .infinity) }
+      }
+      .padding(.top, format == .moyen ? 3 : 5).padding(.horizontal, mesures.marge)
+      .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+      .overlay {
+        // Toucher la liste passe à la suite. VoiceOver a les flèches, et lit les lignes une à une.
+        if contenu.pages > 1 {
+          Button(intent: TournerPageIntent(format: format, depart: contenu.depart, page: contenu.page < contenu.pages ? contenu.page + 1 : 1)) {
+            Color.clear.contentShape(Rectangle())
+          }.buttonStyle(.plain).accessibilityHidden(true)
+        }
+      }
     }
+  }
+
+  private var dates: LigneTicketVue.Dates {
+    switch format {
+    case .petit, .verrouille: return .aucune
+    case .moyen: return contenu.colonnes.count > 1 ? .dessous : .auBout
+    case .grand, .tresGrand: return .auBout
+    }
+  }
+}
+
+private struct ColonneTicket: View {
+  let rangs: [RangAffiche]
+  let dates: LigneTicketVue.Dates
+  let mesures: MesuresTicket
+  let rendu: RenduTicket
+
+  var body: some View {
+    // Un filet sépare deux produits, pas un produit et le titre qui suit.
+    let filets = Set(zip(rangs, rangs.dropFirst()).compactMap { rang, suivant -> String? in
+      if case .produit = rang, case .produit = suivant { return rang.id } else { return nil }
+    })
+    VStack(alignment: .leading, spacing: 0) {
+      ForEach(rangs) { rang in
+        switch rang {
+        case .rayon(let rayon): TitreRayon(rayon: rayon, mesures: mesures, rendu: rendu)
+        case .produit(let ligne):
+          LigneTicketVue(ligne: ligne, dates: dates, filet: filets.contains(rang.id), mesures: mesures, rendu: rendu)
+        }
+      }
+    }.frame(maxWidth: .infinity, alignment: .leading)
+  }
+}
+
+private struct TitreRayon: View {
+  let rayon: RayonTicket
+  let mesures: MesuresTicket
+  let rendu: RenduTicket
+  var body: some View {
+    let haut = mesures.ligne * CGFloat(HauteurTicket.rayon) / CGFloat(HauteurTicket.produit)
+    Text(rayon.titre).font(.system(size: haut * 0.52, weight: .bold)).lineLimit(1)
+      .foregroundStyle(rendu == .teinte ? .primary : rendu == .sansFond ? FamilleRayon.couleurs(rayon).fond : FamilleRayon.couleurs(rayon).trait)
+      .padding(.bottom, haut * 0.1).frame(height: haut, alignment: .bottomLeading).accessibilityAddTraits(.isHeader)
   }
 }
 
@@ -263,27 +332,17 @@ private struct MessageTicket: View {
   let rendu: RenduTicket
   @ScaledMetric(relativeTo: .body) private var echelle: CGFloat = 1
   var body: some View {
-    Text(texte).font(.system(size: 15 * echelle, weight: .semibold)).multilineTextAlignment(.center)
+    Text(texte).font(.system(size: 17 * echelle, weight: .semibold)).multilineTextAlignment(.center)
       .foregroundStyle(rendu == .complet ? CouleursTicket.encre : .primary)
       .padding(.horizontal, 10).frame(maxWidth: .infinity, maxHeight: .infinity)
   }
 }
 
-private struct AutresTicket: View {
-  let nombre: Int
-  let mesures: MesuresTicket
-  let rendu: RenduTicket
-  @Environment(\.colorScheme) private var scheme
-  @ScaledMetric(relativeTo: .body) private var echelle: CGFloat = 1
-  var body: some View {
-    Text("et \(nombre) autres").font(.system(size: (mesures.texte - 2) * echelle, weight: .medium)).lineLimit(1)
-      .foregroundStyle(rendu == .complet ? CouleursTicket.date(scheme) : .primary)
-      .padding(.leading, mesures.cote + 7).frame(height: mesures.ligne)
-  }
-}
-
 private struct LigneTicketVue: View {
+  enum Dates { case aucune, dessous, auBout }
   let ligne: LigneAffichee
+  let dates: Dates
+  let filet: Bool
   let mesures: MesuresTicket
   let rendu: RenduTicket
   @Environment(\.colorScheme) private var scheme
@@ -291,29 +350,44 @@ private struct LigneTicketVue: View {
   @ScaledMetric(relativeTo: .body) private var echelle: CGFloat = 1
 
   var body: some View {
-    HStack(spacing: 7) {
+    HStack(spacing: 8) {
       IconeTicket(ligne: ligne, cote: mesures.cote, teintee: rendu == .teinte)
-      // La date s'efface avant que le nom ne soit coupé.
-      ViewThatFits(in: .horizontal) {
-        if mesures.dates, let ajout = ligne.ajout {
-          HStack(spacing: 7) {
-            nom
-            Text(ajout).font(.system(size: 11 * echelle, weight: .medium)).lineLimit(1).padding(.top, 2)
-              .foregroundStyle(rendu == .complet ? CouleursTicket.date(scheme) : .primary.opacity(0.75))
+      Group {
+        // La date s'efface avant que le nom ne soit coupé, ou quand la ligne est trop basse pour les deux.
+        ViewThatFits(in: .horizontal) {
+          if let ajout = ligne.ajout {
+            if dates == .dessous && echelle <= 1 && mesures.ligne >= 33 {
+              VStack(alignment: .leading, spacing: -1) { nom; date(ajout, 12) }
+            } else if dates == .auBout {
+              HStack(spacing: 8) { nom; Spacer(minLength: 0); date(ajout, 15) }
+            }
           }
+          nom
+          // Une colonne étroite met un nom long sur deux lignes.
+          if dates == .auBout { nom.minimumScaleFactor(0.78) } else { texte(mesures.ligne * 0.375).lineLimit(2).minimumScaleFactor(0.85) }
         }
-        nom.minimumScaleFactor(0.85)
-      }
+      }.frame(maxWidth: .infinity, alignment: .leading)
     }
-    .frame(height: mesures.ligne).privacySensitive()
+    .frame(height: mesures.ligne)
+    .overlay(alignment: .bottom) {
+      if filet { Rectangle().fill((rendu == .complet ? CouleursTicket.encre : .primary).opacity(0.12)).frame(height: 1).padding(.leading, mesures.cote + 8) }
+    }
+    .privacySensitive()
     .accessibilityElement(children: .ignore)
     // Un libellé explicite n'est pas masqué par `privacySensitive`.
     .accessibilityLabel(masques.contains(.privacy) ? "Produit masqué" : ligne.ajout.map { "\(ligne.nom), ajouté \($0)" } ?? ligne.nom)
   }
 
-  private var nom: some View {
-    Text(ligne.nom).font(.system(size: mesures.texte * echelle, weight: .semibold)).lineLimit(1)
+  private var nom: some View { texte(mesures.texte * echelle).lineLimit(1) }
+
+  private func texte(_ taille: CGFloat) -> some View {
+    Text(ligne.nom).font(.system(size: taille, weight: .semibold))
       .foregroundStyle(rendu == .complet ? CouleursTicket.encre : .primary).widgetAccentable()
+  }
+
+  private func date(_ ajout: String, _ taille: CGFloat) -> some View {
+    Text(ajout).font(.system(size: taille, weight: .medium)).lineLimit(1).fixedSize()
+      .foregroundStyle(rendu == .complet ? CouleursTicket.date(scheme) : .primary.opacity(0.75))
   }
 }
 

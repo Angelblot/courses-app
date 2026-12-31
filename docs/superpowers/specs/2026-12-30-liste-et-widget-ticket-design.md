@@ -7,6 +7,11 @@
 Repères utilisés plus bas : **[Angelo]** décidé par Angelo, **[choix]** tranché en
 écrivant ce document et donc à relire, **[pari]** à prouver avant de s'y fier.
 
+> **Révisé le 31 décembre 2026**, après l'essai d'Angelo sur iPad et iPhone Duo : liste trop
+> petite, et tout toucher ouvrait l'app. Le widget affiche moins de produits, plus gros, range
+> les grands formats par rayon et se parcourt avec des flèches. La pile n'est plus nécessaire.
+> `mobile/ios/TableeWidget/DESIGN.md` fait foi pour les formats, les pages et les touchers.
+
 ## Pourquoi
 
 L'iPad reste allumé dans la cuisine. Dans la journée, on remarque qu'il manque du
