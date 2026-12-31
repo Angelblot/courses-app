@@ -1,7 +1,7 @@
 # La liste et le widget ticket
 
 **Date :** 30 décembre 2026
-**Statut :** approuvé par Angelo le 30 décembre 2026, rien n'est codé
+**Statut :** approuvé par Angelo le 30 décembre 2026, codé en local, pas encore livré par TestFlight
 **Maquettes validées :** [canevas du parcours](https://claude.ai/artifact/RqKYGxUxsMZPv237vJHqpP), planches `Main` (la liste), `WTicket`, `WiPad` et `WiPhone` (le widget)
 
 Repères utilisés plus bas : **[Angelo]** décidé par Angelo, **[choix]** tranché en
