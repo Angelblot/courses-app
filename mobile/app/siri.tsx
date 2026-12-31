@@ -1,3 +1,4 @@
+import { AidePile } from '../components/AidePile';
 import {PaneBackground} from '../components/design/PaneBackground';
 import {Spread} from '../components/design/Spread';
 import { PhrasesSiri } from '../components/PhrasesSiri';
@@ -26,7 +27,6 @@ export default function Siri() {
       <Head title="Siri et widget" back onBack={retour} avatar={false} />
       <View style={s.carte}>
         <Text style={ui.productName}>Cette semaine · Siri et widget</Text>
-        <Text style={s.texte}>Sur ton iPad, ajoute le widget Courses « Ma liste · Cuisine » en très grand format. Touche-le pour retrouver tous les rayons et cocher tes achats.</Text>
         <Text style={s.texte}>Siri, Rappels et le widget utilisent toujours « Cette semaine », même si tu consultes une autre liste. Après une dictée Siri, ouvre Courses sur l’appareil qui a reçu la demande pour la transmettre.</Text>
         {!!erreur&&<><Text style={ui.error}>{erreur}</Text><Action secondary onPress={recharger}>Recharger le foyer</Action></>}
         {w.sharing ? <>
@@ -51,6 +51,7 @@ export default function Siri() {
         </> : <Text style={s.texte}>Siri est disponible dans la version iPhone et iPad, avec les raccourcis natifs. Il ne fonctionne pas dans cet aperçu web ni dans Expo Go.</Text>}
       </View>
       <LiaisonRappels />
+      <AidePile />
       <View style={s.carte}>
         <View style={s.tete}><View style={[s.pastille, { backgroundColor: colors.accent }]}><Feather name="grid" size={17} color="#FFFFFF" /></View><Text style={ui.productName}>Depuis l’écran d’accueil</Text></View>
         <Text style={s.texte}>Ajoute le widget Courses « Les essentiels ». Le grand format affiche six produits habituels avec leurs photos : touche + pour en ajouter un, puis « Suivants » pour changer de sélection. La coche confirme l’enregistrement sur cet appareil.</Text>

@@ -89,3 +89,41 @@ Cartes arrondies réalisées par `RoundedRectangle(cornerRadius: 14)`. La zone i
 - **Do** conserver six produits au maximum en Large et ExtraLarge, avec adaptation explicite des petits formats.
 - **Don't** rendre la confirmation interactive ni présenter la rotation OS comme une fréquence garantie.
 - **Don't** confondre une capture Simulator avec une validation des intents sur appareil réel.
+
+# Widget « Ma liste » : le ticket
+
+Conception : `../../../docs/superpowers/specs/2026-12-30-liste-et-widget-ticket-design.md`. Dessin validé par l’utilisateur. Source normative : `TicketVue.swift` (le dessin) et `TicketWidget.swift` (réglage, chronologie, formats). Identifiant `TableeKitchen`, hérité de « Ma liste · Cuisine » : ne pas le changer.
+
+## Objet
+
+Un ticket sort d’un boîtier : fond `#20583E`, fente `#0F3324`, papier `#FFFDF6` (`#E9E6DA` en sombre), bas dentelé en grand et très grand. Pas de compteur, pas de flèche, rien à cocher. La date ne doit jamais attirer plus l’œil que le produit.
+
+## Couleurs des rayons
+
+| Rayons | Fond | Icône |
+| --- | --- | --- |
+| Frais, surgelés, œufs | `#DCE8F2` | `#23435C` |
+| Fruits et légumes | `#D9EBCB` | `#28501F` |
+| Épicerie, boissons, inconnu | `#F8E3B8` | `#65420E` |
+| Viande, charcuterie | `#F7D9D0` | `#74301F` |
+| Maison, hygiène | `#E3DDF0` | `#46366B` |
+
+## Formats
+
+| Famille | Produits | Composition |
+| --- | ---: | --- |
+| Small | 4 | Une colonne, sans date |
+| Medium | 8 par page | 2 × 4, colonnes 1,17 / 1, points de page à droite |
+| Large | 24 | 2 × 12 |
+| ExtraLarge | 36 | 3 × 12 |
+| AccessoryRectangular | 3 | Le titre, puis les noms à la suite |
+
+Ligne de 29 points au plus en moyen, 26,5 ailleurs ; elle se resserre sur un petit écran, le texte et l’icône avec elle. Titre 15 points blanc, nom demi-gras `#182F25`, date 11 points `#66705F`. Si la place manque, la date disparaît, puis le nom rétrécit jusqu’à 85 %, puis il est coupé. Marges système désactivées. Dynamic Type plafonné à `xLarge`.
+
+## États
+
+« Rien à acheter », « Fin du ticket », « Ouvre Courses pour voir ta liste » (sans « + »), « et 6 autres », « Liste du 28 décembre » après 24 heures. Écran d’accueil teinté : papier et boîtier retirés, fente réduite à un filet, noms et icônes dans la teinte. Si iOS retire seulement le fond (StandBy), les icônes gardent leurs couleurs.
+
+## Icônes
+
+`Assets.xcassets` contient les icônes Hugeicons de `../../scripts/icones.txt`, sauf celles des écrans. Les produire avec `scripts/icones.py --svg`. Un nom inconnu donne l’icône du rayon, la même que `SECOURS` dans `../../lib/icones-ticket.ts`.
