@@ -150,6 +150,17 @@ cas("lecturesCroisees") {
   precondition(data.recevoirTicket([ligne("Pain")], aJour: true, lectureDebutee: le(30, "09:03")) && noms(data) == ["Pain"])
 }
 
+cas("horlogeReculee") {
+  // Dépôt et lecture faits avec une horloge en avance d'un jour, remise à l'heure depuis.
+  let maintenant = le(30, "09:01"), debut = le(30, "09:00")
+  var data = TableeData(account: "a")
+  data.deposerTicket(depot([ligne("Lait")], luLe: le(31, "08:59")), le: le(31, "09:00"))
+  precondition(data.recevoirTicket([ligne("Pain")], aJour: true, lectureDebutee: debut, maintenant: maintenant))
+  precondition(noms(data) == ["Pain"] && data.ticketLe == debut)
+  // La date est redevenue juste : une lecture plus ancienne est de nouveau refusée.
+  precondition(!data.recevoirTicket([ligne("Riz")], aJour: true, lectureDebutee: le(30, "08:59"), maintenant: maintenant))
+}
+
 try cas("reponseDeLireTicket") {
   func lire(_ texte: String) throws -> LectureTicket { try JSONDecoder().decode(LectureTicket.self, from: Data(texte.utf8)) }
   let lu = try lire(#"{"aJour": true, "lignes": [{"cle": "produit:2", "nom": "Lait", "icone": "lait", "rayon": "pls", "ajouteLe": "2026-12-30T08:00:00Z"}, {"cle": "riz", "nom": "Riz", "icone": "riz", "rayon": "epicerie"}], "revision": "5f0c7c1e-6a0e-4b59-9d0a-0f2b8f2f7a11"}"#)

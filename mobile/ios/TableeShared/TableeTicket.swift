@@ -131,10 +131,12 @@ extension TableeData {
 
   /// Rend vrai si le ticket du foyer remplace la copie de l'appareil. Les ajouts livrés avant
   /// la lecture quittent alors la surcouche ; si la copie reste, elle peut les ignorer : ils restent aussi.
-  mutating func recevoirTicket(_ lignes: [LigneTicket], aJour: Bool, lectureDebutee: Date) -> Bool {
-    guard aJour, nonSynchronise != true, lectureDebutee >= deposeLe ?? .distantPast,
+  mutating func recevoirTicket(_ lignes: [LigneTicket], aJour: Bool, lectureDebutee: Date, maintenant: Date = .now) -> Bool {
+    // Une date dans le futur vient d'une horloge remise à l'heure depuis : elle ne prouve rien.
+    func passee(_ date: Date?) -> Date { date.flatMap { $0 <= maintenant ? $0 : nil } ?? .distantPast }
+    guard aJour, nonSynchronise != true, lectureDebutee >= passee(deposeLe),
           // Deux lectures peuvent se croiser : la plus ancienne ignore ce que la plus récente a déjà rendu.
-          lectureDebutee >= ticketLe ?? .distantPast else { return false }
+          lectureDebutee >= passee(ticketLe) else { return false }
     ticket = lignes
     ticketLe = lectureDebutee
     ticketPartage = true
