@@ -41,8 +41,7 @@ export function Navigation({rail,active,open,hold}:{
   </View>;
 }
 
-export function TabletRail({active,open}:{active:string;open:(name:Destination|'compte')=>void}){
-  const insets=useSafeAreaInsets();
+export function TabletRail({active,open}:{active:string;open:(name:Destination)=>void}){
   return <View style={{width:108,backgroundColor:'#e9efe2',justifyContent:'center',alignItems:'center'}}>
       <View role="tablist" style={{padding:5,borderRadius:24,backgroundColor:'white',gap:4}}>
         {destinations.map(([name,label,icon])=>{
@@ -55,10 +54,6 @@ export function TabletRail({active,open}:{active:string;open:(name:Destination|'
           </Pressable>;
         })}
       </View>
-      <Pressable accessibilityRole="button" accessibilityLabel="Réglages" onPress={()=>open('compte')}
-        style={{position:'absolute',bottom:Math.max(28,insets.bottom),width:48,height:48,alignItems:'center',justifyContent:'center',borderRadius:24,backgroundColor:'white'}}>
-        <Icone nom="compte" size={24} color={colors.accent}/>
-      </Pressable>
     </View>;
 }
 
@@ -75,7 +70,7 @@ export function SectionScreen({name,children}:{name:string;children:ReactNode}){
   const tablet=width>=1024&&height>=720&&fontScale<=1.3&&!edges.left&&!edges.right;
   const rail=bookMenu(width,height,fontScale,edges)??portraitMenu(width,height,fontScale,edges);
   if(!parents[name])return <>{children}</>;
-  const open=(dest:Destination|'compte')=>router.dismissTo(`/${dest}`);
+  const open=(dest:Destination)=>router.dismissTo(`/${dest}`);
   return <View style={{flex:1,backgroundColor:colors.bg,flexDirection:tablet?'row':'column'}}>
     {tablet&&<TabletRail key="tablet" active={parents[name]} open={open}/>}
     <View key="body" style={{flex:1}}>{children}</View>
