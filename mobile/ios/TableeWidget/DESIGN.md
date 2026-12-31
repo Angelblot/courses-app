@@ -118,11 +118,11 @@ Un ticket sort d’un boîtier : fond `#20583E`, fente `#0F3324`, papier `#FFFDF
 | ExtraLarge | 36 | 3 × 12 |
 | AccessoryRectangular | 3 | Le titre, puis les noms à la suite |
 
-Ligne de 29 points au plus en moyen, 26,5 ailleurs ; elle se resserre sur un petit écran, le texte et l’icône avec elle. Titre 15 points blanc, nom demi-gras `#182F25`, date 11 points `#66705F`. Si la place manque, la date disparaît, puis le nom rétrécit jusqu’à 85 %, puis il est coupé. Marges système désactivées. Dynamic Type plafonné à `xLarge`.
+Ligne de 29 points au plus en moyen, 26,5 ailleurs ; elle se resserre sur un petit écran, le texte et l’icône avec elle. Titre 15 points blanc, nom demi-gras `#182F25`, date 11 points `#66705F` (`#5A6453` sur papier sombre). Si la place manque, la date disparaît, puis le nom rétrécit jusqu’à 85 %, puis il est coupé. Marges système désactivées. Dynamic Type plafonné à `xLarge`.
 
 ## États
 
-« Rien à acheter », « Fin du ticket », « Ouvre Courses pour voir ta liste » (sans « + »), « et 6 autres », « Liste du 28 décembre » après 24 heures. Écran d’accueil teinté : papier et boîtier retirés, fente réduite à un filet, noms et icônes dans la teinte. Si iOS retire seulement le fond (StandBy), les icônes gardent leurs couleurs.
+« Rien à acheter », « Fin du ticket », « Ouvre Courses pour voir ta liste » (sans « + » si l’appareil est déconnecté, avec « + » si la copie est illisible, relue deux minutes plus tard), « et 6 autres », « Liste du 28 décembre » après 24 heures. Écran d’accueil teinté : papier et boîtier retirés, fente réduite à un filet, noms et icônes dans la teinte. Si iOS retire seulement le fond (StandBy), les icônes gardent leurs couleurs.
 
 ## Icônes
 

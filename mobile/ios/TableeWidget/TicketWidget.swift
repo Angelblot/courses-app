@@ -45,19 +45,19 @@ struct TicketProvider: AppIntentTimelineProvider {
   }
 
   func timeline(for configuration: PageTicketIntent, in context: Context) async -> Timeline<TicketEntry> {
-    await TableeEnvoi.livrer()
-    let aJour = await TableeEnvoi.lireTicket()
     let format = FormatTicket(context.family), page = configuration.page.numero
-    let maintenant = Date(), data = lire()
-    // Une entrée par changement de libellé, et une quand la liste devient trop vieille.
-    var moments = changementsDeLibelle((data?.lignesTicket() ?? []).compactMap { dateIso($0.ajouteLe) },
-      depuis: maintenant, calendrier: .current)
-    if let vieillit = data?.ticketLe?.addingTimeInterval(24 * 3600), vieillit > maintenant { moments.append(vieillit) }
-    let attente = aJour == false || data?.pending.isEmpty == false
-    return Timeline(entries: ([maintenant] + Set(moments).sorted()).map { entree(data, format, page, $0) },
-      policy: .after(maintenant.addingTimeInterval(attente ? 900 : 1800)))
+    var data = lire(), aJour: Bool?
+    // Sans copie lisible, la réponse du foyer ne pourrait pas être enregistrée : on n'appelle pas le serveur.
+    if data != nil {
+      await TableeEnvoi.livrer()
+      aJour = await TableeEnvoi.lireTicket()
+      data = lire()
+    }
+    let chronologie = chronologieTicket(data, format: format, page: page, aJour: aJour, maintenant: .now, calendrier: .current)
+    return Timeline(entries: chronologie.entrees.map { entree(data, format, page, $0) }, policy: .after(chronologie.relance))
   }
 
+  /// nil si la lecture échoue ; un appareil sans compte rend une copie vide.
   private func lire() -> TableeData? { try? TableeStore.access(readOnly: true) { $0 } }
 
   private func entree(_ data: TableeData?, _ format: FormatTicket, _ page: Int, _ date: Date) -> TicketEntry {
@@ -77,13 +77,11 @@ struct TicketProvider: AppIntentTimelineProvider {
       ("Miel", "miel", "epicerie"), ("Chapelure", "pain", "epicerie"), ("Adoucissant", "lessive", "droguerie"),
       ("Sacs poubelle", "poubelle", "droguerie"), ("Dentifrice", "dents", "parfumerie"), ("Petits pois", "legume", "fruits_legumes"),
     ]
-    let ajouts = ["Café": "à l'instant", "Lait": "ce matin", "Déodorant": "hier"]
+    let ajouts = ["Café": "à l’instant", "Lait": "ce matin", "Déodorant": "hier"]
     let decoupe = decouper(produits.map { LigneTicket(cle: $0.nom, nom: $0.nom, rayon: $0.rayon, icone: $0.icone) }, format: format, page: page)
     return TicketEntry(date: .now, format: format, contenu: ContenuTicket(
       etat: decoupe.lignes.isEmpty ? .fin : .produits, titre: "À acheter",
-      lignes: decoupe.lignes.map {
-        LigneAffichee(id: $0.id, nom: $0.nom, icone: $0.icone, famille: FamilleRayon(rayon: $0.rayon, icone: $0.icone), ajout: ajouts[$0.nom])
-      },
+      lignes: decoupe.lignes.map { LigneAffichee($0, ajout: ajouts[$0.nom]) },
       autres: decoupe.autres, page: decoupe.page, pages: decoupe.pages))
   }
 }

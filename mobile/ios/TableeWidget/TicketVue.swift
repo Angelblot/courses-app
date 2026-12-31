@@ -8,10 +8,17 @@ struct LigneAffichee: Identifiable {
   let id, nom, icone: String
   let famille: FamilleRayon
   let ajout: String?
+
+  init(_ ligne: LigneTicket, ajout: String?) {
+    (id, nom, icone) = (ligne.id, ligne.nom, ligne.icone)
+    famille = FamilleRayon(rayon: ligne.rayon, icone: ligne.icone)
+    self.ajout = ajout
+  }
 }
 
 struct ContenuTicket {
-  enum Etat { case deconnecte, vide, fin, produits }
+  /// `illisible` : la copie de l'appareil n'a pas pu être lue, le compte est peut-être connecté.
+  enum Etat { case illisible, deconnecte, vide, fin, produits }
   let etat: Etat
   let titre: String
   let lignes: [LigneAffichee]
@@ -27,11 +34,10 @@ extension ContenuTicket {
     // Un compte sans aucune liste déposée n'a pas encore ouvert Courses sur cet appareil.
     let connu = data?.account != nil && (data?.ticket != nil || data?.kitchen != nil || !toutes.isEmpty)
     self.init(
-      etat: !connu ? .deconnecte : !decoupe.lignes.isEmpty ? .produits : decoupe.page > 1 ? .fin : .vide,
+      etat: data == nil ? .illisible : !connu ? .deconnecte : !decoupe.lignes.isEmpty ? .produits : decoupe.page > 1 ? .fin : .vide,
       titre: connu ? data?.titreTicket(maintenant: maintenant, calendrier: calendrier) ?? "À acheter" : "À acheter",
       lignes: decoupe.lignes.map {
-        LigneAffichee(id: $0.id, nom: $0.nom, icone: $0.icone, famille: FamilleRayon(rayon: $0.rayon, icone: $0.icone),
-          ajout: libelleAjout(dateIso($0.ajouteLe), maintenant: maintenant, calendrier: calendrier))
+        LigneAffichee($0, ajout: libelleAjout(dateIso($0.ajouteLe), maintenant: maintenant, calendrier: calendrier))
       },
       autres: decoupe.autres, page: decoupe.page, pages: decoupe.pages)
   }
@@ -45,7 +51,8 @@ private extension Color {
 
 enum CouleursTicket {
   static let boitier = Color(hex: 0x20583E), fente = Color(hex: 0x0F3324)
-  static let encre = Color(hex: 0x182F25), date = Color(hex: 0x66705F)
+  static let encre = Color(hex: 0x182F25)
+  static func date(_ scheme: ColorScheme) -> Color { Color(hex: scheme == .dark ? 0x5A6453 : 0x66705F) }
   static func papier(_ scheme: ColorScheme) -> Color { Color(hex: scheme == .dark ? 0xE9E6DA : 0xFFFDF6) }
 }
 
@@ -124,11 +131,12 @@ struct TicketVue: View {
       let mesures = MesuresTicket(format, proxy.size)
       ZStack(alignment: .topLeading) {
         PapierTicket(dentele: mesures.dentele, rendu: rendu)
-        CorpsTicket(contenu: contenu, mesures: mesures, rendu: rendu)
-          .padding(.top, MesuresTicket.haut).padding(.horizontal, MesuresTicket.marge)
+        // L'en-tête d'abord : VoiceOver suit cet ordre.
         EnTeteTicket(titre: contenu.titre, petit: format == .petit, ajout: contenu.etat != .deconnecte)
           .foregroundStyle(rendu == .complet ? .white : .primary)
-        if format == .moyen && contenu.pages > 1 {
+        CorpsTicket(contenu: contenu, mesures: mesures, rendu: rendu)
+          .padding(.top, MesuresTicket.haut).padding(.horizontal, MesuresTicket.marge)
+        if format == .moyen && contenu.pages > 1 && contenu.page <= contenu.pages {
           PointsDePage(page: contenu.page, pages: contenu.pages)
             .foregroundStyle(rendu == .complet ? .white : .primary)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing).padding(.trailing, 4)
@@ -227,7 +235,7 @@ private struct CorpsTicket: View {
 
   var body: some View {
     switch contenu.etat {
-    case .deconnecte: MessageTicket(texte: "Ouvre Courses pour voir ta liste", rendu: rendu)
+    case .illisible, .deconnecte: MessageTicket(texte: "Ouvre Courses pour voir ta liste", rendu: rendu)
     case .vide: MessageTicket(texte: "Rien à acheter", rendu: rendu)
     case .fin: MessageTicket(texte: "Fin du ticket", rendu: rendu)
     case .produits:
@@ -263,10 +271,11 @@ private struct AutresTicket: View {
   let nombre: Int
   let mesures: MesuresTicket
   let rendu: RenduTicket
+  @Environment(\.colorScheme) private var scheme
   @ScaledMetric(relativeTo: .body) private var echelle: CGFloat = 1
   var body: some View {
     Text("et \(nombre) autres").font(.system(size: (mesures.texte - 2) * echelle, weight: .medium)).lineLimit(1)
-      .foregroundStyle(rendu == .complet ? CouleursTicket.date : .primary)
+      .foregroundStyle(rendu == .complet ? CouleursTicket.date(scheme) : .primary)
       .padding(.leading, mesures.cote + 7).frame(height: mesures.ligne)
   }
 }
@@ -275,6 +284,8 @@ private struct LigneTicketVue: View {
   let ligne: LigneAffichee
   let mesures: MesuresTicket
   let rendu: RenduTicket
+  @Environment(\.colorScheme) private var scheme
+  @Environment(\.redactionReasons) private var masques
   @ScaledMetric(relativeTo: .body) private var echelle: CGFloat = 1
 
   var body: some View {
@@ -286,7 +297,7 @@ private struct LigneTicketVue: View {
           HStack(spacing: 7) {
             nom
             Text(ajout).font(.system(size: 11 * echelle, weight: .medium)).lineLimit(1).padding(.top, 2)
-              .foregroundStyle(rendu == .complet ? CouleursTicket.date : .primary.opacity(0.75))
+              .foregroundStyle(rendu == .complet ? CouleursTicket.date(scheme) : .primary.opacity(0.75))
           }
         }
         nom.minimumScaleFactor(0.85)
@@ -294,7 +305,8 @@ private struct LigneTicketVue: View {
     }
     .frame(height: mesures.ligne).privacySensitive()
     .accessibilityElement(children: .ignore)
-    .accessibilityLabel(ligne.ajout.map { "\(ligne.nom), ajouté \($0)" } ?? ligne.nom)
+    // Un libellé explicite n'est pas masqué par `privacySensitive`.
+    .accessibilityLabel(masques.contains(.privacy) ? "Produit masqué" : ligne.ajout.map { "\(ligne.nom), ajouté \($0)" } ?? ligne.nom)
   }
 
   private var nom: some View {
@@ -319,15 +331,17 @@ private struct IconeTicket: View {
 /// Écran verrouillé : « À acheter », puis « Café, lait, déodorant ».
 struct TicketVerrouille: View {
   let contenu: ContenuTicket
+  @Environment(\.redactionReasons) private var masques
 
   var body: some View {
     VStack(alignment: .leading, spacing: 2) {
       switch contenu.etat {
-      case .deconnecte: Text("Ouvre Courses pour voir ta liste").font(.headline).lineLimit(2)
+      case .illisible, .deconnecte: Text("Ouvre Courses pour voir ta liste").font(.headline).lineLimit(2)
       case .vide, .fin: Text("Rien à acheter").font(.headline)
       case .produits:
         Text(contenu.titre).font(.footnote.weight(.medium)).lineLimit(1)
         Text(phrase).font(.system(.subheadline, weight: .semibold)).lineLimit(2).widgetAccentable().privacySensitive()
+          .accessibilityHidden(masques.contains(.privacy))
       }
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)

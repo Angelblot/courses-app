@@ -40,7 +40,7 @@ func libelleAjout(_ date: Date?, maintenant: Date, calendrier: Calendar) -> Stri
   let age = maintenant.timeIntervalSince(date)
   // L'horloge d'un autre appareil peut avancer un peu.
   guard age >= -heure else { return nil }
-  if age < heure { return "à l'instant" }
+  if age < heure { return "à l’instant" }
   if calendrier.isDate(date, inSameDayAs: maintenant) {
     switch calendrier.component(.hour, from: date) {
     case ..<12: return "ce matin"
@@ -187,4 +187,22 @@ extension TableeData {
     let jour = calendrier.component(.day, from: ticketLe)
     return "Liste du \(jour == 1 ? "1er" : String(jour)) \(mois.string(from: ticketLe))"
   }
+}
+
+struct ChronologieTicket {
+  /// Une entrée maintenant, puis une par changement visible.
+  let entrees: [Date]
+  /// Quand demander à iOS la prochaine lecture.
+  let relance: Date
+}
+
+/// `data` est nil quand la copie de l'appareil n'a pas pu être lue ; `aJour` vient de `lireTicket`.
+func chronologieTicket(_ data: TableeData?, format: FormatTicket, page: Int, aJour: Bool?, maintenant: Date, calendrier: Calendar) -> ChronologieTicket {
+  // Avant le premier déverrouillage, le fichier est illisible, mais pas pour longtemps.
+  guard let data else { return ChronologieTicket(entrees: [maintenant], relance: maintenant.addingTimeInterval(120)) }
+  let affichees = decouper(data.lignesTicket(), format: format, page: page).lignes
+  var moments = Set(changementsDeLibelle(affichees.compactMap { dateIso($0.ajouteLe) }, depuis: maintenant, calendrier: calendrier))
+  if data.ticketPartage == true, let vieillit = data.ticketLe?.addingTimeInterval(24 * heure), vieillit > maintenant { moments.insert(vieillit) }
+  let attente = aJour == false || !data.pending.isEmpty
+  return ChronologieTicket(entrees: [maintenant] + moments.sorted(), relance: maintenant.addingTimeInterval(attente ? 900 : 1800))
 }

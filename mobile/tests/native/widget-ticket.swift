@@ -25,17 +25,17 @@ func cas(_ nom: String, _ corps: () throws -> Void) rethrows { try corps(); prin
 cas("libelles") {
   func libelle(_ heure: String, a maintenant: String = "19:00") -> String? { libelleAjout(le(30, heure), maintenant: le(30, maintenant), calendrier: paris) }
   func libelleHier(_ heure: String, a maintenant: String = "19:00") -> String? { libelleAjout(le(29, heure), maintenant: le(30, maintenant), calendrier: paris) }
-  precondition(libelle("18:30") == "à l'instant")
+  precondition(libelle("18:30") == "à l’instant")
   precondition(libelle("09:00") == "ce matin")
   precondition(libelle("12:00") == "cet après-midi")
   precondition(libelle("18:00", a: "20:00") == "ce soir")
-  precondition(libelleHier("23:50", a: "00:10") == "à l'instant")
+  precondition(libelleHier("23:50", a: "00:10") == "à l’instant")
   precondition(libelleHier("23:50", a: "01:00") == "hier")
   precondition(libelleHier("10:00") == "hier")
   precondition(libelleAjout(le(28, "10:00"), maintenant: le(30, "19:00"), calendrier: paris) == nil)
   precondition(libelleAjout(nil, maintenant: le(30, "19:00"), calendrier: paris) == nil)
   // Une horloge en avance.
-  precondition(libelle("20:00") == "à l'instant" && libelle("20:01") == nil)
+  precondition(libelle("20:00") == "à l’instant" && libelle("20:01") == nil)
 }
 
 cas("dates") {
@@ -45,9 +45,9 @@ cas("dates") {
 
 cas("changementsDeLibelle") {
   func changements(_ dates: [Date], a maintenant: Date) -> [Date] { changementsDeLibelle(dates, depuis: maintenant, calendrier: paris) }
-  // « à l'instant », « ce soir », « hier », puis rien.
+  // « à l’instant », « ce soir », « hier », puis rien.
   precondition(changements([le(30, "18:30")], a: le(30, "19:00")) == [le(30, "19:30"), le(31, "00:00"), le(1, "00:00", mois: 1, annee: 2027)])
-  // Encore « à l'instant » à minuit : rien ne change à cette heure-là.
+  // Encore « à l’instant » à minuit : rien ne change à cette heure-là.
   precondition(changements([le(30, "23:50")], a: le(30, "23:55")) == [le(31, "00:50"), le(1, "00:00", mois: 1, annee: 2027)])
   precondition(changements([le(30, "09:00"), le(30, "10:00")], a: le(30, "19:00")).count == 2)
   precondition(changements([le(20, "09:00")], a: le(30, "19:00")).isEmpty)

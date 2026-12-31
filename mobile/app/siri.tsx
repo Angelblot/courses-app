@@ -27,7 +27,7 @@ export default function Siri() {
       <Head title="Siri et widget" back onBack={retour} avatar={false} />
       <View style={s.carte}>
         <Text style={ui.productName}>Cette semaine · Siri et widget</Text>
-        <Text style={s.texte}>Siri, Rappels et le widget utilisent toujours « Cette semaine », même si tu consultes une autre liste. Après une dictée Siri, ouvre Courses sur l’appareil qui a reçu la demande pour la transmettre.</Text>
+        <Text style={s.texte}>Siri, Rappels et le widget utilisent toujours « Cette semaine », même si tu consultes une autre liste. Si la liste est partagée, un ajout dicté à Siri rejoint le foyer sans ouvrir Courses, dès que l’appareil a du réseau. Sans partage, il reste sur cet appareil.</Text>
         {!!erreur&&<><Text style={ui.error}>{erreur}</Text><Action secondary onPress={recharger}>Recharger le foyer</Action></>}
         {w.sharing ? <>
           <Text style={w.problem?ui.error:ui.detail}>{w.problem?'Synchronisation en attente. Tes changements restent sur cet appareil.':w.sharing.revision?'Partage du foyer activé.':'Connexion au foyer…'}</Text>

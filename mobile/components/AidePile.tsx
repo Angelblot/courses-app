@@ -40,7 +40,7 @@ export function AidePile() {
       <View style={[s.derriere,{top:0,left:18,right:18,opacity:.3}]}/>
       <View style={[s.derriere,{top:6,left:9,right:9,opacity:.55}]}/>
       <View style={{marginTop:12}}><Ticket/></View>
-    </>}>Touche longuement une pile de widgets, puis « Modifier la pile ». Touche +, choisis Courses, puis « Ma liste » au format moyen. Fais-le trois fois. Pas encore de pile ? La galerie de widgets en propose une.</Etape>
+    </>}>Pars d’une pile de widgets déjà posée. Touche-la longuement et choisis le format moyen. Touche-la encore longuement, puis « Modifier la pile ». Touche +, choisis Courses, puis « Ma liste », trois fois. Retire enfin les autres widgets de la pile.</Etape>
     <Etape numero={2} titre="Donne une page à chacun" dessin={<Ticket page={2}>
       <View style={s.choix}><Text allowFontScaling={false} style={s.choixTexte}>Page 2</Text><Icone nom="coche" size={13} color={colors.accent}/></View>
     </Ticket>}>Touche longuement un ticket, puis Modifier « Ma liste ». Choisis Page 1 pour le premier, Page 2 pour le deuxième, Page 3 pour le dernier.</Etape>
